@@ -55,3 +55,24 @@ def test_reject_unknown_filter(tmp_path: Path, monkeypatch):
     client = TestClient(app)
     response = client.post("/api/v1/query", json={"filters": {"cpf": "123"}})
     assert response.status_code == 422
+
+
+
+def test_stream_export_reads_multiple_batches(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "batch.duckdb")
+    csv_file = tmp_path / "lote.csv"
+    rows = ["codigo_imovel,uf"] + [f"CAR-{index:04d},SP" for index in range(2001)]
+    csv_file.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    ingest_csv(csv_file, source_name="Amostra sintética de lote", source_license="Dados fictícios")
+
+    client = TestClient(app)
+    response = client.post("/api/v1/export.csv", json={
+        "filters": {"uf": "SP"},
+        "fields": ["codigo_imovel"],
+    })
+
+    assert response.status_code == 200
+    exported_rows = response.text.splitlines()
+    assert len(exported_rows) == 2002
+    assert exported_rows[1] == "CAR-0000"
+    assert exported_rows[-1] == "CAR-2000"
