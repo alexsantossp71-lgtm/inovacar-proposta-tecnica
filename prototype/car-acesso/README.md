@@ -168,3 +168,15 @@ O GitHub Actions:
 - Página institucional SICAR: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
 - Dados abertos: https://dados.gov.br/
 - Release GeoPackage Campinas APP: https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/tag/dados-car-campinas-v1
+
+## Executar com Docker
+
+Na pasta prototype/car-acesso, depois de importar os dados para a pasta data:
+
+    docker compose up --build -d
+
+Abra http://127.0.0.1:8000. A porta é publicada somente em loopback (127.0.0.1), e a pasta data é montada para persistir o banco. Para parar:
+
+    docker compose down
+
+Não altere a publicação da porta para 0.0.0.0 em ambientes expostos à rede sem implementar autenticação e autorização.
