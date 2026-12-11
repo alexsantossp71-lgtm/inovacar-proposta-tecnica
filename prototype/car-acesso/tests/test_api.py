@@ -3,6 +3,9 @@ import os
 import sqlite3
 import struct
 
+from shapely import to_wkb
+from shapely.geometry import Polygon
+
 from fastapi.testclient import TestClient
 
 from app import db
@@ -107,7 +110,7 @@ def test_gpkg_import_preserves_geometry_blob_and_bbox_filter(tmp_path: Path, mon
         con.execute("CREATE TABLE APP (fid INTEGER PRIMARY KEY, cod_imovel TEXT, the_geom BLOB, num_area REAL)")
         con.execute("INSERT INTO gpkg_contents(table_name,data_type,identifier,srs_id) VALUES ('APP','features','APP',4326)")
         con.execute("INSERT INTO gpkg_geometry_columns VALUES ('APP','the_geom','MULTIPOLYGON',4326,0,0)")
-        geometry = b"GP\x00\x03" + struct.pack("<i4d", 4326, 10.0, 20.0, 11.0, 21.0) + b"wkb"
+        geometry = bytes([71, 80, 0, 3]) + struct.pack("<i4d", 4326, 10.0, 20.0, 11.0, 21.0) + to_wkb(Polygon([(10,20),(11,20),(11,20.2),(10.2,20.2),(10.2,21),(10,21),(10,20)]))
         con.execute("INSERT INTO APP VALUES (1,'SP-001',?,12.5)", (geometry,))
     imported = ingest_gpkg(gpkg)
     assert len(imported) == 1
@@ -122,17 +125,27 @@ def test_gpkg_import_preserves_geometry_blob_and_bbox_filter(tmp_path: Path, mon
     spatial = client.post("/api/v1/query", json={
         "dataset_id": imported[0]["dataset_id"],
         "fields": ["cod_imovel"],
-        "bbox": [10.5, 20.5, 12.0, 22.0],
+        "bbox": [10.05, 20.05, 10.15, 20.15],
     })
     assert spatial.status_code == 200
     assert spatial.json()["total"] == 1
     outside = client.post("/api/v1/query", json={
         "dataset_id": imported[0]["dataset_id"],
         "fields": ["cod_imovel"],
-        "bbox": [30.0, 30.0, 40.0, 40.0],
+        "bbox": [10.8, 20.8, 10.9, 20.9],
     })
     assert outside.status_code == 200
     assert outside.json()["total"] == 0
+
+    geojson = client.post("/api/v1/geojson", json={
+        "dataset_id": imported[0]["dataset_id"],
+        "bbox": [10.05, 20.05, 10.15, 20.15],
+        "fields": ["cod_imovel", "num_area"],
+    })
+    assert geojson.status_code == 200
+    assert geojson.json()["type"] == "FeatureCollection"
+    assert len(geojson.json()["features"]) == 1
+    assert geojson.json()["features"][0]["properties"]["cod_imovel"] == "SP-001"
 
 
 def test_related_lookup_across_datasets(tmp_path: Path, monkeypatch):
