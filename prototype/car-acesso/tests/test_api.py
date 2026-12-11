@@ -147,6 +147,20 @@ def test_gpkg_import_preserves_geometry_blob_and_bbox_filter(tmp_path: Path, mon
     assert len(geojson.json()["features"]) == 1
     assert geojson.json()["features"][0]["properties"]["cod_imovel"] == "SP-001"
 
+    spatial_export = client.post("/api/v1/export.csv", json={
+        "dataset_id": imported[0]["dataset_id"],
+        "fields": ["cod_imovel", "num_area"],
+        "bbox": [10.05, 20.05, 10.15, 20.15],
+    })
+    assert spatial_export.status_code == 200
+    assert "SP-001" in spatial_export.text
+
+    binary_export = client.post("/api/v1/export.csv", json={
+        "dataset_id": imported[0]["dataset_id"],
+        "fields": [geometry_column],
+    })
+    assert binary_export.status_code == 422
+
 
 def test_related_lookup_across_datasets(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "related.duckdb")
