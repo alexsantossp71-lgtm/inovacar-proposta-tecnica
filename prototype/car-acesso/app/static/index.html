@@ -199,6 +199,8 @@ $("next").addEventListener("click",()=>{offset+=pageSize();runQuery(false);});
 $("applyBbox").addEventListener("click",loadGeoJSON);
 $("clearBbox").addEventListener("click",()=>{$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";lastRequest=null;$("export").disabled=true;if(featureLayer){featureLayer.remove();featureLayer=null;}status("mapStatus","Recorte espacial removido.");});
 $("relatedButton").addEventListener("click",related);
+["minX","minY","maxX","maxY","fields","pageSize"].forEach(id=>$(id).addEventListener("change",()=>{lastRequest=null;$("export").disabled=true;}));
+["minX","minY","maxX","maxY"].forEach(id=>$(id).addEventListener("input",()=>{lastRequest=null;$("export").disabled=true;}));
 initMap();loadCatalog();
 })();
 </script>
