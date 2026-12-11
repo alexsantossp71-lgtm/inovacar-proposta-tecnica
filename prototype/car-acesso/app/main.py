@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import csv
 import io
 from contextlib import asynccontextmanager
@@ -59,6 +60,12 @@ def _schema(table_name: str) -> list[dict[str, str]]:
     with connect() as con:
         rows = con.execute(f"DESCRIBE {_quote_identifier(table_name)}").fetchall()
     return [{"name": row[0], "type": row[1]} for row in rows]
+
+
+def _json_value(value: Any) -> Any:
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return base64.b64encode(bytes(value)).decode("ascii")
+    return value
 
 
 def _stream_csv(sql: str, params: list[Any]):
@@ -140,20 +147,23 @@ def related_records(cod_imovel: str) -> dict[str, Any]:
     matches = []
     for metadata in list_metadata():
         table_name = metadata["table_name"]
-        available = {column["name"] for column in _schema(table_name)}
+        schema = _schema(table_name)
+        available = {column["name"] for column in schema}
         if "cod_imovel" not in available:
             continue
+        fields = [column["name"] for column in schema if column["type"] != "BLOB" and not column["name"].startswith("__bbox_")]
         table = _quote_identifier(table_name)
+        selected = ", ".join(_quote_identifier(field) for field in fields)
         with connect() as con:
             rows = con.execute(
-                f"SELECT * FROM {table} WHERE CAST(cod_imovel AS VARCHAR) = ? LIMIT 100",
+                f"SELECT {selected} FROM {table} WHERE CAST(cod_imovel AS VARCHAR) = ? LIMIT 100",
                 [cod_imovel],
             ).fetchall()
             names = [item[0] for item in con.description]
         if rows:
             matches.append({
                 "dataset": metadata,
-                "records": [dict(zip(names, row)) for row in rows],
+                "records": [{name: _json_value(value) for name, value in zip(names, row)} for row in rows],
             })
     return {"cod_imovel": cod_imovel, "datasets_found": len(matches), "matches": matches}
 
@@ -162,7 +172,11 @@ def related_records(cod_imovel: str) -> dict[str, Any]:
 def query_records(request: QueryRequest) -> dict[str, Any]:
     metadata, table = _selected_dataset(request.dataset_id)
     available = {column["name"] for column in _schema(metadata["table_name"])}
-    fields = request.fields or list(available)
+    schema = _schema(metadata["table_name"])
+    fields = request.fields or [
+        column["name"] for column in schema
+        if column["type"] != "BLOB" and not column["name"].startswith("__bbox_")
+    ]
     if not fields:
         raise HTTPException(status_code=422, detail="Informe ao menos um campo.")
     unknown = set(fields) - available
