@@ -35,7 +35,7 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 - `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
 - `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
 - `planning/`: roadmap, backlog e registro de decisões.
-- `prototype/`: implementação do protótipo, quando o escopo for validado.
+- `prototype/car-acesso/`: MVP em desenvolvimento do CAR Acesso (API FastAPI, DuckDB, interface de consulta, importação CSV e testes). Consulte o [guia de execução](prototype/car-acesso/README.md).
 - `research/`: diário de pesquisa e evidências técnicas.
 
 ## Cronograma oficial identificado
