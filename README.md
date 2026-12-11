@@ -2,7 +2,7 @@
 
 Repositório de trabalho para estudar o edital InovaCAR (Ciclo 1), compreender os problemas do Cadastro Ambiental Rural (CAR) e do SICAR, comparar os três desafios e desenvolver uma proposta sustentada por evidências e um protótipo funcional.
 
-> **Estado do projeto:** pesquisa inicial. Nenhuma solução foi escolhida definitivamente e nenhum protótipo foi declarado validado.
+> **Estado do projeto (11/12/2026):** o Desafio 3 foi priorizado para desenvolvimento de um MVP denominado CAR Acesso. O protótipo está em uma branch de trabalho e em PR de rascunho; não foi mesclado nem declarado pronto para produção. A validação com dados oficiais reais ainda está pendente.
 
 ## Objetivo
 
@@ -35,7 +35,7 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 - `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
 - `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
 - `planning/`: roadmap, backlog e registro de decisões.
-- `prototype/car-acesso/`: MVP em desenvolvimento do CAR Acesso (API FastAPI, DuckDB, interface de consulta, importação CSV e testes). Consulte o [guia de execução](prototype/car-acesso/README.md).
+- `prototype/car-acesso/`: MVP em desenvolvimento do CAR Acesso (API FastAPI, DuckDB, interface de consulta, importação CSV, exportação em lotes e testes). Consulte o [guia de execução](prototype/car-acesso/README.md).\n- `docs/07-validacao/validacao-fonte-publica-car.md`: evidências sobre a nova Consulta Pública do CAR e estratégia de obtenção de amostras oficiais.
 - `research/`: diário de pesquisa e evidências técnicas.
 
 ## Cronograma oficial identificado
