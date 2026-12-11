@@ -286,7 +286,13 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
     selected = ", ".join(_quote_identifier(field) for field in properties)
     geom = _quote_identifier(geometry_column)
     with connect() as con:
-        rows = con.execute(f"SELECT {selected}, {geom} FROM {table}{where}", params).fetchall()
+        if request.bbox is not None:
+            candidate_count = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
+            if candidate_count > MAX_SPATIAL_CANDIDATES:
+                raise HTTPException(status_code=413, detail=f"Recorte muito amplo: {candidate_count} candidatos. Reduza a caixa espacial (limite {MAX_SPATIAL_CANDIDATES}).")
+            rows = con.execute(f"SELECT {selected}, {geom} FROM {table}{where}", params).fetchall()
+        else:
+            rows = con.execute(f"SELECT {selected}, {geom} FROM {table}{where} LIMIT ? OFFSET ?", [*params, request.limit, request.offset]).fetchall()
     features = []
     rectangle = box(*request.bbox) if request.bbox else None
     for row in rows:
@@ -301,8 +307,9 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
                 "properties": {name: _json_value(value) for name, value in zip(properties, row[:-1])}})
         except Exception:
             continue
-    total = len(features)
-    features = features[request.offset:request.offset + request.limit]
+    total = len(features) if request.bbox is not None else len(features) + request.offset
+    if request.bbox is not None:
+        features = features[request.offset:request.offset + request.limit]
     return {"type": "FeatureCollection", "dataset": metadata, "total": total,
         "features": features, "notice": "Geometrias derivadas dos arquivos importados; não constituem validação oficial."}
 
