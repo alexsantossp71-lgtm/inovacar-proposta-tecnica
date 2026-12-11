@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import struct
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -137,6 +138,24 @@ def _sqlite_type(declared: str) -> str:
     return "VARCHAR"
 
 
+def _geometry_bounds(value: bytes | None) -> tuple[float, float, float, float] | None:
+    """Lê o envelope XY do cabeçalho GeoPackage Binary, sem decodificar o WKB."""
+    if not value or len(value) < 8 or value[:2] != b"GP":
+        return None
+    flags = value[3]
+    envelope_code = (flags >> 1) & 0x07
+    envelope_sizes = {1: 4, 2: 6, 3: 6, 4: 8}
+    count = envelope_sizes.get(envelope_code)
+    if not count:
+        return None
+    byte_order = "<" if (flags & 1) else ">"
+    end = 8 + count * 8
+    if len(value) < end:
+        return None
+    values = struct.unpack(byte_order + ("d" * count), value[8:end])
+    return (values[0], values[1], values[2], values[3])
+
+
 def inspect_gpkg(path: str | Path) -> list[dict[str, Any]]:
     file = Path(path).expanduser().resolve()
     if not file.is_file() or file.suffix.lower() != ".gpkg":
@@ -188,14 +207,25 @@ def ingest_gpkg(
                 sql_type = _sqlite_type(col["type"] or "")
                 definitions.append(f"{_sql_ident(col_name)} {sql_type}")
                 columns.append({"name": col_name, "type": sql_type})
+            geometry_column = layer.get("geometry_column")
+            bbox_columns = ["__bbox_min_x", "__bbox_min_y", "__bbox_max_x", "__bbox_max_y"] if geometry_column else []
+            for bbox_column in bbox_columns:
+                definitions.append(f"{_sql_ident(bbox_column)} DOUBLE")
+                columns.append({"name": bbox_column, "type": "DOUBLE"})
             target.execute(f"CREATE OR REPLACE TABLE {_sql_ident(table_name)} ({', '.join(definitions)})")
             cursor = source.execute(f"SELECT * FROM {quoted_source}")
             names = [d[0] for d in cursor.description]
-            placeholders = ", ".join(["?"] * len(names))
+            insert_names = names + bbox_columns
+            placeholders = ", ".join(["?"] * len(insert_names))
             insert_sql = f"INSERT INTO {_sql_ident(table_name)} VALUES ({placeholders})"
             count = 0
             while batch := cursor.fetchmany(1000):
-                values = [tuple(row[name] for name in names) for row in batch]
+                values = []
+                for row in batch:
+                    record = [row[name] for name in names]
+                    if geometry_column:
+                        record.extend(_geometry_bounds(row[geometry_column]) or (None, None, None, None))
+                    values.append(tuple(record))
                 target.executemany(insert_sql, values)
                 count += len(values)
             pending.append({
@@ -214,7 +244,7 @@ def ingest_gpkg(
             source_url=source_url, source_license=source_license,
             source_version=source_version, row_count=item["row_count"],
             columns=item["columns"],
-            notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; operações espaciais ainda não habilitadas.",
+            notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; envelope XY extraído quando disponível para pré-seleção espacial por caixa delimitadora.",
         )
         result["layer"] = item["layer"]
         results.append(result)
