@@ -65,6 +65,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let filters = {};
+  let datasetId = null;
   let offset = 0;
   let total = 0;
   let columns = [];
@@ -84,6 +85,7 @@
       const payload=await response.json();
       const dataset=payload.datasets[0];
       if(!dataset){$('dataset').textContent='Nenhum conjunto carregado.';setStatus('datasetStatus',payload.message||'Importe um CSV para iniciar.');return;}
+      datasetId=dataset.dataset_id;
       columns=dataset.columns||[];
       $('dataset').innerHTML='<div class="stats"><div class="stat"><strong>'+Number(dataset.row_count).toLocaleString('pt-BR')+'</strong><span class="muted">linhas</span></div><div class="stat"><strong>'+columns.length+'</strong><span class="muted">campos</span></div></div><p class="muted">Fonte: '+esc(dataset.source_name)+' · Captura: '+esc(dataset.captured_at||'não informada')+' · Versão: '+esc(dataset.source_version||'não informada')+'</p><p class="muted">Licença registrada: '+esc(dataset.source_license||'não informada')+'</p>';
       $('filterField').innerHTML=columns.map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+' ('+esc(c.type)+')</option>').join('');
@@ -100,7 +102,7 @@
   $('clear').addEventListener('click',()=>{filters={};offset=0;renderFilters();$('results').innerHTML='<div class="empty">Filtros limpos. Execute uma nova consulta.</div>';total=0;$('total').textContent='—';$('shown').textContent='—';$('previous').disabled=true;$('next').disabled=true;});
   async function query(){
     setStatus('queryStatus','Consultando o conjunto…');
-    const request={filters,fields:selectedFields().length?selectedFields():null,limit:pageSize(),offset};
+    const request={dataset_id:datasetId,filters,fields:selectedFields().length?selectedFields():null,limit:pageSize(),offset};
     try{
       const response=await fetch('/api/v1/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
       const payload=await response.json();
