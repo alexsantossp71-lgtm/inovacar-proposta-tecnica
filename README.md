@@ -31,6 +31,7 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 - `docs/03-car-sicar/`: contexto do CAR/SICAR e inventário de fontes.
 - `docs/04-dados-e-apis/`: dados, APIs, acesso, contratos e limitações.
 - `docs/05-proposta-tecnica/`: problema, usuários, hipótese de solução e diferenciais.
+  - [Proposta técnica — CAR Acesso para o Desafio 3](docs/05-proposta-tecnica/solucao-desafio-3-plataforma-acesso-inteligente.md).
 - `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
 - `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
 - `planning/`: roadmap, backlog e registro de decisões.
