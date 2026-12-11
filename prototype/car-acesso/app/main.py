@@ -48,6 +48,26 @@ def _quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
 
+def _stream_csv(sql: str, params: list[Any]):
+    """Gera CSV em lotes, mantendo a conexão aberta durante a transmissão."""
+    def generate():
+        with connect() as con:
+            cursor = con.execute(sql, params)
+            output = io.StringIO()
+            writer = csv.writer(output)
+            writer.writerow([column[0] for column in cursor.description])
+            yield output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+            while batch := cursor.fetchmany(2000):
+                writer.writerows(batch)
+                yield output.getvalue()
+                output.seek(0)
+                output.truncate(0)
+
+    return generate()
+
+
 def _schema() -> list[dict[str, str]]:
     if not table_exists():
         return []
@@ -144,6 +164,8 @@ def export_csv_post(request: QueryRequest) -> StreamingResponse:
         raise HTTPException(status_code=409, detail="Nenhum conjunto de dados foi importado.")
     available = {column["name"] for column in _schema()}
     fields = request.fields or list(available)
+    if not fields:
+        raise HTTPException(status_code=422, detail="Informe ao menos um campo para exportar.")
     unknown = set(fields) - available
     if unknown:
         raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
@@ -151,18 +173,10 @@ def export_csv_post(request: QueryRequest) -> StreamingResponse:
     selected = ", ".join(_quote_identifier(field) for field in fields)
     with connect() as con:
         total = con.execute(f"SELECT COUNT(*) FROM car_records{where}", params).fetchone()[0]
-        if total > MAX_EXPORT_ROWS:
-            raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {MAX_EXPORT_ROWS}. Refine os filtros.")
-        cursor = con.execute(f"SELECT {selected} FROM car_records{where} LIMIT ?", [*params, MAX_EXPORT_ROWS + 1])
-        headers = [column[0] for column in cursor.description]
-        rows = cursor.fetchall()
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(headers)
-    writer.writerows(rows)
-    output.seek(0)
+    if total > MAX_EXPORT_ROWS:
+        raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {MAX_EXPORT_ROWS}. Refine os filtros.")
     return StreamingResponse(
-        iter([output.getvalue()]),
+        _stream_csv(f"SELECT {selected} FROM car_records{where}", params),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="car-acesso-consulta.csv"'},
     )
@@ -190,18 +204,10 @@ def export_csv(
     where, params = _build_where(filters, available)
     with connect() as con:
         total = con.execute(f"SELECT COUNT(*) FROM car_records{where}", params).fetchone()[0]
-        if total > limit:
-            raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {limit}. Refine os filtros.")
-        cursor = con.execute(f"SELECT * FROM car_records{where} LIMIT ?", [*params, limit])
-        headers = [column[0] for column in cursor.description]
-        rows = cursor.fetchall()
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(headers)
-    writer.writerows(rows)
-    output.seek(0)
+    if total > limit:
+        raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {limit}. Refine os filtros.")
     return StreamingResponse(
-        iter([output.getvalue()]),
+        _stream_csv(f"SELECT * FROM car_records{where} LIMIT ?", [*params, limit]),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="car-acesso-consulta.csv"'},
     )
