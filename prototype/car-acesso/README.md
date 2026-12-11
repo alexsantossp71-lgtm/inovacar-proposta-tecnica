@@ -1,101 +1,99 @@
 # CAR Acesso — MVP técnico
 
-Primeira fatia funcional do Desafio 3 do InovaCAR. O protótipo importa um CSV autorizado para DuckDB, registra metadados de origem e permite consultas filtradas por API e exportação CSV limitada.
+Primeira fatia funcional do Desafio 3 do InovaCAR. O protótipo importa múltiplos CSVs e GeoPackages para tabelas independentes no DuckDB, registra proveniência e oferece consulta filtrada, exportação CSV, pré-seleção espacial por bounding box e busca de um mesmo código de imóvel entre conjuntos.
 
-> **Estado:** protótipo inicial em desenvolvimento. Não está integrado às APIs autenticadas do SICAR, não é serviço oficial e não certifica regularidade ambiental. Não use dados pessoais nem publique resultados sem confirmar licença, finalidade e autorização.
+> Estado: MVP técnico em validação. Não é serviço oficial, não integra APIs autenticadas do SICAR e não certifica regularidade ambiental. A publicação ou redistribuição dos dados depende de licença, finalidade e autorização verificadas.
 
-## 1. Requisitos
+## Requisitos e instalação
 
 - Python 3.11 ou superior.
-- Acesso a um arquivo CSV cuja origem e condições de uso tenham sido verificadas.
+- Arquivos cuja origem e condições de uso tenham sido verificadas.
 
-## 2. Instalação local
+Na pasta prototype/car-acesso:
 
-Na pasta `prototype/car-acesso`:
+    python -m venv .venv
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\.venv\Scripts\Activate.ps1
+    pip install -e ".[dev]"
 
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\\Scripts\\Activate.ps1
-# Linux/macOS:
-source .venv/bin/activate
+## Importar conjuntos
 
-pip install -e ".[dev]"
-```
+CSV/TXT (aceita separador ponto e vírgula ou vírgula, decimal brasileiro e BOM UTF-8):
 
-## 3. Importar um conjunto
+    python -m app.ingest "C:\dados\SP_Campinas_APP.csv" --fonte "Consulta Pública CAR" --url "https://consulta.car.gov.br/" --licenca "Pendente de confirmação" --versao "Campinas / versão baixada"
 
-```bash
-python -m app.ingest caminho/para/conjunto.csv \
-  --fonte "Nome oficial da fonte" \
-  --url "https://endereco-oficial-do-conjunto" \
-  --licenca "Licença verificada" \
-  --versao "Identificador ou data da versão"
-```
+GeoPackage:
 
-A importação calcula SHA-256 do arquivo, registra tamanho, data de captura, contagem de linhas, colunas, fonte, licença declarada e versão. O banco DuckDB é criado localmente e não é versionado.
+    python -m app.ingest "C:\dados\SP_Campinas_APP.gpkg" --fonte "Consulta Pública CAR" --url "https://consulta.car.gov.br/" --licenca "Pendente de confirmação" --versao "dados-car-campinas-v1"
 
-A primeira versão aceita CSV/TXT. Shapefile, GeoPackage e GeoJSON ainda não são suportados pelo importador. Não converta arquivos oficiais sem preservar o original e registrar o procedimento.
+Cada arquivo/camada é armazenado em tabela própria. Importar um novo tema não substitui os anteriores. Cada conjunto recebe identificador, nome de tabela, tipo, fonte, URL, licença declarada, versão, data de captura, quantidade de registros, esquema, nome e tamanho do arquivo e SHA-256.
 
-## 4. Executar
+Execute o comando uma vez para cada arquivo. O banco persistente fica em data/car_acesso.duckdb; não coloque o banco nem dados pessoais no Git.
 
-```bash
-uvicorn app.main:app --reload
-```
+## GeoPackage e geometrias
 
+- As tabelas de atributos e feições registradas em gpkg_contents são importadas.
+- As colunas originais são mantidas; a geometria é armazenada como BLOB binário.
+- Quando o cabeçalho GeoPackage contém envelope XY, a ingestão extrai quatro colunas auxiliares: __bbox_min_x, __bbox_min_y, __bbox_max_x e __bbox_max_y.
+- O tipo de geometria e o sistema de referência são registrados nos metadados da camada.
+- O filtro espacial atual é uma pré-seleção por caixa delimitadora. Ainda não executa interseção topológica exata entre polígonos.
+
+## Executar e verificar
+
+    uvicorn app.main:app --reload
+
+- Interface: http://127.0.0.1:8000
 - Saúde: http://127.0.0.1:8000/api/v1/health
 - Catálogo: http://127.0.0.1:8000/api/v1/catalog
 - Documentação interativa: http://127.0.0.1:8000/docs
 
-## 5. Consultar
+## Consultar
 
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/query \
-  -H "Content-Type: application/json" \
-  -d '{
-    "filters": {"UF": "SP"},
-    "fields": ["codigo_imovel", "municipio"],
-    "limit": 100,
-    "offset": 0
-  }'
-```
+POST /api/v1/query:
 
-Os nomes de campos são exatamente os encontrados no arquivo importado. O backend rejeita campos desconhecidos e usa parâmetros SQL para valores de filtros.
+    {
+      "dataset_id": "sp_campinas_app",
+      "filters": {
+        "cod_estado": "SP",
+        "municipio": "Campinas"
+      },
+      "fields": ["cod_imovel", "municipio", "num_area"],
+      "limit": 100,
+      "offset": 0
+    }
 
-## 6. Exportar
+Para camada com envelope XY, acrescente bbox com a ordem [min_x, min_y, max_x, max_y], usando as coordenadas do sistema de referência da camada:
 
-A rota inicial `GET /api/v1/export.csv` oferece filtros opcionais padronizados `uf`, `municipio` e `situacao`, desde que esses campos existam com esses nomes no conjunto importado. Para esquemas diferentes, use `POST /api/v1/query`; o endpoint de exportação será generalizado na próxima iteração.
+    "bbox": [-47.2, -23.1, -46.8, -22.7]
 
-A exportação é síncrona, transmitida em lotes de até 2.000 linhas por bloco e limitada por `CAR_ACESSO_MAX_EXPORT_ROWS`. Isso reduz a necessidade de manter todo o CSV serializado em memória, mas ainda não implementa fila assíncrona. Geometria espacial e links temporários protegidos também não fazem parte desta primeira fatia.
+A caixa seleciona envelopes que se sobrepõem ao retângulo consultado. Para resultado cartográfico preciso, ainda será necessária a interseção geométrica exata.
 
-## 7. Testes
+## Relacionar temas por imóvel
 
-```bash
-pytest
-```
+GET /api/v1/related/{cod_imovel} procura o código em todas as tabelas importadas que contenham a coluna cod_imovel. O retorno agrupa os registros por conjunto, como APP, Reserva Legal e Hidrografia. O código é identificador técnico, não prova de titularidade.
 
-Os testes usam uma amostra sintética identificada no próprio teste; ela não representa dados reais do CAR.
+## Exportar
 
-## 8. Próxima etapa técnica
+POST /api/v1/export.csv aceita dataset_id, filters, fields e bbox da consulta e gera CSV em streaming, com limite configurável por CAR_ACESSO_MAX_EXPORT_ROWS.
 
-1. Obter e validar um arquivo oficial público, sua licença, versão e dicionário.
-2. Inspecionar cabeçalho e codificação sem expor dados pessoais.
-3. Adaptar o mapeamento de campos reais.
-4. Testar consulta seletiva e exportação com o mesmo recorte de referência.
-5. Medir bytes, tempo e volume retornado.
-6. Implementar ingestão geoespacial (GeoPackage/GeoJSON ou Shapefile) e filtros espaciais.
-7. Implementar exportação assíncrona e autenticação antes de qualquer implantação compartilhada.
+## Testes
 
-## 9. Fonte oficial e validação inicial
+    pytest -q
 
-A Dataprev informou em 2026 que a Consulta Pública do CAR permite downloads de dados geoespaciais filtrados até o nível municipal. O formato exato, os parâmetros técnicos, a licença e as condições para automação ainda precisam ser verificados com uma amostra real. A página é uma aplicação dinâmica e não expôs esses detalhes na inspeção automatizada inicial.
+A CI baixa o GeoPackage APP do Release, confere o SHA-256 e executa teste de integração com o arquivo publicado, além de testes sintéticos de CSV brasileiro, múltiplos conjuntos, exportação em lotes, preservação de geometria, filtro espacial por bounding box e relacionamento entre temas.
 
-Consulte o registro de evidências em [`docs/07-validacao/validacao-fonte-publica-car.md`](../../../docs/07-validacao/validacao-fonte-publica-car.md).
+## Limitações ainda abertas
 
-## 10. Links oficiais
+- A caixa delimitadora é uma pré-seleção espacial; falta interseção exata com geometrias.
+- A interface web ainda apresenta o conjunto mais recente do catálogo; a seleção visual entre vários conjuntos precisa ser refinada.
+- O relacionamento por cod_imovel é uma busca entre tabelas, não um mecanismo configurável de junções.
+- Não há autenticação multiusuário, autorização, filas de exportação, implantação pública ou integração com APIs autenticadas do SICAR.
+- Ainda falta importar e validar todos os CSVs e GeoPackages de Campinas em conjunto, medir desempenho e confirmar licença e termos de cada download.
+- Não usar dados pessoais nem publicar ou redistribuir arquivos ou resultados antes de validar base legal, licença, finalidade e autorização. Não contornar CAPTCHA ou controles de acesso.
+
+## Fontes
 
 - Consulta Pública do CAR: https://consulta.car.gov.br/
-- Página institucional SICAR e catálogo de conjuntos/APIs: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
+- Página institucional SICAR: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
 - Dados abertos: https://dados.gov.br/
-
-A consulta pública informa disponibilização de downloads e indicadores. O método concreto de obtenção, os formatos, eventuais controles de acesso, licença e possibilidade de ingestão automatizada precisam ser verificados antes de automatizar coleta. Não contornar CAPTCHA ou qualquer controle do serviço.
+- Release do GeoPackage Campinas APP: https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/tag/dados-car-campinas-v1
