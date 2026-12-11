@@ -26,7 +26,7 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 
 ## Estrutura
 
-- `docs/01-edital-e-regulamento/`: edital, cronograma, briefing, manual e requisitos.
+- `docs/01-edital-e-regulamento/originais/`: índice dos PDFs oficiais, links diretos, licença e controle de integridade (binários ainda pendentes de cópia).\n- `docs/01-edital-e-regulamento/`: análises do edital e do Manual, fontes e checklist de conformidade.
 - `docs/02-analise-dos-desafios/`: comparação dos três desafios e critérios de decisão.
 - `docs/03-car-sicar/`: contexto do CAR/SICAR e inventário de fontes.
 - `docs/04-dados-e-apis/`: dados, APIs, acesso, contratos e limitações.
