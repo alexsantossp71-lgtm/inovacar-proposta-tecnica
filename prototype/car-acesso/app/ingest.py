@@ -158,7 +158,8 @@ def _geometry_bounds(value: bytes | None) -> tuple[float, float, float, float] |
     if len(value) < end:
         return None
     values = struct.unpack(byte_order + ("d" * count), value[8:end])
-    return (values[0], values[1], values[2], values[3])
+    # GeoPackage Binary armazena o envelope na ordem min_x, max_x, min_y, max_y.
+    return (values[0], values[2], values[1], values[3])
 
 
 def inspect_gpkg(path: str | Path) -> list[dict[str, Any]]:
