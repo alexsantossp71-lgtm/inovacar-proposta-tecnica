@@ -1,5 +1,9 @@
 name: CAR Acesso — testes
 
+concurrency:
+  group: car-acesso-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:
