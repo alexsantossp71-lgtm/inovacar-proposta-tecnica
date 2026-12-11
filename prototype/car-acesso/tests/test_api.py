@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import sqlite3
 
 from fastapi.testclient import TestClient
@@ -122,3 +123,27 @@ def test_gpkg_import_preserves_geometry_blob_and_layer(tmp_path: Path, monkeypat
         row = con.execute('SELECT cod_imovel, the_geom FROM "car_campinas_app"').fetchone()
     assert row[0] == "SP-001"
     assert bytes(row[1]) == geometry
+
+
+def test_published_campinas_app_geopackage_when_provided(tmp_path: Path, monkeypatch):
+    source = os.getenv("CAR_ACESSO_REAL_GPKG")
+    if not source:
+        import pytest
+        pytest.skip("GeoPackage oficial é baixado apenas no job de integração.")
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "real-car.duckdb")
+    imported = ingest_gpkg(source, source_version="dados-car-campinas-v1")
+    app_layers = [item for item in imported if item["layer"]["table_name"].upper() == "APP"]
+    assert app_layers, "Camada APP não encontrada no GeoPackage publicado."
+    app_layer = app_layers[0]
+    assert app_layer["row_count"] > 0
+    names = {column["name"] for column in app_layer["columns"]}
+    assert "cod_imovel" in names
+    geometry_column = app_layer["layer"]["geometry_column"]
+    assert geometry_column in names
+    with db.connect() as con:
+        stored = con.execute(f'SELECT COUNT(*) FROM "{app_layer["table_name"]}"').fetchone()[0]
+        non_null_geometry = con.execute(
+            f'SELECT COUNT(*) FROM "{app_layer["table_name"]}" WHERE "{geometry_column}" IS NOT NULL'
+        ).fetchone()[0]
+    assert stored == app_layer["row_count"]
+    assert non_null_geometry > 0
