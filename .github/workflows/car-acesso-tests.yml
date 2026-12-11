@@ -25,5 +25,16 @@ jobs:
           cache-dependency-path: prototype/car-acesso/pyproject.toml
       - name: Install
         run: pip install -e ".[dev]"
+      - name: Download published Campinas APP GeoPackage
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/car-fixtures
+          curl --fail --location --retry 3 \
+            "https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/download/dados-car-campinas-v1/SP_Campinas_APP.gpkg" \
+            --output /tmp/car-fixtures/SP_Campinas_APP.gpkg
+          echo "3ada9602c0d949ee81c17ef0202738eb170756c5236781a09807b1a832a7aee9  /tmp/car-fixtures/SP_Campinas_APP.gpkg" | sha256sum --check
       - name: Test
-        run: pytest
+        env:
+          CAR_ACESSO_REAL_GPKG: /tmp/car-fixtures/SP_Campinas_APP.gpkg
+        run: pytest -q
