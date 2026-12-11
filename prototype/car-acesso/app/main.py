@@ -57,9 +57,13 @@ def _schema() -> list[dict[str, str]]:
 
 
 def _build_where(filters: dict[str, Any], columns: set[str]) -> tuple[str, list[Any]]:
+    if len(filters) > 20:
+        raise HTTPException(status_code=422, detail="O limite é de 20 filtros por consulta.")
     clauses: list[str] = []
     params: list[Any] = []
     for field, value in filters.items():
+        if isinstance(value, list) and len(value) > 100:
+            raise HTTPException(status_code=422, detail=f"O filtro {field} excede 100 valores.")
         if field not in columns:
             raise HTTPException(status_code=422, detail=f"Campo não disponível no conjunto: {field}")
         identifier = _quote_identifier(field)
