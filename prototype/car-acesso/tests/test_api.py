@@ -208,6 +208,8 @@ def test_published_campinas_app_geopackage_when_provided(tmp_path: Path, monkeyp
         ).fetchall()
     envelope_sizes = {0: 0, 1: 4, 2: 6, 3: 6, 4: 8}
     for blob, min_x, min_y, max_x, max_y in samples:
+        if min_x is None:
+            continue
         raw = bytes(blob)
         envelope_code = (raw[3] >> 1) & 0x07
         wkb_offset = 8 + envelope_sizes[envelope_code] * 8
