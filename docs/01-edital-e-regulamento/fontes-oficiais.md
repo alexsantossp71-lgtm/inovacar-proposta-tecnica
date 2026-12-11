@@ -7,11 +7,11 @@ A página oficial da [Plataforma Desafios — InovaCAR](https://desafios.enap.go
 | Documento | Link | Situação |
 |---|---|---|
 | Edital nº 299, de 04/11/2026 | [PDF oficial](https://repositorio.enap.gov.br/server/api/core/bitstreams/4ff759b6-0cfb-42b5-8d6e-caca04c64ff5/content) | Localizado; leitura integral e extração de requisitos pendentes |
-| Briefing dos Desafios — Ciclo 1 | [Registro Enap](https://repositorio.enap.gov.br/items/74223967-43d5-42a1-8bb5-7f433d1e2c5e/full) | Arquivo listado no registro; confirmar conteúdo integral |
-| Manual do Participante — Ciclo 1 | [Registro Enap](https://repositorio.enap.gov.br/items/74223967-43d5-42a1-8bb5-7f433d1e2c5e/full) | Arquivo listado no registro; confirmar condições e entregas |
-| Cronograma atualizado | [Plataforma oficial](https://desafios.enap.gov.br/desafios/inova-car/) | Atualização identificada em 08/12/2026 |
+| Briefing dos Desafios — Ciclo 1 | [PDF oficial](https://repositorio.enap.gov.br/server/api/core/bitstreams/61b61be7-bdfd-4ab6-b982-3c6661319b30/content) | PDF localizado no Repositório Enap |
+| Manual do Participante — Ciclo 1 | [PDF oficial](https://repositorio.enap.gov.br/server/api/core/bitstreams/a7241f07-14c5-4525-a04f-08eab67dbd15/content) | PDF localizado no Repositório Enap |
+| Cronograma atualizado | [PDF oficial](https://repositorio.enap.gov.br/server/api/core/bitstreams/ba3092a1-1ec5-44d1-aeb0-cf3bd777f007/content) | Atualização identificada em 08/12/2026 |
 
-## Cronograma divulgado em 08/12/2026
+## Licença e preservação dos originais\n\nO registro do Repositório Enap informa a Licença Padrão ENAP: reprodução e exibição permitidas para uso educacional ou informativo com atribuição; inclusão em repositórios ou portais de acesso aberto permitida com indicação dos termos e da titularidade da Enap; uso comercial proibido; obras derivadas permitidas com atribuição. O índice dos PDFs, com links diretos, controle de integridade e estado de cópia, está em [originais/README.md](./originais/README.md). Os PDFs ainda não foram incorporados como binários neste repositório.\n\n## Cronograma divulgado em 08/12/2026
 
 | Etapa | Data prevista |
 |---|---|
