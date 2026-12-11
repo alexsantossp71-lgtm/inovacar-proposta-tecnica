@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -14,8 +16,8 @@ from app.db import connect, initialize
 DEFAULT_SOURCE = "Conjunto de dados aberto do CAR/SICAR"
 DEFAULT_SOURCE_URL = "https://consulta.car.gov.br/"
 DEFAULT_NOTES = (
-    "A ingestão não altera os dados de origem. Verifique licença, termos de uso, "
-    "campos pessoais e autorização antes de publicar ou redistribuir resultados."
+    "A ingestão preserva a origem e não certifica regularidade ambiental. "
+    "Verifique licença, finalidade, campos pessoais e autorização antes de publicar."
 )
 
 
@@ -27,81 +29,206 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def quote_sql_string(value: str) -> str:
+def _ident(value: str) -> str:
+    safe = re.sub(r"[^A-Za-z0-9_]", "_", value)
+    if not safe or safe[0].isdigit():
+        safe = "d_" + safe
+    return safe[:48]
+
+
+def _slug(path: Path, layer: str | None = None) -> str:
+    stem = _ident(path.stem.lower())
+    suffix = "_" + _ident(layer.lower()) if layer else ""
+    return (stem + suffix)[:60]
+
+
+def _sql_ident(value: str) -> str:
+    return '"' + value.replace('"', '""') + '"'
+
+
+def _sql_string(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
+def _record_metadata(
+    *, dataset_id: str, table_name: str, dataset_type: str, path: Path,
+    source_name: str, source_url: str, source_license: str,
+    source_version: str | None, row_count: int, columns: list[dict[str, str]],
+    notes: str,
+) -> dict[str, Any]:
+    captured_at = datetime.now(timezone.utc)
+    size = path.stat().st_size
+    digest = sha256_file(path)
+    with connect() as con:
+        con.execute("""
+            INSERT OR REPLACE INTO dataset_metadata
+            (dataset_id, table_name, dataset_type, source_name, source_url,
+             source_license, source_version, captured_at, row_count, columns_json,
+             notes, file_name, file_size_bytes, sha256)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, [
+            dataset_id, table_name, dataset_type, source_name, source_url,
+            source_license, source_version, captured_at, row_count,
+            json.dumps(columns, ensure_ascii=False), notes, path.name, size, digest,
+        ])
+    return {
+        "dataset_id": dataset_id, "table_name": table_name,
+        "dataset_type": dataset_type, "source_name": source_name,
+        "source_url": source_url, "source_license": source_license,
+        "source_version": source_version, "captured_at": captured_at.isoformat(),
+        "row_count": row_count, "columns": columns, "file_name": path.name,
+        "file_size_bytes": size, "sha256": digest, "notes": notes,
+    }
+
+
 def ingest_csv(
-    file_path: str | Path,
-    *,
-    source_name: str = DEFAULT_SOURCE,
+    file_path: str | Path, *, source_name: str = DEFAULT_SOURCE,
     source_url: str = DEFAULT_SOURCE_URL,
     source_license: str = "Pendente de confirmação",
-    source_version: str | None = None,
-    notes: str = DEFAULT_NOTES,
+    source_version: str | None = None, notes: str = DEFAULT_NOTES,
 ) -> dict[str, Any]:
     path = Path(file_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"Arquivo não encontrado: {path}")
     if path.suffix.lower() not in {".csv", ".txt"}:
-        raise ValueError("A primeira versão aceita CSV/TXT. Shapefile e GeoJSON ficam para a próxima etapa.")
-
+        raise ValueError("Formato inválido: esperado CSV ou TXT.")
     initialize()
-    path_sql = quote_sql_string(str(path))
+    dataset_id = _slug(path)
+    table_name = "car_" + dataset_id
     with connect() as con:
+        # Delimitador e decimal brasileiros; UTF-8-SIG remove BOM do cabeçalho.
         con.execute(f"""
-            CREATE OR REPLACE TABLE car_records AS
-            SELECT * FROM read_csv_auto(
-                {path_sql},
+            CREATE OR REPLACE TABLE {_sql_ident(table_name)} AS
+            SELECT * FROM read_csv(
+                {_sql_string(str(path))},
                 header = true,
-                sample_size = 20000,
+                delim = ';',
+                decimal_separator = ',',
+                encoding = 'utf-8',
+                sample_size = -1,
                 ignore_errors = false,
-                null_padding = true
+                null_padding = true,
+                auto_detect = true
             )
         """)
-        description = con.execute("DESCRIBE car_records").fetchall()
-        columns = [{"name": row[0], "type": row[1]} for row in description]
-        row_count = con.execute("SELECT COUNT(*) FROM car_records").fetchone()[0]
-        captured_at = datetime.now(timezone.utc)
-        con.execute("DELETE FROM dataset_metadata WHERE dataset_id = 'car'")
-        con.execute("""
-            INSERT INTO dataset_metadata
-            VALUES ('car', ?, ?, ?, ?, ?, ?, ?, ?)
-        """, [
-            source_name, source_url, source_license, source_version,
-            captured_at, row_count, json.dumps(columns, ensure_ascii=False), notes
-        ])
+        columns = [{"name": row[0], "type": row[1]} for row in con.execute(
+            f"DESCRIBE {_sql_ident(table_name)}"
+        ).fetchall()]
+        count = con.execute(f"SELECT COUNT(*) FROM {_sql_ident(table_name)}").fetchone()[0]
+    return _record_metadata(
+        dataset_id=dataset_id, table_name=table_name, dataset_type="csv",
+        path=path, source_name=source_name, source_url=source_url,
+        source_license=source_license, source_version=source_version,
+        row_count=count, columns=columns, notes=notes,
+    )
 
-    return {
-        "dataset_id": "car",
-        "source_name": source_name,
-        "source_url": source_url,
-        "source_license": source_license,
-        "source_version": source_version,
-        "captured_at": captured_at.isoformat(),
-        "row_count": row_count,
-        "columns": columns,
-        "file_name": path.name,
-        "file_size_bytes": path.stat().st_size,
-        "sha256": sha256_file(path),
-        "notes": notes,
-    }
+
+def _sqlite_type(declared: str) -> str:
+    value = (declared or "").upper()
+    if "INT" in value:
+        return "BIGINT"
+    if any(token in value for token in ("REAL", "FLOA", "DOUB", "NUM", "DEC")):
+        return "DOUBLE"
+    if "BLOB" in value:
+        return "BLOB"
+    return "VARCHAR"
+
+
+def inspect_gpkg(path: str | Path) -> list[dict[str, Any]]:
+    file = Path(path).expanduser().resolve()
+    if not file.is_file() or file.suffix.lower() != ".gpkg":
+        raise ValueError("Informe um arquivo GeoPackage (.gpkg) existente.")
+    uri = f"file:{file.as_posix()}?mode=ro"
+    with sqlite3.connect(uri, uri=True) as con:
+        integrity = con.execute("PRAGMA integrity_check").fetchone()[0]
+        if integrity != "ok":
+            raise ValueError(f"GeoPackage com falha de integridade: {integrity}")
+        contents = con.execute("""
+            SELECT c.table_name, c.data_type, c.identifier, c.srs_id,
+                   g.column_name, g.geometry_type_name, g.srs_id
+            FROM gpkg_contents c
+            LEFT JOIN gpkg_geometry_columns g ON g.table_name = c.table_name
+            WHERE c.data_type IN ('features', 'attributes')
+            ORDER BY c.table_name
+        """).fetchall()
+        return [{
+            "table_name": r[0], "data_type": r[1], "identifier": r[2],
+            "contents_srs_id": r[3], "geometry_column": r[4],
+            "geometry_type": r[5], "geometry_srs_id": r[6],
+        } for r in contents]
+
+
+def ingest_gpkg(
+    file_path: str | Path, *, source_name: str = DEFAULT_SOURCE,
+    source_url: str = DEFAULT_SOURCE_URL,
+    source_license: str = "Pendente de confirmação",
+    source_version: str | None = None, notes: str = DEFAULT_NOTES,
+) -> list[dict[str, Any]]:
+    path = Path(file_path).expanduser().resolve()
+    layers = inspect_gpkg(path)
+    initialize()
+    results = []
+    uri = f"file:{path.as_posix()}?mode=ro"
+    with sqlite3.connect(uri, uri=True) as source, connect() as target:
+        source.row_factory = sqlite3.Row
+        for layer in layers:
+            source_table = layer["table_name"]
+            table_name = "car_" + _slug(path, source_table)
+            quoted_source = '"' + source_table.replace('"', '""') + '"'
+            info = source.execute(f"PRAGMA table_info({quoted_source})").fetchall()
+            if not info:
+                continue
+            definitions = []
+            columns = []
+            for col in info:
+                col_name = col["name"]
+                declared = col["type"] or ""
+                definitions.append(f"{_sql_ident(col_name)} {_sqlite_type(declared)}")
+                columns.append({"name": col_name, "type": _sqlite_type(declared)})
+            target.execute(f"CREATE OR REPLACE TABLE {_sql_ident(table_name)} ({', '.join(definitions)})")
+            cursor = source.execute(f"SELECT * FROM {quoted_source}")
+            names = [d[0] for d in cursor.description]
+            placeholders = ", ".join(["?"] * len(names))
+            insert_sql = f"INSERT INTO {_sql_ident(table_name)} VALUES ({placeholders})"
+            count = 0
+            while batch := cursor.fetchmany(1000):
+                values = []
+                for row in batch:
+                    values.append(tuple(row[name] for name in names))
+                target.executemany(insert_sql, values)
+                count += len(values)
+            result = _record_metadata(
+                dataset_id=_slug(path, source_table), table_name=table_name,
+                dataset_type="gpkg", path=path, source_name=source_name,
+                source_url=source_url, source_license=source_license,
+                source_version=source_version, row_count=count,
+                columns=columns, notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; consultas espaciais ainda não habilitadas.",
+            )
+            result["layer"] = layer
+            results.append(result)
+    return results
+
+
+def ingest_file(file_path: str | Path, **kwargs: Any) -> Any:
+    suffix = Path(file_path).suffix.lower()
+    if suffix in {".csv", ".txt"}:
+        return ingest_csv(file_path, **kwargs)
+    if suffix == ".gpkg":
+        return ingest_gpkg(file_path, **kwargs)
+    raise ValueError("Formato não suportado. Use CSV, TXT ou GeoPackage (.gpkg).")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Importa um CSV autorizado para o CAR Acesso.")
-    parser.add_argument("arquivo", help="Caminho local do CSV")
+    parser = argparse.ArgumentParser(description="Importa conjuntos CAR CSV ou GeoPackage para DuckDB.")
+    parser.add_argument("arquivo")
     parser.add_argument("--fonte", default=DEFAULT_SOURCE)
     parser.add_argument("--url", default=DEFAULT_SOURCE_URL)
     parser.add_argument("--licenca", default="Pendente de confirmação")
     parser.add_argument("--versao", default=None)
     args = parser.parse_args()
-    result = ingest_csv(
-        args.arquivo,
-        source_name=args.fonte,
-        source_url=args.url,
-        source_license=args.licenca,
-        source_version=args.versao,
+    result = ingest_file(
+        args.arquivo, source_name=args.fonte, source_url=args.url,
+        source_license=args.licenca, source_version=args.versao,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
