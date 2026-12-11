@@ -12,6 +12,8 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
+from shapely import from_wkb
+from shapely.geometry import box, mapping
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
 
@@ -70,6 +72,30 @@ def _default_fields(metadata: dict[str, Any], schema: list[dict[str, str]]) -> l
         and column["name"] != geometry_column
         and not column["name"].startswith("__bbox_")
     ]
+
+def _gpkg_wkb(value: Any) -> bytes | None:
+    if not isinstance(value, (bytes, bytearray, memoryview)):
+        return None
+    blob = bytes(value)
+    if len(blob) < 8 or blob[:2] != b"GP":
+        return None
+    envelope_code = (blob[3] >> 1) & 0x07
+    envelope_sizes = {0: 0, 1: 4, 2: 6, 3: 6, 4: 8}
+    if envelope_code not in envelope_sizes:
+        return None
+    offset = 8 + envelope_sizes[envelope_code] * 8
+    return blob[offset:] if len(blob) > offset else None
+
+
+def _intersects_bbox(value: Any, bbox: tuple[float, float, float, float]) -> bool:
+    wkb = _gpkg_wkb(value)
+    if not wkb:
+        return False
+    try:
+        geometry = from_wkb(wkb)
+        return not geometry.is_empty and geometry.intersects(box(*bbox))
+    except Exception:
+        return False
 
 def _json_value(value: Any) -> Any:
     if isinstance(value, (bytes, bytearray, memoryview)):
@@ -190,13 +216,26 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
     where, params = _build_where(request.filters, available, request.bbox)
     selected = ", ".join(_quote_identifier(field) for field in fields)
-    with connect() as con:
-        total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
-        rows = con.execute(
-            f"SELECT {selected} FROM {table}{where} LIMIT ? OFFSET ?",
-            [*params, request.limit, request.offset],
-        ).fetchall()
-        names = [item[0] for item in con.description]
+    geometry_column = metadata.get("geometry_column")
+    if request.bbox is not None and geometry_column:
+        geometry_identifier = _quote_identifier(geometry_column)
+        with connect() as con:
+            candidates = con.execute(
+                f"SELECT {selected}, {geometry_identifier} FROM {table}{where}", params
+            ).fetchall()
+        exact_rows = [row for row in candidates if _intersects_bbox(row[-1], request.bbox)]
+        total = len(exact_rows)
+        page = exact_rows[request.offset:request.offset + request.limit]
+        rows = [row[:-1] for row in page]
+        names = fields
+    else:
+        with connect() as con:
+            total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
+            rows = con.execute(
+                f"SELECT {selected} FROM {table}{where} LIMIT ? OFFSET ?",
+                [*params, request.limit, request.offset],
+            ).fetchall()
+            names = [item[0] for item in con.description]
     return {
         "dataset": metadata, "filters": request.filters, "fields": fields,
         "total": total, "limit": request.limit, "offset": request.offset,
@@ -204,6 +243,43 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
         "notice": "Dados declaratórios não equivalem à validação oficial de regularidade ambiental.",
     }
 
+
+@app.post("/api/v1/geojson")
+def query_geojson(request: QueryRequest) -> dict[str, Any]:
+    metadata, table = _selected_dataset(request.dataset_id)
+    geometry_column = metadata.get("geometry_column")
+    if not geometry_column:
+        raise HTTPException(status_code=422, detail="O conjunto selecionado não possui geometria GeoPackage.")
+    schema = _schema(metadata["table_name"])
+    available = {column["name"] for column in schema}
+    properties = request.fields or _default_fields(metadata, schema)
+    if set(properties) - available:
+        raise HTTPException(status_code=422, detail="Um ou mais campos solicitados não existem no conjunto.")
+    if geometry_column in properties:
+        properties = [field for field in properties if field != geometry_column]
+    where, params = _build_where(request.filters, available, request.bbox)
+    selected = ", ".join(_quote_identifier(field) for field in properties)
+    geom = _quote_identifier(geometry_column)
+    with connect() as con:
+        rows = con.execute(f"SELECT {selected}, {geom} FROM {table}{where}", params).fetchall()
+    features = []
+    rectangle = box(*request.bbox) if request.bbox else None
+    for row in rows:
+        try:
+            wkb = _gpkg_wkb(row[-1])
+            if not wkb:
+                continue
+            geometry = from_wkb(wkb)
+            if geometry.is_empty or (rectangle is not None and not geometry.intersects(rectangle)):
+                continue
+            features.append({"type": "Feature", "geometry": mapping(geometry),
+                "properties": {name: _json_value(value) for name, value in zip(properties, row[:-1])}})
+        except Exception:
+            continue
+    total = len(features)
+    features = features[request.offset:request.offset + request.limit]
+    return {"type": "FeatureCollection", "dataset": metadata, "total": total,
+        "features": features, "notice": "Geometrias derivadas dos arquivos importados; não constituem validação oficial."}
 
 @app.post("/api/v1/export.csv")
 def export_csv_post(request: QueryRequest) -> StreamingResponse:
