@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from shapely import from_wkb
 from shapely.geometry import box, mapping
@@ -34,8 +35,16 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     lifespan=lifespan,
     title="CAR Acesso API",
-    version="0.2.0",
-    description="MVP para consulta seletiva a conjuntos autorizados do CAR/SICAR. Não substitui sistemas oficiais.",
+    version="0.3.0",
+    description="Aplicativo local de consulta seletiva a conjuntos autorizados do CAR. Não substitui sistemas oficiais.",
+)
+allowed_origins = [item.strip() for item in os.getenv("CAR_ACESSO_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",") if item.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -191,7 +200,7 @@ def home() -> str:
 
 @app.get("/api/v1/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "service": "car-acesso-api", "version": "0.2.0"}
+    return {"status": "ok", "service": "car-acesso-api", "version": "0.3.0", "datasets": len(list_metadata())}
 
 
 @app.get("/api/v1/catalog")
