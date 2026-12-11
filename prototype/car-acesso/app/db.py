@@ -31,7 +31,10 @@ def initialize() -> None:
                 notes VARCHAR,
                 file_name VARCHAR,
                 file_size_bytes BIGINT,
-                sha256 VARCHAR
+                sha256 VARCHAR,
+                geometry_column VARCHAR,
+                geometry_type VARCHAR,
+                srs_id INTEGER
             )
         """)
         existing = {row[1] for row in con.execute("PRAGMA table_info('dataset_metadata')").fetchall()}
@@ -41,6 +44,9 @@ def initialize() -> None:
             "file_name": "VARCHAR",
             "file_size_bytes": "BIGINT",
             "sha256": "VARCHAR",
+            "geometry_column": "VARCHAR",
+            "geometry_type": "VARCHAR",
+            "srs_id": "INTEGER",
         }
         for name, sql_type in migrations.items():
             if name not in existing:
@@ -63,7 +69,8 @@ def list_metadata() -> list[dict[str, Any]]:
         rows = con.execute("""
             SELECT dataset_id, table_name, dataset_type, source_name, source_url,
                    source_license, source_version, captured_at, row_count,
-                   columns_json, notes, file_name, file_size_bytes, sha256
+                   columns_json, notes, file_name, file_size_bytes, sha256,
+                   geometry_column, geometry_type, srs_id
             FROM dataset_metadata ORDER BY captured_at DESC, dataset_id
         """).fetchall()
     import json
@@ -75,7 +82,8 @@ def list_metadata() -> list[dict[str, Any]]:
             "source_version": row[6], "captured_at": row[7].isoformat() if row[7] else None,
             "row_count": row[8], "columns": json.loads(row[9]) if row[9] else [],
             "notes": row[10], "file_name": row[11], "file_size_bytes": row[12],
-            "sha256": row[13],
+            "sha256": row[13], "geometry_column": row[14],
+            "geometry_type": row[15], "srs_id": row[16],
         })
     return result
 
