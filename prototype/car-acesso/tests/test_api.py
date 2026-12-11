@@ -37,6 +37,15 @@ def test_query_and_export(tmp_path: Path, monkeypatch):
     assert "CAR-001" in exported.text
     assert "CAR-002" not in exported.text
 
+    filtered_export = client.post("/api/v1/export.csv", json={
+        "filters": {"uf": "SP"},
+        "fields": ["codigo_imovel", "municipio"],
+    })
+    assert filtered_export.status_code == 200
+    assert "codigo_imovel,municipio" in filtered_export.text
+    assert "CAR-001,Campinas" in filtered_export.text
+    assert "CAR-002" not in filtered_export.text
+
 
 def test_reject_unknown_filter(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.duckdb")
