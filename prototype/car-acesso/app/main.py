@@ -39,6 +39,7 @@ class QueryRequest(BaseModel):
     fields: list[str] | None = None
     limit: int = Field(default=100, ge=1, le=MAX_PAGE_SIZE)
     offset: int = Field(default=0, ge=0)
+    bbox: tuple[float, float, float, float] | None = None
 
 
 def _quote_identifier(value: str) -> str:
@@ -78,7 +79,7 @@ def _stream_csv(sql: str, params: list[Any]):
     return generate()
 
 
-def _build_where(filters: dict[str, Any], columns: set[str]) -> tuple[str, list[Any]]:
+def _build_where(filters: dict[str, Any], columns: set[str], bbox: tuple[float, float, float, float] | None = None) -> tuple[str, list[Any]]:
     if len(filters) > 20:
         raise HTTPException(status_code=422, detail="O limite é de 20 filtros por consulta.")
     clauses: list[str] = []
@@ -101,6 +102,18 @@ def _build_where(filters: dict[str, Any], columns: set[str]) -> tuple[str, list[
         else:
             clauses.append(f"CAST({identifier} AS VARCHAR) = ?")
             params.append(str(value))
+    if bbox is not None:
+        min_x, min_y, max_x, max_y = bbox
+        if min_x >= max_x or min_y >= max_y:
+            raise HTTPException(status_code=422, detail="A caixa espacial deve ter min_x < max_x e min_y < max_y.")
+        bbox_fields = {"__bbox_min_x", "__bbox_min_y", "__bbox_max_x", "__bbox_max_y"}
+        if not bbox_fields.issubset(columns):
+            raise HTTPException(status_code=422, detail="O conjunto não possui envelope espacial GeoPackage para consulta por caixa delimitadora.")
+        clauses.extend([
+            '"__bbox_max_x" >= ?', '"__bbox_min_x" <= ?',
+            '"__bbox_max_y" >= ?', '"__bbox_min_y" <= ?',
+        ])
+        params.extend([min_x, max_x, min_y, max_y])
     return (" WHERE " + " AND ".join(clauses) if clauses else ""), params
 
 
@@ -121,6 +134,30 @@ def catalog() -> dict[str, Any]:
     return {"datasets": datasets, "message": None if datasets else "Nenhum conjunto foi importado."}
 
 
+@app.get("/api/v1/related/{cod_imovel}")
+def related_records(cod_imovel: str) -> dict[str, Any]:
+    """Busca o mesmo código de imóvel em todos os conjuntos importados."""
+    matches = []
+    for metadata in list_metadata():
+        table_name = metadata["table_name"]
+        available = {column["name"] for column in _schema(table_name)}
+        if "cod_imovel" not in available:
+            continue
+        table = _quote_identifier(table_name)
+        with connect() as con:
+            rows = con.execute(
+                f"SELECT * FROM {table} WHERE CAST(cod_imovel AS VARCHAR) = ? LIMIT 100",
+                [cod_imovel],
+            ).fetchall()
+            names = [item[0] for item in con.description]
+        if rows:
+            matches.append({
+                "dataset": metadata,
+                "records": [dict(zip(names, row)) for row in rows],
+            })
+    return {"cod_imovel": cod_imovel, "datasets_found": len(matches), "matches": matches}
+
+
 @app.post("/api/v1/query")
 def query_records(request: QueryRequest) -> dict[str, Any]:
     metadata, table = _selected_dataset(request.dataset_id)
@@ -131,7 +168,7 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
     unknown = set(fields) - available
     if unknown:
         raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
-    where, params = _build_where(request.filters, available)
+    where, params = _build_where(request.filters, available, request.bbox)
     selected = ", ".join(_quote_identifier(field) for field in fields)
     with connect() as con:
         total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
