@@ -15,13 +15,21 @@ if (-not (Test-Path $CsvDirectory)) {
 New-Item -ItemType Directory -Force -Path $GpkgDirectory | Out-Null
 
 if (-not (Test-Path $AppGpkg)) {
+    $DownloadTemp = "$AppGpkg.download"
+    if (Test-Path $DownloadTemp) { Remove-Item -Force $DownloadTemp }
     Write-Host "Baixando GeoPackage APP publicado no GitHub Release..."
-    Invoke-WebRequest -Uri $AppGpkgUrl -OutFile $AppGpkg
+    Invoke-WebRequest -Uri $AppGpkgUrl -OutFile $DownloadTemp
+    $DownloadedSha256 = (Get-FileHash -Algorithm SHA256 -Path $DownloadTemp).Hash.ToLowerInvariant()
+    if ($DownloadedSha256 -ne $ExpectedSha256) {
+        Remove-Item -Force $DownloadTemp
+        throw "SHA-256 do download não confere. Arquivo temporário removido; importação cancelada."
+    }
+    Move-Item -Force $DownloadTemp $AppGpkg
 }
 
 $ActualSha256 = (Get-FileHash -Algorithm SHA256 -Path $AppGpkg).Hash.ToLowerInvariant()
 if ($ActualSha256 -ne $ExpectedSha256) {
-    throw "SHA-256 do GeoPackage APP não confere. Arquivo preservado; importação cancelada."
+    throw "SHA-256 do GeoPackage APP não confere. Verifique o arquivo local; importação cancelada."
 }
 Write-Host "Integridade do GeoPackage APP confirmada."
 
