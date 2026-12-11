@@ -157,7 +157,7 @@ def test_gpkg_import_preserves_geometry_blob_and_bbox_filter(tmp_path: Path, mon
 
     binary_export = client.post("/api/v1/export.csv", json={
         "dataset_id": imported[0]["dataset_id"],
-        "fields": [geometry_column],
+        "fields": ["the_geom"],
     })
     assert binary_export.status_code == 422
 
