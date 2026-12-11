@@ -193,3 +193,20 @@ def test_published_campinas_app_geopackage_when_provided(tmp_path: Path, monkeyp
     assert api_result.status_code == 200
     assert len(api_result.json()["records"]) == 5
     assert geometry_column not in api_result.json()["fields"]
+
+    # Integração completa: importa todos os CSVs e GeoPackages entregues no repositório.
+    data_root = Path(__file__).parents[1] / "data" / "originais"
+    csv_files = sorted((data_root / "csv").glob("*.csv"))
+    gpkg_files = sorted((data_root / "cpkg").glob("*.gpkg"))
+    assert csv_files, "Nenhum CSV real de Campinas encontrado no checkout."
+    assert gpkg_files, "Nenhum GeoPackage real de Campinas encontrado no checkout."
+    imported_csv = [ingest_csv(item, source_version="Campinas / pacote versionado") for item in csv_files]
+    imported_gpkg = []
+    for item in gpkg_files:
+        imported_gpkg.extend(ingest_gpkg(item, source_version="Campinas / pacote versionado"))
+    assert all(item["row_count"] > 0 for item in imported_csv)
+    assert all(item["row_count"] > 0 for item in imported_gpkg)
+    all_ids = [item["dataset_id"] for item in imported_csv + imported_gpkg]
+    assert len(all_ids) == len(set(all_ids)), "IDs de conjuntos duplicados no pacote de Campinas."
+    assert len(imported_csv) >= 8
+    assert len(imported_gpkg) >= 7
