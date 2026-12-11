@@ -19,6 +19,7 @@ from app.db import connect, get_metadata, initialize, list_metadata, table_exist
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
+MAX_SPATIAL_CANDIDATES = int(os.getenv("CAR_ACESSO_MAX_SPATIAL_CANDIDATES", "100000"))
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -118,6 +119,27 @@ def _stream_csv(sql: str, params: list[Any]):
                 yield output.getvalue()
                 output.seek(0)
                 output.truncate(0)
+    return generate()
+
+
+def _stream_spatial_csv(sql: str, params: list[Any], bbox: tuple[float, float, float, float]):
+    def generate():
+        with connect() as con:
+            cursor = con.execute(sql, params)
+            output = io.StringIO()
+            writer = csv.writer(output)
+            writer.writerow([column[0] for column in cursor.description[:-1]])
+            yield output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+            while batch := cursor.fetchmany(1000):
+                for row in batch:
+                    if _intersects_bbox(row[-1], bbox):
+                        writer.writerow(row[:-1])
+                if output.tell():
+                    yield output.getvalue()
+                    output.seek(0)
+                    output.truncate(0)
     return generate()
 
 
