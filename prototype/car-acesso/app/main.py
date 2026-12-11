@@ -306,6 +306,12 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
             rows = con.execute(f"SELECT {selected}, {geom} FROM {table}{where} LIMIT ? OFFSET ?", [*params, request.limit, request.offset]).fetchall()
     features = []
     rectangle = box(*request.bbox) if request.bbox else None
+    transformer = None
+    if metadata.get("srs_id") and int(metadata["srs_id"]) != 4326:
+        try:
+            transformer = Transformer.from_crs(int(metadata["srs_id"]), 4326, always_xy=True)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"SRID não suportado para o mapa: {metadata['srs_id']}") from exc
     for row in rows:
         try:
             wkb = _gpkg_wkb(row[-1])
@@ -314,8 +320,7 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
             geometry = from_wkb(wkb)
             if geometry.is_empty or (rectangle is not None and not geometry.intersects(rectangle)):
                 continue
-            if metadata.get("srs_id") and int(metadata["srs_id"]) != 4326:
-                transformer = Transformer.from_crs(int(metadata["srs_id"]), 4326, always_xy=True)
+            if transformer is not None:
                 geometry = transform_geometry(transformer.transform, geometry)
             features.append({"type": "Feature", "geometry": mapping(geometry),
                 "properties": {name: _json_value(value) for name, value in zip(properties, row[:-1])}})
