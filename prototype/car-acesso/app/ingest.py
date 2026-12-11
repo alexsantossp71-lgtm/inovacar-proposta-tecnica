@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
+from shapely import from_wkb
 
 from app.db import connect, initialize
 
@@ -151,8 +152,14 @@ def _geometry_bounds(value: bytes | None) -> tuple[float, float, float, float] |
     envelope_code = (flags >> 1) & 0x07
     envelope_sizes = {1: 4, 2: 6, 3: 6, 4: 8}
     count = envelope_sizes.get(envelope_code)
-    if not count:
+    if count is None:
         return None
+    if count == 0:
+        try:
+            bounds = from_wkb(value[8:]).bounds
+            return tuple(bounds) if len(bounds) == 4 else None
+        except Exception:
+            return None
     byte_order = "<" if (flags & 1) else ">"
     end = 8 + count * 8
     if len(value) < end:
