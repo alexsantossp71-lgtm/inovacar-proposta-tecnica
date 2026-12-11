@@ -195,7 +195,7 @@ def export_csv_post(request: QueryRequest) -> StreamingResponse:
     unknown = set(fields) - available
     if unknown:
         raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
-    where, params = _build_where(request.filters, available)
+    where, params = _build_where(request.filters, available, request.bbox)
     selected = ", ".join(_quote_identifier(field) for field in fields)
     with connect() as con:
         total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
