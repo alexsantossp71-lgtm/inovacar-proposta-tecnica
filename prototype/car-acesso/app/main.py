@@ -286,6 +286,8 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
     geometry_column = metadata.get("geometry_column")
     if not geometry_column:
         raise HTTPException(status_code=422, detail="O conjunto selecionado não possui geometria GeoPackage.")
+    if metadata.get("srs_id") is None:
+        raise HTTPException(status_code=422, detail="O GeoPackage não informa SRID; não é seguro posicionar essas feições no mapa.")
     schema = _schema(metadata["table_name"])
     available = {column["name"] for column in schema}
     properties = request.fields or _default_fields(metadata, schema)
