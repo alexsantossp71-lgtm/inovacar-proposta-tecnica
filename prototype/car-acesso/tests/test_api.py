@@ -110,7 +110,7 @@ def test_gpkg_import_preserves_geometry_blob_and_bbox_filter(tmp_path: Path, mon
         con.execute("CREATE TABLE APP (fid INTEGER PRIMARY KEY, cod_imovel TEXT, the_geom BLOB, num_area REAL)")
         con.execute("INSERT INTO gpkg_contents(table_name,data_type,identifier,srs_id) VALUES ('APP','features','APP',4326)")
         con.execute("INSERT INTO gpkg_geometry_columns VALUES ('APP','the_geom','MULTIPOLYGON',4326,0,0)")
-        geometry = bytes([71, 80, 0, 3]) + struct.pack("<i4d", 4326, 10.0, 20.0, 11.0, 21.0) + to_wkb(Polygon([(10,20),(11,20),(11,20.2),(10.2,20.2),(10.2,21),(10,21),(10,20)]))
+        geometry = bytes([71, 80, 0, 3]) + struct.pack("<i4d", 4326, 10.0, 11.0, 20.0, 21.0) + to_wkb(Polygon([(10,20),(11,20),(11,20.2),(10.2,20.2),(10.2,21),(10,21),(10,20)]))
         con.execute("INSERT INTO APP VALUES (1,'SP-001',?,12.5)", (geometry,))
     imported = ingest_gpkg(gpkg)
     assert len(imported) == 1
