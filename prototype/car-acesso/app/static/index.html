@@ -106,7 +106,7 @@ function renderFilters(){
 }
 function renderDataset(id){
  const d=datasets.find(x=>x.dataset_id===id);if(!d)return;
- datasetId=d.dataset_id;columns=d.columns||[];filters={};offset=0;lastRequest=null;renderFilters();
+ datasetId=d.dataset_id;columns=d.columns||[];filters={};offset=0;lastRequest=null;$("export").disabled=true;$("previous").disabled=true;$("next").disabled=true;renderFilters();
  $("rowCount").value=Number(d.row_count||0).toLocaleString("pt-BR");
  $("datasetType").value=(d.dataset_type||"").toUpperCase();
  $("datasetMeta").textContent="Fonte: "+(d.source_name||"não informada")+" · Arquivo: "+(d.file_name||"não informado")+" · Captura: "+(d.captured_at||"não informada")+" · Licença: "+(d.source_license||"não informada")+" · SHA-256: "+(d.sha256||"não informado");
@@ -192,7 +192,7 @@ async function related(){
 }
 $("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;lastRequest=null;$("export").disabled=true;$("filterValue").value="";renderFilters();});
 $("runQuery").addEventListener("click",()=>runQuery(true));
-$("clear").addEventListener("click",()=>{filters={};offset=0;lastRequest=null;$("export").disabled=true;renderFilters();$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";$("results").innerHTML='<div class="empty">Filtros limpos.</div>';});
+$("clear").addEventListener("click",()=>{filters={};offset=0;lastRequest=null;$("export").disabled=true;renderFilters();$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";$("results").innerHTML='<div class="empty">Filtros limpos.</div>';$("total").textContent="—";$("shown").textContent="—";$("previous").disabled=true;$("next").disabled=true;if(featureLayer){featureLayer.remove();featureLayer=null;}});
 $("export").addEventListener("click",exportCsv);
 $("previous").addEventListener("click",()=>{offset=Math.max(0,offset-pageSize());runQuery(false);});
 $("next").addEventListener("click",()=>{offset+=pageSize();runQuery(false);});
