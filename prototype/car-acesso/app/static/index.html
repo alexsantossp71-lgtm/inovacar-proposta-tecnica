@@ -89,7 +89,7 @@ const $=id=>document.getElementById(id);
 let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null;
 const pageSize=()=>Number($("pageSize").value);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const status=(id,msg,error=false)=>{$(id).textContent=msg;$ (id).className=error?"status error":"status";};
+const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className=error?"status error":"status";};
 const selectedFields=()=>Array.from($("fields").selectedOptions).map(o=>o.value);
 function bbox(){
  const ids=["minX","minY","maxX","maxY"],values=ids.map(id=>$(id).value.trim());
@@ -143,7 +143,7 @@ async function runQuery(reset=true){
  try{
   const r=await fetch("/api/v1/query",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
   const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na consulta");
-  lastRequest=request;total=p.total;
+  lastRequest=request;$("export").disabled=false;total=p.total;
   $("total").textContent=Number(total).toLocaleString("pt-BR");$("shown").textContent=p.records.length.toLocaleString("pt-BR");
   if(!p.records.length)$("results").innerHTML='<div class="empty">Nenhum registro encontrado.</div>';
   else{const keys=Object.keys(p.records[0]);$("results").innerHTML='<div class="table-wrap"><table><thead><tr>'+keys.map(k=>"<th>"+esc(k)+"</th>").join("")+'</tr></thead><tbody>'+p.records.map(row=>"<tr>"+keys.map(k=>"<td>"+esc(row[k])+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>';}
@@ -190,14 +190,14 @@ async function related(){
   $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+m.records.length+' registro(s)<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
  }catch(e){$("relatedResults").textContent="Erro: "+e.message;}
 }
-$("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;$("filterValue").value="";renderFilters();});
+$("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;lastRequest=null;$("export").disabled=true;$("filterValue").value="";renderFilters();});
 $("runQuery").addEventListener("click",()=>runQuery(true));
-$("clear").addEventListener("click",()=>{filters={};offset=0;renderFilters();$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";$("results").innerHTML='<div class="empty">Filtros limpos.</div>';});
+$("clear").addEventListener("click",()=>{filters={};offset=0;lastRequest=null;$("export").disabled=true;renderFilters();$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";$("results").innerHTML='<div class="empty">Filtros limpos.</div>';});
 $("export").addEventListener("click",exportCsv);
 $("previous").addEventListener("click",()=>{offset=Math.max(0,offset-pageSize());runQuery(false);});
 $("next").addEventListener("click",()=>{offset+=pageSize();runQuery(false);});
 $("applyBbox").addEventListener("click",loadGeoJSON);
-$("clearBbox").addEventListener("click",()=>{$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";if(featureLayer){featureLayer.remove();featureLayer=null;}status("mapStatus","Recorte espacial removido.");});
+$("clearBbox").addEventListener("click",()=>{$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";lastRequest=null;$("export").disabled=true;if(featureLayer){featureLayer.remove();featureLayer=null;}status("mapStatus","Recorte espacial removido.");});
 $("relatedButton").addEventListener("click",related);
 initMap();loadCatalog();
 })();
