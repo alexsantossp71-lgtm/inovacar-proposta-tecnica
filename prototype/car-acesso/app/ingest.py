@@ -55,7 +55,7 @@ def _record_metadata(
     *, dataset_id: str, table_name: str, dataset_type: str, path: Path,
     source_name: str, source_url: str, source_license: str,
     source_version: str | None, row_count: int, columns: list[dict[str, str]],
-    notes: str,
+    notes: str, layer_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     captured_at = datetime.now(timezone.utc)
     size = path.stat().st_size
@@ -65,12 +65,14 @@ def _record_metadata(
             INSERT OR REPLACE INTO dataset_metadata
             (dataset_id, table_name, dataset_type, source_name, source_url,
              source_license, source_version, captured_at, row_count, columns_json,
-             notes, file_name, file_size_bytes, sha256)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             notes, file_name, file_size_bytes, sha256, geometry_column, geometry_type, srs_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, [
             dataset_id, table_name, dataset_type, source_name, source_url,
             source_license, source_version, captured_at, row_count,
             json.dumps(columns, ensure_ascii=False), notes, path.name, size, digest,
+            (layer_info or {}).get("geometry_column"), (layer_info or {}).get("geometry_type"),
+            (layer_info or {}).get("geometry_srs_id") or (layer_info or {}).get("contents_srs_id"),
         ])
     return {
         "dataset_id": dataset_id, "table_name": table_name,
@@ -79,6 +81,9 @@ def _record_metadata(
         "source_version": source_version, "captured_at": captured_at.isoformat(),
         "row_count": row_count, "columns": columns, "file_name": path.name,
         "file_size_bytes": size, "sha256": digest, "notes": notes,
+        "geometry_column": (layer_info or {}).get("geometry_column"),
+        "geometry_type": (layer_info or {}).get("geometry_type"),
+        "srs_id": (layer_info or {}).get("geometry_srs_id") or (layer_info or {}).get("contents_srs_id"),
     }
 
 
@@ -204,7 +209,8 @@ def ingest_gpkg(
             columns = []
             for col in info:
                 col_name = col["name"]
-                sql_type = _sqlite_type(col["type"] or "")
+                # A coluna geométrica é identificada por gpkg_geometry_columns; preservar como BLOB.
+                sql_type = "BLOB" if col_name == layer.get("geometry_column") else _sqlite_type(col["type"] or "")
                 definitions.append(f"{_sql_ident(col_name)} {sql_type}")
                 columns.append({"name": col_name, "type": sql_type})
             geometry_column = layer.get("geometry_column")
@@ -245,6 +251,7 @@ def ingest_gpkg(
             source_version=source_version, row_count=item["row_count"],
             columns=item["columns"],
             notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; envelope XY extraído quando disponível para pré-seleção espacial por caixa delimitadora.",
+            layer_info=item["layer"],
         )
         result["layer"] = item["layer"]
         results.append(result)
