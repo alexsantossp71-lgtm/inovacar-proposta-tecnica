@@ -19,6 +19,8 @@ def initialize() -> None:
         con.execute("""
             CREATE TABLE IF NOT EXISTS dataset_metadata (
                 dataset_id VARCHAR PRIMARY KEY,
+                table_name VARCHAR NOT NULL,
+                dataset_type VARCHAR NOT NULL DEFAULT 'csv',
                 source_name VARCHAR NOT NULL,
                 source_url VARCHAR,
                 source_license VARCHAR,
@@ -26,39 +28,71 @@ def initialize() -> None:
                 captured_at TIMESTAMP NOT NULL,
                 row_count BIGINT NOT NULL,
                 columns_json JSON NOT NULL,
-                notes VARCHAR
+                notes VARCHAR,
+                file_name VARCHAR,
+                file_size_bytes BIGINT,
+                sha256 VARCHAR
             )
+        """)
+        existing = {row[1] for row in con.execute("PRAGMA table_info('dataset_metadata')").fetchall()}
+        migrations = {
+            "table_name": "VARCHAR",
+            "dataset_type": "VARCHAR DEFAULT 'csv'",
+            "file_name": "VARCHAR",
+            "file_size_bytes": "BIGINT",
+            "sha256": "VARCHAR",
+        }
+        for name, sql_type in migrations.items():
+            if name not in existing:
+                con.execute(f"ALTER TABLE dataset_metadata ADD COLUMN {name} {sql_type}")
+        # Compatibilidade com bancos criados pelo MVP anterior.
+        con.execute("""
+            UPDATE dataset_metadata
+            SET table_name = 'car_records'
+            WHERE table_name IS NULL AND dataset_id = 'car'
+        """)
+        con.execute("""
+            UPDATE dataset_metadata SET dataset_type = 'csv'
+            WHERE dataset_type IS NULL
         """)
 
 
-def get_metadata() -> dict[str, Any] | None:
+def list_metadata() -> list[dict[str, Any]]:
     initialize()
     with connect() as con:
-        row = con.execute("""
-            SELECT dataset_id, source_name, source_url, source_license,
-                   source_version, captured_at, row_count, columns_json, notes
-            FROM dataset_metadata WHERE dataset_id = 'car'
-        """).fetchone()
-    if not row:
-        return None
+        rows = con.execute("""
+            SELECT dataset_id, table_name, dataset_type, source_name, source_url,
+                   source_license, source_version, captured_at, row_count,
+                   columns_json, notes, file_name, file_size_bytes, sha256
+            FROM dataset_metadata ORDER BY captured_at DESC, dataset_id
+        """).fetchall()
     import json
-    return {
-        "dataset_id": row[0],
-        "source_name": row[1],
-        "source_url": row[2],
-        "source_license": row[3],
-        "source_version": row[4],
-        "captured_at": row[5].isoformat() if row[5] else None,
-        "row_count": row[6],
-        "columns": json.loads(row[7]) if row[7] else [],
-        "notes": row[8],
-    }
+    result = []
+    for row in rows:
+        result.append({
+            "dataset_id": row[0], "table_name": row[1], "dataset_type": row[2],
+            "source_name": row[3], "source_url": row[4], "source_license": row[5],
+            "source_version": row[6], "captured_at": row[7].isoformat() if row[7] else None,
+            "row_count": row[8], "columns": json.loads(row[9]) if row[9] else [],
+            "notes": row[10], "file_name": row[11], "file_size_bytes": row[12],
+            "sha256": row[13],
+        })
+    return result
 
 
-def table_exists() -> bool:
+def get_metadata(dataset_id: str | None = None) -> dict[str, Any] | None:
+    items = list_metadata()
+    if not items:
+        return None
+    if dataset_id is None:
+        return items[0]
+    return next((item for item in items if item["dataset_id"] == dataset_id), None)
+
+
+def table_exists(table_name: str = "car_records") -> bool:
     initialize()
     with connect() as con:
         return con.execute("""
             SELECT COUNT(*) FROM information_schema.tables
-            WHERE table_name = 'car_records'
-        """).fetchone()[0] > 0
+            WHERE table_name = ?
+        """, [table_name]).fetchone()[0] > 0
