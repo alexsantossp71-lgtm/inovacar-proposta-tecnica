@@ -97,3 +97,13 @@ A CI baixa o GeoPackage APP do Release, confere o SHA-256 e executa teste de int
 - Página institucional SICAR: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
 - Dados abertos: https://dados.gov.br/
 - Release do GeoPackage Campinas APP: https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/tag/dados-car-campinas-v1
+
+
+## Importação em lote dos dados de Campinas (Windows)
+
+Depois de atualizar a branch, abra PowerShell na pasta do projeto e execute:
+
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\importar-campinas.ps1
+
+O script baixa o GeoPackage APP do Release quando necessário, confere o SHA-256 e importa todos os CSVs da pasta data/originais/csv e GeoPackages da pasta data/originais/cpkg. Cada conjunto é mantido em tabela própria. A licença é registrada como pendente de confirmação; o script não autoriza redistribuição.
