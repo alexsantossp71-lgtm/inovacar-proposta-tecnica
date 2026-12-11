@@ -326,12 +326,23 @@ def export_csv_post(request: QueryRequest) -> StreamingResponse:
         raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
     where, params = _build_where(request.filters, available, request.bbox)
     selected = ", ".join(_quote_identifier(field) for field in fields)
-    with connect() as con:
-        total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
-    if total > MAX_EXPORT_ROWS:
-        raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {MAX_EXPORT_ROWS}.")
+    geometry_column = metadata.get("geometry_column")
+    spatial_export = request.bbox is not None and geometry_column is not None
+    if spatial_export:
+        geometry_identifier = _quote_identifier(geometry_column)
+        with connect() as con:
+            candidate_count = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
+        if candidate_count > MAX_EXPORT_ROWS:
+            raise HTTPException(status_code=413, detail=f"Recorte com {candidate_count} candidatos excede o limite de exportação {MAX_EXPORT_ROWS}. Reduza a caixa.")
+        stream = _stream_spatial_csv(f"SELECT {selected}, {geometry_identifier} FROM {table}{where}", params, request.bbox)
+    else:
+        with connect() as con:
+            total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
+        if total > MAX_EXPORT_ROWS:
+            raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {MAX_EXPORT_ROWS}.")
+        stream = _stream_csv(f"SELECT {selected} FROM {table}{where}", params)
     return StreamingResponse(
-        _stream_csv(f"SELECT {selected} FROM {table}{where}", params),
+        stream,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="car-acesso-consulta.csv"'},
     )
