@@ -172,3 +172,11 @@ def test_published_campinas_app_geopackage_when_provided(tmp_path: Path, monkeyp
         ).fetchone()[0]
     assert stored == app_layer["row_count"]
     assert non_null_geometry > 0
+
+    api_result = TestClient(app).post("/api/v1/query", json={
+        "dataset_id": app_layer["dataset_id"],
+        "limit": 5,
+    })
+    assert api_result.status_code == 200
+    assert len(api_result.json()["records"]) == 5
+    assert geometry_column not in api_result.json()["fields"]
