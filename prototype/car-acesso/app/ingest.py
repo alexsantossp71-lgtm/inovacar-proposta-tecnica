@@ -167,7 +167,7 @@ def ingest_gpkg(
     path = Path(file_path).expanduser().resolve()
     layers = inspect_gpkg(path)
     initialize()
-    results = []
+    pending: list[dict[str, Any]] = []
     uri = f"file:{path.as_posix()}?mode=ro"
     with sqlite3.connect(uri, uri=True) as source, connect() as target:
         source.row_factory = sqlite3.Row
@@ -182,9 +182,9 @@ def ingest_gpkg(
             columns = []
             for col in info:
                 col_name = col["name"]
-                declared = col["type"] or ""
-                definitions.append(f"{_sql_ident(col_name)} {_sqlite_type(declared)}")
-                columns.append({"name": col_name, "type": _sqlite_type(declared)})
+                sql_type = _sqlite_type(col["type"] or "")
+                definitions.append(f"{_sql_ident(col_name)} {sql_type}")
+                columns.append({"name": col_name, "type": sql_type})
             target.execute(f"CREATE OR REPLACE TABLE {_sql_ident(table_name)} ({', '.join(definitions)})")
             cursor = source.execute(f"SELECT * FROM {quoted_source}")
             names = [d[0] for d in cursor.description]
@@ -192,22 +192,30 @@ def ingest_gpkg(
             insert_sql = f"INSERT INTO {_sql_ident(table_name)} VALUES ({placeholders})"
             count = 0
             while batch := cursor.fetchmany(1000):
-                values = []
-                for row in batch:
-                    values.append(tuple(row[name] for name in names))
+                values = [tuple(row[name] for name in names) for row in batch]
                 target.executemany(insert_sql, values)
                 count += len(values)
-            result = _record_metadata(
-                dataset_id=_slug(path, source_table), table_name=table_name,
-                dataset_type="gpkg", path=path, source_name=source_name,
-                source_url=source_url, source_license=source_license,
-                source_version=source_version, row_count=count,
-                columns=columns, notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; consultas espaciais ainda não habilitadas.",
-            )
-            result["layer"] = layer
-            results.append(result)
-    return results
+            pending.append({
+                "dataset_id": _slug(path, source_table),
+                "table_name": table_name,
+                "columns": columns,
+                "row_count": count,
+                "layer": layer,
+            })
 
+    results = []
+    for item in pending:
+        result = _record_metadata(
+            dataset_id=item["dataset_id"], table_name=item["table_name"],
+            dataset_type="gpkg", path=path, source_name=source_name,
+            source_url=source_url, source_license=source_license,
+            source_version=source_version, row_count=item["row_count"],
+            columns=item["columns"],
+            notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; operações espaciais ainda não habilitadas.",
+        )
+        result["layer"] = item["layer"]
+        results.append(result)
+    return results
 
 def ingest_file(file_path: str | Path, **kwargs: Any) -> Any:
     suffix = Path(file_path).suffix.lower()
