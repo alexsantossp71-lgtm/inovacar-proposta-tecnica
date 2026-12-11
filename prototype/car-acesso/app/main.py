@@ -7,7 +7,8 @@ import re
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
+from pathlib import Path
 from pydantic import BaseModel, Field
 
 from app.db import connect, get_metadata, initialize, table_exists
@@ -69,6 +70,12 @@ def _build_where(filters: dict[str, Any], columns: set[str]) -> tuple[str, list[
     return (" WHERE " + " AND ".join(clauses) if clauses else ""), params
 
 
+@app.get("/", response_class=HTMLResponse)
+def home() -> str:
+    page = Path(__file__).parent / "static" / "index.html"
+    return page.read_text(encoding="utf-8")
+
+
 @app.on_event("startup")
 def startup() -> None:
     initialize()
@@ -121,6 +128,37 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
         "records": records,
         "notice": "Dados declaratórios ou derivados não equivalem a validação oficial de regularidade ambiental.",
     }
+
+
+@app.post("/api/v1/export.csv")
+def export_csv_post(request: QueryRequest) -> StreamingResponse:
+    metadata = get_metadata()
+    if not metadata or not table_exists():
+        raise HTTPException(status_code=409, detail="Nenhum conjunto de dados foi importado.")
+    available = {column["name"] for column in _schema()}
+    fields = request.fields or list(available)
+    unknown = set(fields) - available
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
+    where, params = _build_where(request.filters, available)
+    selected = ", ".join(_quote_identifier(field) for field in fields)
+    with connect() as con:
+        total = con.execute(f"SELECT COUNT(*) FROM car_records{where}", params).fetchone()[0]
+        if total > MAX_EXPORT_ROWS:
+            raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {MAX_EXPORT_ROWS}. Refine os filtros.")
+        cursor = con.execute(f"SELECT {selected} FROM car_records{where} LIMIT ?", [*params, MAX_EXPORT_ROWS + 1])
+        headers = [column[0] for column in cursor.description]
+        rows = cursor.fetchall()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(headers)
+    writer.writerows(rows)
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="car-acesso-consulta.csv"'},
+    )
 
 
 @app.get("/api/v1/export.csv")
