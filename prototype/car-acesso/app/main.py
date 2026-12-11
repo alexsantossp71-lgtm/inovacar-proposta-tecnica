@@ -242,6 +242,9 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
     if request.bbox is not None and geometry_column:
         geometry_identifier = _quote_identifier(geometry_column)
         with connect() as con:
+            candidate_count = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
+            if candidate_count > MAX_SPATIAL_CANDIDATES:
+                raise HTTPException(status_code=413, detail=f"Recorte muito amplo: {candidate_count} candidatos. Reduza a caixa espacial (limite {MAX_SPATIAL_CANDIDATES}).")
             candidates = con.execute(
                 f"SELECT {selected}, {geometry_identifier} FROM {table}{where}", params
             ).fetchall()
