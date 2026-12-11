@@ -194,7 +194,7 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
     return {
         "dataset": metadata, "filters": request.filters, "fields": fields,
         "total": total, "limit": request.limit, "offset": request.offset,
-        "records": [dict(zip(names, row)) for row in rows],
+        "records": [{name: _json_value(value) for name, value in zip(names, row)} for row in rows],
         "notice": "Dados declaratórios não equivalem à validação oficial de regularidade ambiental.",
     }
 
@@ -203,7 +203,11 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
 def export_csv_post(request: QueryRequest) -> StreamingResponse:
     metadata, table = _selected_dataset(request.dataset_id)
     available = {column["name"] for column in _schema(metadata["table_name"])}
-    fields = request.fields or list(available)
+    schema = _schema(metadata["table_name"])
+    fields = request.fields or [
+        column["name"] for column in schema
+        if column["type"] != "BLOB" and not column["name"].startswith("__bbox_")
+    ]
     if not fields:
         raise HTTPException(status_code=422, detail="Informe ao menos um campo para exportar.")
     unknown = set(fields) - available
@@ -241,8 +245,13 @@ def export_csv(
         total = con.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0]
     if total > limit:
         raise HTTPException(status_code=413, detail=f"Resultado com {total} linhas excede o limite {limit}.")
+    export_fields = [
+        column["name"] for column in _schema(metadata["table_name"])
+        if column["type"] != "BLOB" and not column["name"].startswith("__bbox_")
+    ]
+    selected = ", ".join(_quote_identifier(field) for field in export_fields)
     return StreamingResponse(
-        _stream_csv(f"SELECT * FROM {table}{where} LIMIT ?", [*params, limit]),
+        _stream_csv(f"SELECT {selected} FROM {table}{where} LIMIT ?", [*params, limit]),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="car-acesso-consulta.csv"'},
     )
