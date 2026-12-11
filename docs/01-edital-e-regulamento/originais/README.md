@@ -2,7 +2,7 @@
 
 Esta pasta é o índice de preservação dos documentos oficiais. Os arquivos listados abaixo são publicados pela Escola Nacional de Administração Pública (Enap) no Repositório Enap.
 
-> **Importante — estado desta cópia:** os PDFs originais ainda não foram incorporados como binários neste repositório. Os links abaixo apontam diretamente para os arquivos oficiais, sem substituí-los por transcrições ou resumos. A cópia local só será marcada como concluída depois de baixar o arquivo original, conferir que é um PDF válido e registrar seu tamanho e hash SHA-256.
+> **Estado da cópia:** quatro arquivos binários foram enviados ao repositório no commit [`17d1d50`](https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/commit/17d1d50ca813627637a908e7056f435aa5c40c59). Os quatro foram recuperados pelo GitHub em Base64 e seus cabeçalhos começam com `%PDF-`, confirmando que são PDFs. O arquivo chamado `InovaCAR`, sem extensão, ainda precisa ter seu título interno conferido antes de ser identificado como o Edital nº 299/2026. Portanto, o edital ainda não está confirmado.
 
 ## Arquivos oficiais
 
