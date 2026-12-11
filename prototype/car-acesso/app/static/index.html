@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Protótipo de consulta seletiva a dados autorizados do Cadastro Ambiental Rural.">
+  <title>CAR Acesso — Consulta inteligente</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#17212b;background:#f4f7f6;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0}header{background:#123c35;color:#fff;padding:28px max(22px,calc((100% - 1120px)/2))}
+    header p{color:#d3e8df;margin:8px 0 0;max-width:760px;line-height:1.5}.brand{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b6d8c9;font-weight:700}
+    main{max-width:1120px;margin:28px auto;padding:0 20px}.panel{background:#fff;border:1px solid #dce6e1;border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 5px 18px #183b3010}
+    h1{font-size:clamp(27px,4vw,38px);margin:8px 0}h2{font-size:19px;margin:0 0 16px}.muted{color:#61716b;font-size:14px;line-height:1.5}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
+    input,select{width:100%;padding:11px;border:1px solid #cbd8d2;border-radius:8px;background:#fff;color:#17212b;font:inherit}
+    button{border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:650;cursor:pointer;background:#14634f;color:#fff}
+    button.secondary{background:#e6efeb;color:#17483d}button:disabled{opacity:.5;cursor:not-allowed}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.status{padding:12px;border-radius:8px;background:#edf5f1;color:#285547;margin:14px 0;font-size:14px}
+    .error{background:#fff0ed;color:#9b3021}.stats{display:flex;gap:24px;flex-wrap:wrap}.stat strong{display:block;font-size:24px}
+    .table-wrap{overflow:auto;border:1px solid #e0e8e4;border-radius:9px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e8eeeb}th{background:#f1f6f3;color:#36564b}
+    .notice{font-size:12px;color:#66756f;margin-top:14px}.empty{padding:24px;text-align:center;color:#6a7872}
+    @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.grid{grid-template-columns:1fr}main{padding:0 12px}.panel{padding:16px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">InovaCAR · Desafio 3</div>
+  <h1>CAR Acesso</h1>
+  <p>Consulte recortes de dados sem precisar baixar um conjunto inteiro. Esta interface opera sobre uma base importada e autorizada pelo responsável pelo protótipo.</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Conjunto de dados disponível</h2>
+    <div id="dataset" class="muted">Verificando catálogo…</div>
+    <div id="datasetStatus" class="status">Conectando à API local.</div>
+  </section>
+  <section class="panel">
+    <h2>Monte sua consulta</h2>
+    <p class="muted">Escolha um campo, informe o valor exato e adicione quantos filtros forem necessários. Os nomes e valores disponíveis dependem do arquivo importado.</p>
+    <div class="grid">
+      <div class="field"><label for="filterField">Campo</label><select id="filterField" disabled><option>Carregando…</option></select></div>
+      <div class="field"><label for="filterValue">Valor exato</label><input id="filterValue" placeholder="Ex.: SP" disabled></div>
+      <div class="field"><label for="pageSize">Registros por página</label><select id="pageSize"><option>25</option><option selected>100</option><option>250</option><option>500</option></select></div>
+      <div class="field"><label for="fields">Campos exibidos</label><select id="fields" multiple size="3" disabled aria-label="Campos exibidos"></select></div>
+    </div>
+    <div id="filterChips" class="muted" style="margin-top:12px">Nenhum filtro adicionado.</div>
+    <div class="actions">
+      <button id="addFilter" class="secondary" disabled>Adicionar filtro</button>
+      <button id="runQuery" disabled>Consultar dados</button>
+      <button id="export" class="secondary" disabled>Exportar resultado filtrado</button>
+      <button id="clear" class="secondary">Limpar filtros</button>
+    </div>
+    <div id="queryStatus" role="status" aria-live="polite" class="status">Importe um CSV para começar.</div>
+  </section>
+  <section class="panel">
+    <h2>Resultado</h2>
+    <div class="stats"><div class="stat"><strong id="total">—</strong><span class="muted">Registros encontrados</span></div><div class="stat"><strong id="shown">—</strong><span class="muted">Registros exibidos</span></div></div>
+    <div class="actions"><button id="previous" class="secondary" disabled>Anterior</button><button id="next" class="secondary" disabled>Próxima</button></div>
+    <div id="results" class="empty">Nenhuma consulta executada.</div>
+    <p class="notice">A informação exibida pode ser declaratória ou derivada. Não representa validação oficial de regularidade ambiental, propriedade ou posse.</p>
+  </section>
+  <p class="muted">Protótipo técnico — não é um serviço oficial do SICAR. Não insira CPF, CNPJ ou dados pessoais. A publicação de qualquer conjunto depende de licença, finalidade e autorização verificadas.</p>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let filters = {};
+  let offset = 0;
+  let total = 0;
+  let columns = [];
+  let lastQuery = null;
+  const setStatus = (id, message, error=false) => { $(id).textContent=message; $(id).className=error?'status error':'status'; };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pageSize = () => Number($('pageSize').value);
+  const selectedFields = () => Array.from($('fields').selectedOptions).map(o=>o.value);
+  function renderFilters(){
+    const entries=Object.entries(filters);
+    $('filterChips').textContent=entries.length?entries.map(([k,v])=>k+' = '+v).join('  ·  '):'Nenhum filtro adicionado.';
+  }
+  async function loadCatalog(){
+    try{
+      const response=await fetch('/api/v1/catalog');
+      if(!response.ok) throw new Error('API respondeu '+response.status);
+      const payload=await response.json();
+      const dataset=payload.datasets[0];
+      if(!dataset){$('dataset').textContent='Nenhum conjunto carregado.';setStatus('datasetStatus',payload.message||'Importe um CSV para iniciar.');return;}
+      columns=dataset.columns||[];
+      $('dataset').innerHTML='<div class="stats"><div class="stat"><strong>'+Number(dataset.row_count).toLocaleString('pt-BR')+'</strong><span class="muted">linhas</span></div><div class="stat"><strong>'+columns.length+'</strong><span class="muted">campos</span></div></div><p class="muted">Fonte: '+esc(dataset.source_name)+' · Captura: '+esc(dataset.captured_at||'não informada')+' · Versão: '+esc(dataset.source_version||'não informada')+'</p><p class="muted">Licença registrada: '+esc(dataset.source_license||'não informada')+'</p>';
+      $('filterField').innerHTML=columns.map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+' ('+esc(c.type)+')</option>').join('');
+      $('fields').innerHTML=columns.map((c,i)=>'<option value="'+esc(c.name)+'" '+(i<Math.min(6,columns.length)?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+      ['filterField','filterValue','fields','addFilter','runQuery','export'].forEach(id=>$(id).disabled=false);
+      setStatus('datasetStatus','Conjunto importado e disponível para consulta. SHA-256 do arquivo é registrado na etapa de ingestão.');
+    }catch(error){setStatus('datasetStatus','Não foi possível carregar o catálogo: '+error.message,true);}
+  }
+  $('addFilter').addEventListener('click',()=>{
+    const field=$('filterField').value, value=$('filterValue').value.trim();
+    if(!field||!value){setStatus('queryStatus','Escolha um campo e informe um valor.',true);return;}
+    filters[field]=value;offset=0;renderFilters();$('filterValue').value='';
+  });
+  $('clear').addEventListener('click',()=>{filters={};offset=0;renderFilters();$('results').innerHTML='<div class="empty">Filtros limpos. Execute uma nova consulta.</div>';total=0;$('total').textContent='—';$('shown').textContent='—';$('previous').disabled=true;$('next').disabled=true;});
+  async function query(){
+    setStatus('queryStatus','Consultando o conjunto…');
+    const request={filters,fields:selectedFields().length?selectedFields():null,limit:pageSize(),offset};
+    try{
+      const response=await fetch('/api/v1/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
+      const payload=await response.json();
+      if(!response.ok) throw new Error(payload.detail||'Falha na consulta');
+      lastQuery=request;total=payload.total;
+      $('total').textContent=Number(total).toLocaleString('pt-BR');$('shown').textContent=payload.records.length.toLocaleString('pt-BR');
+      if(!payload.records.length){$('results').innerHTML='<div class="empty">Nenhum registro encontrado para os filtros informados.</div>';}
+      else{
+        const keys=Object.keys(payload.records[0]);
+        $('results').innerHTML='<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr></thead><tbody>'+payload.records.map(row=>'<tr>'+keys.map(k=>'<td>'+esc(row[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+      }
+      $('previous').disabled=offset===0;$('next').disabled=offset+pageSize()>=total;
+      setStatus('queryStatus','Consulta concluída. Total filtrado: '+total.toLocaleString('pt-BR')+' registros. A resposta contém somente a página solicitada.');
+    }catch(error){setStatus('queryStatus',error.message,true);}
+  }
+  $('runQuery').addEventListener('click',()=>{offset=0;query();});
+  $('previous').addEventListener('click',()=>{offset=Math.max(0,offset-pageSize());query();});
+  $('next').addEventListener('click',()=>{offset+=pageSize();query();});
+  $('export').addEventListener('click',async()=>{
+    if(!lastQuery){setStatus('queryStatus','Execute uma consulta antes de exportar.',true);return;}
+    setStatus('queryStatus','Preparando arquivo filtrado…');
+    try{
+      const response=await fetch('/api/v1/export.csv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastQuery,limit:pageSize()})});
+      if(!response.ok){const e=await response.json();throw new Error(e.detail||'Falha na exportação');}
+      const blob=await response.blob(), url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url;a.download='car-acesso-consulta.csv';a.click();URL.revokeObjectURL(url);
+      setStatus('queryStatus','Arquivo CSV gerado com os filtros aplicados.');
+    }catch(error){setStatus('queryStatus',error.message,true);}
+  });
+  loadCatalog();
+})();
+</script>
+</body>
+</html>
