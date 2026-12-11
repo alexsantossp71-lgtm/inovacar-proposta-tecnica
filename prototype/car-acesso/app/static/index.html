@@ -146,7 +146,7 @@ async function runQuery(reset=true){
   lastRequest=request;$("export").disabled=false;total=p.total;
   $("total").textContent=Number(total).toLocaleString("pt-BR");$("shown").textContent=p.records.length.toLocaleString("pt-BR");
   if(!p.records.length)$("results").innerHTML='<div class="empty">Nenhum registro encontrado.</div>';
-  else{const keys=Object.keys(p.records[0]);$("results").innerHTML='<div class="table-wrap"><table><thead><tr>'+keys.map(k=>"<th>"+esc(k)+"</th>").join("")+'</tr></thead><tbody>'+p.records.map(row=>"<tr>"+keys.map(k=>"<td>"+esc(row[k])+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>';}
+  else{const keys=Object.keys(p.records[0]);$("results").innerHTML='<div class="table-wrap"><table><thead><tr>'+keys.map(k=>"<th>"+esc(k)+"</th>").join("")+'</tr></thead><tbody>'+p.records.map(row=>"<tr>"+keys.map(k=>"<td>"+esc(row[k])+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";}
   $("previous").disabled=offset===0;$("next").disabled=offset+pageSize()>=total;
   status("queryStatus","Consulta concluída · "+Number(total).toLocaleString("pt-BR")+" registros encontrados.");
  }catch(e){status("queryStatus",e.message,true);}
