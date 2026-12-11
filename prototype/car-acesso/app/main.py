@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+from contextlib import asynccontextmanager
 import os
 import re
 from typing import Any
@@ -17,7 +18,14 @@ MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    initialize()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="CAR Acesso API",
     version="0.1.0",
     description=(
@@ -74,11 +82,6 @@ def _build_where(filters: dict[str, Any], columns: set[str]) -> tuple[str, list[
 def home() -> str:
     page = Path(__file__).parent / "static" / "index.html"
     return page.read_text(encoding="utf-8")
-
-
-@app.on_event("startup")
-def startup() -> None:
-    initialize()
 
 
 @app.get("/api/v1/health")
