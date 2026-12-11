@@ -66,7 +66,7 @@ Os nomes de campos são exatamente os encontrados no arquivo importado. O backen
 
 A rota inicial `GET /api/v1/export.csv` oferece filtros opcionais padronizados `uf`, `municipio` e `situacao`, desde que esses campos existam com esses nomes no conjunto importado. Para esquemas diferentes, use `POST /api/v1/query`; o endpoint de exportação será generalizado na próxima iteração.
 
-A exportação é síncrona e limitada por `CAR_ACESSO_MAX_EXPORT_ROWS`. Fila assíncrona, geometria espacial e links temporários protegidos ainda não fazem parte desta primeira fatia.
+A exportação é síncrona, transmitida em lotes de até 2.000 linhas por bloco e limitada por `CAR_ACESSO_MAX_EXPORT_ROWS`. Isso reduz a necessidade de manter todo o CSV serializado em memória, mas ainda não implementa fila assíncrona. Geometria espacial e links temporários protegidos também não fazem parte desta primeira fatia.
 
 ## 7. Testes
 
@@ -86,7 +86,13 @@ Os testes usam uma amostra sintética identificada no próprio teste; ela não r
 6. Implementar ingestão geoespacial (GeoPackage/GeoJSON ou Shapefile) e filtros espaciais.
 7. Implementar exportação assíncrona e autenticação antes de qualquer implantação compartilhada.
 
-## 9. Fonte oficial para iniciar a validação
+## 9. Fonte oficial e validação inicial
+
+A Dataprev informou em 2026 que a Consulta Pública do CAR permite downloads de dados geoespaciais filtrados até o nível municipal. O formato exato, os parâmetros técnicos, a licença e as condições para automação ainda precisam ser verificados com uma amostra real. A página é uma aplicação dinâmica e não expôs esses detalhes na inspeção automatizada inicial.
+
+Consulte o registro de evidências em [`docs/07-validacao/validacao-fonte-publica-car.md`](../../../docs/07-validacao/validacao-fonte-publica-car.md).
+
+## 10. Links oficiais
 
 - Consulta Pública do CAR: https://consulta.car.gov.br/
 - Página institucional SICAR e catálogo de conjuntos/APIs: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
