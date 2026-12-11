@@ -14,6 +14,8 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from shapely import from_wkb
 from shapely.geometry import box, mapping
+from shapely.ops import transform as transform_geometry
+from pyproj import Transformer
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
 
@@ -303,6 +305,9 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
             geometry = from_wkb(wkb)
             if geometry.is_empty or (rectangle is not None and not geometry.intersects(rectangle)):
                 continue
+            if metadata.get("srs_id") and int(metadata["srs_id"]) != 4326:
+                transformer = Transformer.from_crs(int(metadata["srs_id"]), 4326, always_xy=True)
+                geometry = transform_geometry(transformer.transform, geometry)
             features.append({"type": "Feature", "geometry": mapping(geometry),
                 "properties": {name: _json_value(value) for name, value in zip(properties, row[:-1])}})
         except Exception:
@@ -324,6 +329,11 @@ def export_csv_post(request: QueryRequest) -> StreamingResponse:
     unknown = set(fields) - available
     if unknown:
         raise HTTPException(status_code=422, detail=f"Campos não disponíveis: {', '.join(sorted(unknown))}")
+    binary_fields = {column["name"] for column in schema if column["type"] == "BLOB"}
+    if metadata.get("geometry_column"):
+        binary_fields.add(metadata["geometry_column"])
+    if set(fields) & binary_fields:
+        raise HTTPException(status_code=422, detail="Colunas binárias de geometria não podem ser exportadas diretamente para CSV.")
     where, params = _build_where(request.filters, available, request.bbox)
     selected = ", ".join(_quote_identifier(field) for field in fields)
     geometry_column = metadata.get("geometry_column")
