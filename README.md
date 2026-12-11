@@ -1,0 +1,67 @@
+# InovaCAR — Pesquisa e proposta técnica
+
+Repositório de trabalho para estudar o edital InovaCAR (Ciclo 1), compreender os problemas do Cadastro Ambiental Rural (CAR) e do SICAR, comparar os três desafios e desenvolver uma proposta sustentada por evidências e um protótipo funcional.
+
+> **Estado do projeto:** pesquisa inicial. Nenhuma solução foi escolhida definitivamente e nenhum protótipo foi declarado validado.
+
+## Objetivo
+
+Construir uma proposta tecnicamente demonstrável, aderente ao edital e fundamentada em documentação oficial, dados verificáveis, testes de integração e validação com usuários e especialistas.
+
+## Hipótese inicial de investigação
+
+O **Desafio 3 — ampliar e simplificar o acesso aos dados do CAR** será investigado como hipótese inicial por permitir explorar APIs, dados públicos, consultas, mapas e visualizações. Isso não significa que o desafio já foi escolhido. A decisão dependerá da leitura integral do edital, do briefing e do Manual do Participante, além de testes reais das fontes e interfaces do SICAR.
+
+A solução não deve ser apenas uma nova interface para serviços existentes. Será necessário identificar uma lacuna concreta, demonstrar valor adicional e comprovar que a integração proposta é permitida, tecnicamente viável e sustentável.
+
+## Princípios de trabalho
+
+1. **Evidência antes de decisão:** separar fatos documentados, hipóteses, dúvidas e decisões.
+2. **Fontes oficiais primeiro:** edital, briefing, manual, Plataforma Desafios, SICAR, Conecta gov.br e dados.gov.br.
+3. **Não presumir acesso:** autenticação, autorização, limites, disponibilidade, licenças e condições de uso das APIs serão verificados.
+4. **Não expor dados pessoais:** consultas identificáveis e dados protegidos exigem análise jurídica, finalidade legítima e controles apropriados.
+5. **Protótipo executável:** demonstrar fluxos reais com dados e integrações identificados; não confundir telas estáticas com funcionamento.
+6. **Rastreabilidade:** registrar origem, data de acesso, versão, limitações e evidências dos testes.
+7. **Revisão incremental:** mudanças relevantes documentadas em commits e decisões registradas.
+
+## Estrutura
+
+- `docs/01-edital-e-regulamento/`: edital, cronograma, briefing, manual e requisitos.
+- `docs/02-analise-dos-desafios/`: comparação dos três desafios e critérios de decisão.
+- `docs/03-car-sicar/`: contexto do CAR/SICAR e inventário de fontes.
+- `docs/04-dados-e-apis/`: dados, APIs, acesso, contratos e limitações.
+- `docs/05-proposta-tecnica/`: problema, usuários, hipótese de solução e diferenciais.
+- `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
+- `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
+- `planning/`: roadmap, backlog e registro de decisões.
+- `prototype/`: implementação do protótipo, quando o escopo for validado.
+- `research/`: diário de pesquisa e evidências técnicas.
+
+## Cronograma oficial identificado
+
+A página oficial da Enap apresenta cronograma atualizado em **08/12/2026**, com inscrições até **22/01/2027**. As datas devem ser acompanhadas na Plataforma Desafios, pois a organização pode publicar atualizações.
+
+Fonte: [Plataforma Desafios — InovaCAR](https://desafios.enap.gov.br/desafios/inova-car/).
+
+## Fontes oficiais de partida
+
+- [Página oficial do InovaCAR — Enap](https://desafios.enap.gov.br/desafios/inova-car/)
+- [Registro e documentos do InovaCAR — Repositório Enap](https://repositorio.enap.gov.br/items/74223967-43d5-42a1-8bb5-7f433d1e2c5e/full)
+- [Edital nº 299/2026 — PDF](https://repositorio.enap.gov.br/server/api/core/bitstreams/4ff759b6-0cfb-42b5-8d6e-caca04c64ff5/content)
+- [SICAR — Infraestrutura Nacional de Dados](https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar)
+- [Catálogo de APIs governamentais — SICAR Demonstrativo](https://www.gov.br/conecta/catalogo/apis/api-sicar-demonstrativo)
+- [Catálogo de APIs governamentais — SICAR Tema](https://www.gov.br/conecta/catalogo/apis/sicar-tema)
+- [Consulta pública do CAR](https://consulta.car.gov.br/)
+
+## Próximas etapas
+
+1. Extrair e conferir todos os requisitos do edital, briefing, manual e cronograma atualizado.
+2. Comparar os três desafios usando os critérios oficiais e as capacidades técnicas necessárias.
+3. Inventariar APIs e conjuntos de dados, incluindo autenticação, documentação, limites, cobertura e termos de uso.
+4. Formular o problema específico e validar a lacuna que a solução pretende resolver.
+5. Definir arquitetura mínima e construir um protótipo funcional.
+6. Testar, documentar resultados e preparar demonstração e pitch dentro dos limites do edital.
+
+## Situação das evidências
+
+Este repositório começa com links oficiais e informações de orientação. A presença de um link no inventário **não significa** que a API foi testada, que o acesso foi concedido ou que seus dados estão liberados para qualquer finalidade. Cada fonte receberá um status de verificação.
