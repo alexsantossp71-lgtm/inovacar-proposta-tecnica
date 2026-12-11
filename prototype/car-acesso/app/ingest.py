@@ -95,15 +95,18 @@ def ingest_csv(
     initialize()
     dataset_id = _slug(path)
     table_name = "car_" + dataset_id
+    with path.open("r", encoding="utf-8-sig", errors="strict") as stream:
+        first_line = stream.readline()
+    delimiter = ";" if first_line.count(";") >= first_line.count(",") else ","
+    decimal_separator = "," if delimiter == ";" else "."
     with connect() as con:
-        # Delimitador e decimal brasileiros; UTF-8-SIG remove BOM do cabeçalho.
         con.execute(f"""
             CREATE OR REPLACE TABLE {_sql_ident(table_name)} AS
             SELECT * FROM read_csv(
                 {_sql_string(str(path))},
                 header = true,
-                delim = ';',
-                decimal_separator = ',',
+                delim = {_sql_string(delimiter)},
+                decimal_separator = {_sql_string(decimal_separator)},
                 encoding = 'utf-8',
                 sample_size = -1,
                 ignore_errors = false,
