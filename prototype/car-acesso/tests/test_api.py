@@ -3,7 +3,7 @@ import os
 import sqlite3
 import struct
 
-from shapely import to_wkb
+from shapely import from_wkb, to_wkb
 from shapely.geometry import Polygon
 
 from fastapi.testclient import TestClient
@@ -199,6 +199,21 @@ def test_published_campinas_app_geopackage_when_provided(tmp_path: Path, monkeyp
         ).fetchone()[0]
     assert stored == app_layer["row_count"]
     assert non_null_geometry > 0
+
+    # Confere se o envelope extraído do cabeçalho GeoPackage corresponde ao WKB real.
+    with db.connect() as con:
+        samples = con.execute(
+            f'SELECT "{geometry_column}", "__bbox_min_x", "__bbox_min_y", "__bbox_max_x", "__bbox_max_y" '
+            f'FROM "{app_layer["table_name"]}" WHERE "{geometry_column}" IS NOT NULL LIMIT 20'
+        ).fetchall()
+    envelope_sizes = {0: 0, 1: 4, 2: 6, 3: 6, 4: 8}
+    for blob, min_x, min_y, max_x, max_y in samples:
+        raw = bytes(blob)
+        envelope_code = (raw[3] >> 1) & 0x07
+        wkb_offset = 8 + envelope_sizes[envelope_code] * 8
+        actual_bounds = from_wkb(raw[wkb_offset:]).bounds
+        stored_bounds = (min_x, min_y, max_x, max_y)
+        assert all(abs(a - b) < 1e-6 for a, b in zip(actual_bounds, stored_bounds))
 
     api_result = TestClient(app).post("/api/v1/query", json={
         "dataset_id": app_layer["dataset_id"],
