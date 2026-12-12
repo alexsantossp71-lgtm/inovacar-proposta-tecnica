@@ -149,7 +149,8 @@ O GitHub Actions:
 - verifica o SHA-256;
 - executa testes unitários de CSV, consulta, exportação em lotes, filtros e relacionamentos;
 - importa o GeoPackage APP real;
-- importa os CSVs e GeoPackages de Campinas versionados no repositório e verifica os conjuntos.
+- importa os CSVs e GeoPackages de Campinas versionados no repositório e verifica os conjuntos;
+- inicia um serviço PostGIS no CI e testa criação do esquema, inserção de geometria, filtro por atributo e interseção espacial.
 
 ## Segurança, privacidade e uso dos dados
 
