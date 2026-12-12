@@ -19,6 +19,7 @@ from shapely.ops import transform as transform_geometry
 from pyproj import Transformer
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
+from app.postgis_api import router as postgis_router
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
@@ -46,6 +47,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+app.include_router(postgis_router)
 
 
 class QueryRequest(BaseModel):
