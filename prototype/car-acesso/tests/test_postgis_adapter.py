@@ -77,7 +77,19 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         assert api_result.status_code == 200, api_result.text
         assert api_result.json()["total"] == 1
         assert api_result.json()["records"][0]["cod_imovel"] == "TESTE-001"
-        assert api_result.json()["records"][0]["geometry"]["type"] == "Point"
+        assert "geometry" not in api_result.json()["records"][0]
+
+        geojson_result = client.post("/api/v1/postgis/geojson", json={
+            "dataset_id": dataset_id,
+            "filters": {"municipio": "Campinas"},
+            "fields": ["cod_imovel"],
+            "bbox": [-47.1, -23.0, -46.9, -22.8],
+            "limit": 10,
+        })
+        assert geojson_result.status_code == 200, geojson_result.text
+        assert geojson_result.json()["type"] == "FeatureCollection"
+        assert geojson_result.json()["features"][0]["properties"]["cod_imovel"] == "TESTE-001"
+        assert geojson_result.json()["features"][0]["geometry"]["type"] == "Point"
 
         related = client.get("/api/v1/postgis/related/TESTE-001")
         assert related.status_code == 200, related.text
