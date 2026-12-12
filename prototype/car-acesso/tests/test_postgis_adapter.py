@@ -43,7 +43,7 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
 
     dataset_id = "ci_postgis_roundtrip"
     initialize(dsn)
-    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326}
+    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326, "columns": [{"name": "cod_imovel", "type": "VARCHAR"}, {"name": "municipio", "type": "VARCHAR"}]}
     try:
         count = replace_dataset(
             metadata,
@@ -58,6 +58,26 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         assert result["total"] == 1
         assert result["records"][0]["properties"]["cod_imovel"] == "TESTE-001"
         assert result["records"][0]["geometry"]["type"] == "Point"
+
+        # Valida também as rotas HTTP reais que expõem o adaptador PostGIS.
+        from fastapi.testclient import TestClient
+        from app.main import app
+        client = TestClient(app)
+        assert client.get("/api/v1/postgis/health").status_code == 200
+        catalog = client.get("/api/v1/postgis/catalog")
+        assert catalog.status_code == 200
+        assert any(item["dataset_id"] == dataset_id for item in catalog.json()["datasets"])
+        api_result = client.post("/api/v1/postgis/query", json={
+            "dataset_id": dataset_id,
+            "filters": {"municipio": "Campinas"},
+            "fields": ["cod_imovel"],
+            "bbox": [-47.1, -23.0, -46.9, -22.8],
+            "limit": 10,
+        })
+        assert api_result.status_code == 200, api_result.text
+        assert api_result.json()["total"] == 1
+        assert api_result.json()["records"][0]["properties"]["cod_imovel"] == "TESTE-001"
+        assert api_result.json()["records"][0]["geometry"]["type"] == "Point"
     finally:
         from app.postgis import connect
         with connect(dsn) as conn:
