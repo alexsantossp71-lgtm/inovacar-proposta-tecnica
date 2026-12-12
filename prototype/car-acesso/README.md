@@ -184,7 +184,7 @@ O adaptador PostGIS e o migrador DuckDB → PostGIS foram adicionados como etapa
 
 O migrador preserva os atributos em JSONB, converte o cabeçalho GeoPackage Binary para WKB, cria geometrias PostGIS com o SRID de origem e migra em lotes. Cada conjunto é substituído em uma transação. O destino usa índice GiST para geometria, índice por conjunto e índices auxiliares para atributos e cod_imovel.
 
-**Atenção:** o Compose de desenvolvimento usa autenticação trust sem senha e publica a porta exclusivamente em 127.0.0.1. É uma configuração restrita ao computador local; não reutilize em rede compartilhada ou produção. Em ambiente real, configure autenticação SCRAM, segredos gerenciados, firewall e TLS. O adaptador PostGIS agora possui rotas HTTP isoladas para validação, mas as rotas originais do MVP continuam usando DuckDB. A troca completa do backend principal, exportação PostGIS, autorização por campo, autenticação, testes de carga e homologação são etapas posteriores. Não exponha a porta 5433 à internet. Não use dados cuja licença/autorização não permita importação ou publicação.
+**Atenção:** o Compose de desenvolvimento usa autenticação trust sem senha e publica a porta exclusivamente em 127.0.0.1. É uma configuração restrita ao computador local; não reutilize em rede compartilhada ou produção. Em ambiente real, configure autenticação SCRAM, segredos gerenciados, firewall e TLS. O adaptador PostGIS possui rotas HTTP isoladas para consulta, busca relacionada e exportação CSV, mas as rotas originais do MVP continuam usando DuckDB. A troca completa do backend principal, autorização por campo, autenticação, testes de carga e homologação são etapas posteriores. Não exponha a porta 5433 à internet. Não use dados cuja licença/autorização não permita importação ou publicação.
 
 ### Rotas HTTP experimentais do PostGIS
 
@@ -195,6 +195,8 @@ Depois de migrar ao menos um conjunto, o backend oferece endpoints separados, se
 | GET | /api/v1/postgis/health | Verifica conexão e extensão PostGIS |
 | GET | /api/v1/postgis/catalog | Lista conjuntos migrados |
 | POST | /api/v1/postgis/query | Consulta atributos, paginação e recorte espacial |
+| GET | /api/v1/postgis/related/{cod_imovel} | Pesquisa um código de imóvel entre os conjuntos migrados |
+| POST | /api/v1/postgis/export.csv | Exporta resultado filtrado em CSV por lotes |
 
 Exemplo de POST /api/v1/postgis/query:
 
@@ -207,7 +209,11 @@ Exemplo de POST /api/v1/postgis/query:
       "offset": 0
     }
 
-A bbox desta rota é interpretada em EPSG:4326 (longitude/latitude); o PostGIS a transforma para o SRID de origem de cada feição. As geometrias retornadas em GeoJSON são transformadas para EPSG:4326. Configure CAR_ACESSO_POSTGRES_DSN no ambiente da API. Sem essa variável ou sem o esquema inicializado, as rotas retornam HTTP 503; isso não afeta as rotas DuckDB.
+A bbox destas rotas é interpretada em EPSG:4326 (longitude/latitude); o PostGIS a transforma para o SRID de origem de cada feição. As geometrias retornadas em GeoJSON são transformadas para EPSG:4326.
+
+A busca relacionada consulta somente conjuntos cujo catálogo declara o campo cod_imovel e retorna até 100 correspondências por conjunto, indicando quando o resultado foi truncado. A exportação CSV aceita os mesmos filtros, campos e bbox da consulta, transmite os dados em páginas de até 500 registros e respeita CAR_ACESSO_MAX_EXPORT_ROWS (padrão: 50.000). O cabeçalho CSV é retornado mesmo quando não há registros. Campos binários não são exportados.
+
+Configure CAR_ACESSO_POSTGRES_DSN no ambiente da API. Sem essa variável ou sem o esquema inicializado, as rotas retornam HTTP 503; isso não afeta as rotas DuckDB.
 
 Para encerrar o banco de desenvolvimento:
 
