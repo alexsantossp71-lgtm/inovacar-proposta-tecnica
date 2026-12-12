@@ -137,7 +137,7 @@ def query_features(dataset_id: str, *, filters: dict[str, Any] | None = None, bb
         min_x, min_y, max_x, max_y = bbox
         if min_x >= max_x or min_y >= max_y or srid is None or srid <= 0:
             raise ValueError("BBox/SRID inválidos.")
-        clauses.append("geom IS NOT NULL AND source_srid IS NOT NULL AND ST_Intersects(geom, ST_Transform(ST_MakeEnvelope(%s, %s, %s, %s, %s), source_srid))")
+        clauses.append("geom IS NOT NULL AND source_srid IS NOT NULL AND source_srid > 0 AND ST_Intersects(geom, ST_Transform(ST_MakeEnvelope(%s, %s, %s, %s, %s), source_srid))")
         params.extend([min_x, min_y, max_x, max_y, srid])
     where = " AND ".join(clauses)
     with connect(dsn) as conn:
