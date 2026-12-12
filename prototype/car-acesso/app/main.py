@@ -25,6 +25,13 @@ from app.postgis import connect as postgis_connect
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
 MAX_SPATIAL_CANDIDATES = int(os.getenv("CAR_ACESSO_MAX_SPATIAL_CANDIDATES", "100000"))
+
+
+def _uses_postgis() -> bool:
+    default_backend = "postgis" if os.getenv("VERCEL") == "1" else "duckdb"
+    return os.getenv("CAR_ACESSO_BACKEND", default_backend).lower() == "postgis"
+
+
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -205,7 +212,7 @@ def home() -> str:
 
 @app.get("/api/v1/health")
 def health() -> dict[str, Any]:
-    if os.getenv("CAR_ACESSO_BACKEND", "duckdb").lower() == "postgis":
+    if _uses_postgis():
         if not os.getenv("CAR_ACESSO_POSTGRES_DSN"):
             raise HTTPException(status_code=503, detail="Configure CAR_ACESSO_POSTGRES_DSN na Vercel.")
         try:
