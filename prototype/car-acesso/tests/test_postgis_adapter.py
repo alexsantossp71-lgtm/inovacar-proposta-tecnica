@@ -43,7 +43,7 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
 
     dataset_id = "ci_postgis_roundtrip"
     initialize(dsn)
-    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326, "columns": [{"name": "cod_imovel", "type": "VARCHAR"}, {"name": "municipio", "type": "VARCHAR"}]}
+    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326, "geometry_column": "geom", "columns": [{"name": "cod_imovel", "type": "VARCHAR"}, {"name": "municipio", "type": "VARCHAR"}]}
     try:
         count = replace_dataset(
             metadata,
