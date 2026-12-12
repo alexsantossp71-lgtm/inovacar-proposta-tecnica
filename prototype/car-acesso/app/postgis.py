@@ -143,7 +143,7 @@ def query_features(dataset_id: str, *, filters: dict[str, Any] | None = None, bb
     with connect(dsn) as conn:
         total = conn.execute(f"SELECT COUNT(*) FROM car_features WHERE {where}", params).fetchone()[0]
         rows = conn.execute(f"""
-            SELECT attributes, CASE WHEN geom IS NULL THEN NULL ELSE ST_AsGeoJSON(ST_Transform(geom, 4326))::jsonb END
+            SELECT attributes, CASE WHEN geom IS NULL OR source_srid IS NULL OR source_srid <= 0 THEN NULL ELSE ST_AsGeoJSON(ST_Transform(geom, 4326))::jsonb END
             FROM car_features WHERE {where} ORDER BY feature_id LIMIT %s OFFSET %s
         """, [*params, limit, offset]).fetchall()
     return {"dataset_id": dataset_id, "total": total, "limit": limit, "offset": offset,
