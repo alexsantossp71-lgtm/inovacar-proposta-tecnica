@@ -22,10 +22,32 @@ else:
 
 
 def _dsn(value: str | None = None) -> str:
-    dsn = value or os.getenv("CAR_ACESSO_POSTGRES_DSN")
+    """Resolve a DSN explícita ou as variáveis sincronizadas pelo Supabase/Vercel.
+
+    Prioriza a conexão sem pool para evitar incompatibilidades do pooler
+    transacional com operações de sessão. A DSN nunca deve ser exposta ao cliente.
+    """
+    dsn = value or next(
+        (os.getenv(name) for name in (
+            "CAR_ACESSO_POSTGRES_DSN",
+            "POSTGRES_URL_NON_POOLING",
+            "POSTGRES_URL",
+            "DATABASE_URL",
+        ) if os.getenv(name)),
+        None,
+    )
     if not dsn:
-        raise RuntimeError("Defina CAR_ACESSO_POSTGRES_DSN para conectar ao PostgreSQL/PostGIS.")
+        raise RuntimeError(
+            "Configure CAR_ACESSO_POSTGRES_DSN ou POSTGRES_URL_NON_POOLING/POSTGRES_URL."
+        )
     return dsn
+
+
+def dsn_configured() -> bool:
+    return any(os.getenv(name) for name in (
+        "CAR_ACESSO_POSTGRES_DSN", "POSTGRES_URL_NON_POOLING",
+        "POSTGRES_URL", "DATABASE_URL",
+    ))
 
 
 def connect(dsn: str | None = None):
