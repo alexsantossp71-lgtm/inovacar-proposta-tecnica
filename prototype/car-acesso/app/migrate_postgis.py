@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 from typing import Any, Iterator
 
 from app.db import connect as duckdb_connect, initialize as initialize_duckdb
@@ -25,6 +26,8 @@ def _json_safe(value: Any) -> Any:
         return {"encoding": "base64", "value": base64.b64encode(bytes(value)).decode("ascii")}
     if hasattr(value, "isoformat"):
         return value.isoformat()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return str(value)
