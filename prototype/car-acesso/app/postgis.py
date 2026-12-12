@@ -56,7 +56,7 @@ def initialize(dsn: str | None = None) -> None:
         """)
         conn.execute("CREATE INDEX IF NOT EXISTS car_features_dataset_idx ON car_features (dataset_id)")
         conn.execute("CREATE INDEX IF NOT EXISTS car_features_geom_gist ON car_features USING GIST (geom)")
-        conn.execute("CREATE INDEX IF NOT EXISTS car_features_attributes_gin ON car_features USING GIN (attributes jsonb_path_ops)")
+        conn.execute("CREATE INDEX IF NOT EXISTS car_features_attributes_gin ON car_features USING GIN (attributes)")
         conn.execute("CREATE INDEX IF NOT EXISTS car_features_cod_imovel_idx ON car_features ((attributes ->> 'cod_imovel'))")
 
 
