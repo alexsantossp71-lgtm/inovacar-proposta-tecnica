@@ -1,6 +1,8 @@
 # CAR Acesso — aplicativo de consulta seletiva ao CAR
 
-**Classificação atual:** protótipo funcional local e ambiente de validação. **Não é o produto final nem deve ser exposto diretamente à internet.** A direção aprovada é evoluir para uma plataforma web pública, acessada pelo navegador e hospedada em ambiente administrado e autorizado. A arquitetura-alvo está documentada em [Arquitetura-alvo — CAR Acesso como plataforma on-line](../../docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md).\n\nAplicativo local de desenvolvimento do Desafio 3 do InovaCAR. Importa conjuntos CSV/TXT e GeoPackage para DuckDB, registra proveniência, permite consultas por atributos, busca um código de imóvel em vários temas, realiza interseção espacial exata com uma caixa retangular e apresenta feições em mapa por GeoJSON.
+**Classificação atual:** protótipo funcional local e ambiente de validação. **Não é o produto final nem deve ser exposto diretamente à internet.** A direção aprovada é evoluir para uma plataforma web pública, acessada pelo navegador e hospedada em ambiente administrado e autorizado. A arquitetura-alvo está documentada em [Arquitetura-alvo — CAR Acesso como plataforma on-line](../../docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md).
+
+Aplicativo local de desenvolvimento do Desafio 3 do InovaCAR. Importa conjuntos CSV/TXT e GeoPackage para DuckDB, registra proveniência, permite consultas por atributos, busca um código de imóvel em vários temas, realiza interseção espacial exata com uma caixa retangular e apresenta feições em mapa por GeoJSON.
 
 > **Escopo:** protótipo funcional para arquivos públicos que o operador tenha autorização para utilizar. Não é um serviço oficial do SICAR, não acessa APIs institucionais autenticadas e não certifica regularidade ambiental, propriedade ou posse.
 
@@ -33,6 +35,10 @@ No PowerShell, a partir da pasta prototype/car-acesso:
     .\.venv\Scripts\Activate.ps1
     python -m pip install --upgrade pip
     pip install -e ".[dev]"
+
+Para instalar também o adaptador PostgreSQL/PostGIS (etapa de migração):
+
+    pip install -e ".[dev,postgres]"
 
 ## Importar o pacote Campinas de uma vez
 
@@ -153,7 +159,44 @@ O GitHub Actions:
 - APIs institucionais autenticadas do SICAR dependem de credenciais e autorização próprias; não são acessadas por este MVP.
 - O CAR é declaratório. Resultados deste aplicativo não equivalem a análise oficial, validação ambiental ou prova de domínio/posse.
 
-## Papel deste protótipo na arquitetura on-line\n\nEste aplicativo valida a ingestão, a proveniência, os filtros, as consultas espaciais, o GeoJSON e as exportações. Ele continuará sendo usado em desenvolvimento e testes. A versão pública exigirá adaptação para API remota multiusuário, PostgreSQL/PostGIS, autenticação/autorização, limites de uso, observabilidade, exportação assíncrona, segurança e implantação em infraestrutura autorizada. Não publique este servidor local nem altere o bind para acesso externo.\n\n## Limitações e requisitos para produção
+## Preparar PostgreSQL/PostGIS para desenvolvimento
+
+O adaptador PostGIS e o migrador DuckDB → PostGIS foram adicionados como etapa inicial de evolução. Eles ainda não substituem o banco DuckDB usado pela API atual.
+
+1. Copie .env.example para .env e altere a senha local.
+2. No PowerShell, defina a senha no ambiente antes de iniciar o serviço:
+
+    $env:CAR_ACESSO_POSTGRES_PASSWORD = "uma-senha-local-forte"
+    docker compose -f compose.postgis.yaml up -d
+
+3. Instale a dependência opcional:
+
+    pip install -e ".[dev,postgres]"
+
+4. Configure a conexão no mesmo terminal:
+
+    $env:CAR_ACESSO_POSTGRES_DSN = "postgresql://car_acesso:uma-senha-local-forte@127.0.0.1:5433/car_acesso"
+
+5. Com o DuckDB preenchido pelo importador Campinas, execute primeiro a migração de um conjunto pequeno e depois os demais:
+
+    python -m app.migrate_postgis --dataset sp_campinas_app_app
+    python -m app.migrate_postgis
+
+O migrador preserva os atributos em JSONB, converte o cabeçalho GeoPackage Binary para WKB, cria geometrias PostGIS com o SRID de origem e migra em lotes. Cada conjunto é substituído em uma transação. O destino usa índice GiST para geometria, índice por conjunto e índices auxiliares para atributos e cod_imovel.
+
+**Atenção:** este é um adaptador e fluxo de migração inicial. A API pública ainda consulta DuckDB; a integração do serviço de consulta com PostGIS, autorização por campo, autenticação, testes de carga e homologação são etapas posteriores. Não exponha a porta 5433 à internet. Não use dados cuja licença/autorização não permita importação ou publicação.
+
+Para encerrar o banco de desenvolvimento:
+
+    docker compose -f compose.postgis.yaml down
+
+Os dados persistem no volume Docker; para apagar deliberadamente o banco local, use down -v.
+
+## Papel deste protótipo na arquitetura on-line
+
+Este aplicativo valida a ingestão, a proveniência, os filtros, as consultas espaciais, o GeoJSON e as exportações. Ele continuará sendo usado em desenvolvimento e testes. A versão pública exigirá adaptação para API remota multiusuário, PostgreSQL/PostGIS, autenticação/autorização, limites de uso, observabilidade, exportação assíncrona, segurança e implantação em infraestrutura autorizada. Não publique este servidor local nem altere o bind para acesso externo.
+
+## Limitações e requisitos para produção
 
 - O aplicativo é local e ainda não possui autenticação, autorização multiusuário, auditoria de acesso ou segregação por organização.
 - Não há integração institucional autenticada com o SICAR/Conecta gov.br.
