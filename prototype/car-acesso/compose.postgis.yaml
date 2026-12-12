@@ -1,0 +1,21 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: car-acesso-postgis
+    environment:
+      POSTGRES_DB: car_acesso
+      POSTGRES_USER: car_acesso
+      POSTGRES_PASSWORD: ${CAR_ACESSO_POSTGRES_PASSWORD:?Defina CAR_ACESSO_POSTGRES_PASSWORD no ambiente}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - car_acesso_postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U car_acesso -d car_acesso"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  car_acesso_postgis_data:
