@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.postgis import connect, query_features
+from app.postgis import connect, query_features, dsn_configured
 
 router = APIRouter(prefix="/api/v1/postgis", tags=["PostGIS"])
 MAX_PAGE_SIZE = 500
@@ -29,7 +29,7 @@ class PostGISQueryRequest(BaseModel):
 
 
 def _require_database() -> None:
-    if not os.getenv("CAR_ACESSO_POSTGRES_DSN"):
+    if not dsn_configured():
         raise HTTPException(status_code=503, detail="Backend PostGIS não configurado.")
 
 
