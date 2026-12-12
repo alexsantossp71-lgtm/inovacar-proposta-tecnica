@@ -94,7 +94,7 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         related = client.get("/api/v1/postgis/related/TESTE-001")
         assert related.status_code == 200, related.text
         assert related.json()["datasets_found"] == 1
-        assert related.json()["matches"][0]["records"][0]["properties"]["municipio"] == "Campinas"
+        assert related.json()["matches"][0]["records"][0]["municipio"] == "Campinas"
 
         exported = client.post("/api/v1/postgis/export.csv", json={
             "dataset_id": dataset_id,
