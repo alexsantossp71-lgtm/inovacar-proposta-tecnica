@@ -226,7 +226,7 @@ def health() -> dict[str, Any]:
 
 @app.get("/api/v1/catalog")
 def catalog() -> dict[str, Any]:
-    if os.getenv("CAR_ACESSO_BACKEND", "duckdb").lower() == "postgis":
+    if _uses_postgis():
         if not os.getenv("CAR_ACESSO_POSTGRES_DSN"):
             raise HTTPException(status_code=503, detail="Configure CAR_ACESSO_POSTGRES_DSN na Vercel.")
         try:
