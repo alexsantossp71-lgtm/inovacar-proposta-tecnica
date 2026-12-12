@@ -23,7 +23,7 @@ jobs:
         env:
           POSTGRES_DB: car_acesso_test
           POSTGRES_USER: car_acesso
-          POSTGRES_PASSWORD: car_acesso_test
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -73,6 +73,6 @@ jobs:
           cp /tmp/car-fixtures/SP_Campinas_APP.gpkg prototype/car-acesso/data/originais/cpkg/
       - name: Test
         env:
-          CAR_ACESSO_POSTGRES_DSN: postgresql://car_acesso:car_acesso_test@localhost:5432/car_acesso_test
+          CAR_ACESSO_POSTGRES_DSN: postgresql://car_acesso@localhost:5432/car_acesso_test
           CAR_ACESSO_REAL_GPKG: /tmp/car-fixtures/SP_Campinas_APP.gpkg
         run: pytest -q
