@@ -38,7 +38,7 @@ IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Vercel tem filesystem efemero; DuckDB local nao e persistente.
-    if os.getenv('CAR_ACESSO_BACKEND', 'duckdb').lower() != 'postgis':
+    if not _uses_postgis():
         initialize()
     yield
 
