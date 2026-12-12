@@ -42,11 +42,11 @@ Em **Project → Settings → Environment Variables**, configure para Production
 | Nome | Valor |
 |---|---|
 | `CAR_ACESSO_BACKEND` | `postgis` |
-| `CAR_ACESSO_POSTGRES_DSN` | string de conexão PostgreSQL com SSL |
+| `CAR_ACESSO_POSTGRES_DSN` | Opcional quando a integração Supabase já fornece `POSTGRES_URL_NON_POOLING` ou `POSTGRES_URL`; se definida, tem prioridade. |
 
 Não use `POSTGRES_HOST_AUTH_METHOD=trust` em produção. Não exponha a string de conexão.
 
-Depois de salvar, faça um novo deployment para aplicar as variáveis.
+A integração Supabase da Vercel já sincroniza `POSTGRES_URL_NON_POOLING` e `POSTGRES_URL`. O backend prioriza `POSTGRES_URL_NON_POOLING`, depois `POSTGRES_URL`; não é necessário copiar a senha para outra variável. Se alterar variáveis, faça um novo deployment.
 
 ## 4. Preparar migração de dados
 
