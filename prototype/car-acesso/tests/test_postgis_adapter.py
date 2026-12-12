@@ -78,6 +78,30 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         assert api_result.json()["total"] == 1
         assert api_result.json()["records"][0]["properties"]["cod_imovel"] == "TESTE-001"
         assert api_result.json()["records"][0]["geometry"]["type"] == "Point"
+
+        related = client.get("/api/v1/postgis/related/TESTE-001")
+        assert related.status_code == 200, related.text
+        assert related.json()["datasets_found"] == 1
+        assert related.json()["matches"][0]["records"][0]["properties"]["municipio"] == "Campinas"
+
+        exported = client.post("/api/v1/postgis/export.csv", json={
+            "dataset_id": dataset_id,
+            "filters": {"municipio": "Campinas"},
+            "fields": ["cod_imovel", "municipio"],
+            "limit": 10,
+        })
+        assert exported.status_code == 200, exported.text
+        assert "cod_imovel,municipio" in exported.text
+        assert "TESTE-001,Campinas" in exported.text
+
+        empty_export = client.post("/api/v1/postgis/export.csv", json={
+            "dataset_id": dataset_id,
+            "filters": {"municipio": "Cidade inexistente"},
+            "fields": ["cod_imovel", "municipio"],
+        })
+        assert empty_export.status_code == 200
+        assert "cod_imovel,municipio" in empty_export.text
+        assert "TESTE-001" not in empty_export.text
     finally:
         from app.postgis import connect
         with connect(dsn) as conn:
