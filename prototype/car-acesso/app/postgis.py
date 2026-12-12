@@ -128,8 +128,8 @@ def query_features(dataset_id: str, *, filters: dict[str, Any] | None = None, bb
                 clauses.append("(attributes ->> %s) = ANY(%s)")
                 params.extend([key, [str(item) for item in value]])
         elif value is None:
-            clauses.append("NOT (attributes ? %s)")
-            params.append(key)
+            clauses.append("((attributes -> %s) IS NULL OR (attributes -> %s) = 'null'::jsonb)")
+            params.extend([key, key])
         else:
             clauses.append("(attributes ->> %s) = %s")
             params.extend([key, str(value)])
