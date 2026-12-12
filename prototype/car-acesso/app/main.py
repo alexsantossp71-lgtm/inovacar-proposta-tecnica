@@ -20,16 +20,30 @@ from pyproj import Transformer
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
 from app.postgis_api import router as postgis_router
+from app.postgis import connect as postgis_connect, dsn_configured, initialize as initialize_postgis
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
 MAX_SPATIAL_CANDIDATES = int(os.getenv("CAR_ACESSO_MAX_SPATIAL_CANDIDATES", "100000"))
+
+
+def _uses_postgis() -> bool:
+    default_backend = "postgis" if os.getenv("VERCEL") == "1" else "duckdb"
+    return os.getenv("CAR_ACESSO_BACKEND", default_backend).lower() == "postgis"
+
+
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    initialize()
+    # Vercel tem filesystem efemero; DuckDB local nao e persistente.
+    if not _uses_postgis():
+        initialize()
+    elif dsn_configured():
+        # Bootstrap idempotente do esquema PostGIS no primeiro deploy.
+        # Não importa dados nem sobrescreve conjuntos existentes.
+        initialize_postgis()
     yield
 
 
@@ -201,12 +215,31 @@ def home() -> str:
 
 
 @app.get("/api/v1/health")
-def health() -> dict[str, str]:
+def health() -> dict[str, Any]:
+    if _uses_postgis():
+        if not dsn_configured():
+            raise HTTPException(status_code=503, detail="Configure a conexão PostgreSQL do Supabase na Vercel (POSTGRES_URL_NON_POOLING ou POSTGRES_URL).")
+        try:
+            with postgis_connect() as conn:
+                version = conn.execute("SELECT PostGIS_Version()").fetchone()[0]
+            return {"status": "ok", "service": "car-acesso-api", "backend": "postgis", "postgis_version": version}
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Banco PostGIS indisponivel ou extensao nao habilitada.") from exc
     return {"status": "ok", "service": "car-acesso-api", "version": "0.3.0", "datasets": len(list_metadata())}
 
 
 @app.get("/api/v1/catalog")
 def catalog() -> dict[str, Any]:
+    if _uses_postgis():
+        if not dsn_configured():
+            raise HTTPException(status_code=503, detail="Configure a conexão PostgreSQL do Supabase na Vercel (POSTGRES_URL_NON_POOLING ou POSTGRES_URL).")
+        try:
+            with postgis_connect() as conn:
+                rows = conn.execute("SELECT metadata FROM car_datasets ORDER BY imported_at DESC, dataset_id").fetchall()
+            datasets = [row[0] for row in rows]
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Catalogo PostGIS indisponivel. Inicialize o banco e importe os conjuntos.") from exc
+        return {"datasets": datasets, "message": None if datasets else "Nenhum conjunto foi migrado para PostGIS."}
     datasets = list_metadata()
     return {"datasets": datasets, "message": None if datasets else "Nenhum conjunto foi importado."}
 

@@ -43,7 +43,7 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
 
     dataset_id = "ci_postgis_roundtrip"
     initialize(dsn)
-    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326, "columns": [{"name": "cod_imovel", "type": "VARCHAR"}, {"name": "municipio", "type": "VARCHAR"}]}
+    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326, "geometry_column": "geom", "columns": [{"name": "cod_imovel", "type": "VARCHAR"}, {"name": "municipio", "type": "VARCHAR"}]}
     try:
         count = replace_dataset(
             metadata,
@@ -76,13 +76,25 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         })
         assert api_result.status_code == 200, api_result.text
         assert api_result.json()["total"] == 1
-        assert api_result.json()["records"][0]["properties"]["cod_imovel"] == "TESTE-001"
-        assert api_result.json()["records"][0]["geometry"]["type"] == "Point"
+        assert api_result.json()["records"][0]["cod_imovel"] == "TESTE-001"
+        assert "geometry" not in api_result.json()["records"][0]
+
+        geojson_result = client.post("/api/v1/postgis/geojson", json={
+            "dataset_id": dataset_id,
+            "filters": {"municipio": "Campinas"},
+            "fields": ["cod_imovel"],
+            "bbox": [-47.1, -23.0, -46.9, -22.8],
+            "limit": 10,
+        })
+        assert geojson_result.status_code == 200, geojson_result.text
+        assert geojson_result.json()["type"] == "FeatureCollection"
+        assert geojson_result.json()["features"][0]["properties"]["cod_imovel"] == "TESTE-001"
+        assert geojson_result.json()["features"][0]["geometry"]["type"] == "Point"
 
         related = client.get("/api/v1/postgis/related/TESTE-001")
         assert related.status_code == 200, related.text
         assert related.json()["datasets_found"] == 1
-        assert related.json()["matches"][0]["records"][0]["properties"]["municipio"] == "Campinas"
+        assert related.json()["matches"][0]["records"][0]["municipio"] == "Campinas"
 
         exported = client.post("/api/v1/postgis/export.csv", json={
             "dataset_id": dataset_id,

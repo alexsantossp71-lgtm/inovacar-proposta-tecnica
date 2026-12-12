@@ -4,12 +4,16 @@ import os
 from pathlib import Path
 from typing import Any
 
-import duckdb
 
 DB_PATH = Path(os.getenv("CAR_ACESSO_DB_PATH", "./data/car_acesso.duckdb"))
 
 
-def connect() -> duckdb.DuckDBPyConnection:
+def connect():
+    # Importação tardia: a implantação serverless PostGIS não precisa carregar DuckDB.
+    try:
+        import duckdb
+    except ImportError as exc:
+        raise RuntimeError("DuckDB não está instalado neste ambiente. Use o backend PostGIS.") from exc
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     return duckdb.connect(str(DB_PATH))
 

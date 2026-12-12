@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.postgis import connect, query_features
+from app.postgis import connect, query_features, dsn_configured
 
 router = APIRouter(prefix="/api/v1/postgis", tags=["PostGIS"])
 MAX_PAGE_SIZE = 500
@@ -29,7 +29,7 @@ class PostGISQueryRequest(BaseModel):
 
 
 def _require_database() -> None:
-    if not os.getenv("CAR_ACESSO_POSTGRES_DSN"):
+    if not dsn_configured():
         raise HTTPException(status_code=503, detail="Backend PostGIS não configurado.")
 
 
@@ -151,8 +151,26 @@ def postgis_query(request: PostGISQueryRequest) -> dict[str, Any]:
     return {
         "dataset": metadata, "filters": request.filters, "fields": fields,
         "total": result["total"], "limit": result["limit"], "offset": result["offset"],
-        "records": result["records"],
+        "records": [record["properties"] for record in result["records"]],
         "notice": "Dados declaratórios não equivalem à validação oficial de regularidade ambiental.",
+    }
+
+
+@router.post("/geojson")
+def postgis_geojson(request: PostGISQueryRequest) -> dict[str, Any]:
+    metadata = _metadata(request.dataset_id)
+    if not metadata.get("geometry_column"):
+        raise HTTPException(status_code=422, detail="O conjunto selecionado não possui geometria.")
+    fields = _selected_fields(metadata, request.fields)
+    result = _run_query(request, fields)
+    return {
+        "type": "FeatureCollection",
+        "dataset": metadata,
+        "total": result["total"],
+        "features": [
+            {"type": "Feature", "geometry": record.get("geometry"), "properties": record.get("properties", {})}
+            for record in result["records"] if record.get("geometry") is not None
+        ],
     }
 
 
@@ -184,7 +202,7 @@ def postgis_related(cod_imovel: str) -> dict[str, Any]:
             matches.append({
                 "dataset": metadata,
                 "total": result["total"],
-                "records": result["records"],
+                "records": [record["properties"] for record in result["records"]],
                 "truncated": result["total"] > RELATED_LIMIT,
             })
     return {

@@ -40,7 +40,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 <div class="field"><label>Registros</label><input id="rowCount" readonly value="—"></div>
 <div class="field"><label>Tipo</label><input id="datasetType" readonly value="—"></div>
 </div>
-<div id="datasetMeta" class="muted dataset-meta">Conectando à API local…</div>
+<div id="datasetMeta" class="muted dataset-meta">Conectando ao serviço on-line…</div>
 <div id="datasetStatus" class="status" role="status" aria-live="polite">Carregando catálogo.</div>
 </section>
 <section class="panel">
@@ -60,7 +60,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 </section>
 <section class="panel">
 <h2>3. Recorte territorial e mapa</h2>
-<p class="muted">Informe uma caixa retangular no sistema de coordenadas da camada. Para EPSG:4326, X corresponde à longitude e Y à latitude. A API faz pré-seleção por envelope e confirma a interseção com a geometria real.</p>
+<p class="muted">Informe uma caixa retangular em EPSG:4326 (longitude/latitude). O PostGIS transforma a caixa para o SRID original de cada geometria e executa a interseção espacial no banco.</p>
 <div class="grid">
 <div class="field"><label for="minX">X mínima</label><input id="minX" type="number" step="any" placeholder="-47.2"></div>
 <div class="field"><label for="minY">Y mínima</label><input id="minY" type="number" step="any" placeholder="-23.1"></div>
@@ -77,7 +77,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 <div class="field"><label for="propertyCode">Código do imóvel (cod_imovel)</label><input id="propertyCode" placeholder="Informe o código CAR"></div>
 <div class="actions" style="align-items:end;margin-top:0"><button id="relatedButton" disabled>Pesquisar em todos os temas</button></div>
 </div>
-<div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona os registros que compartilham o mesmo código entre os conjuntos importados.</div>
+<div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona registros que compartilham o mesmo código entre os conjuntos migrados para o banco geográfico.</div>
 </section>
 <p class="notice">Aviso: os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p>
 </main>
@@ -141,7 +141,7 @@ async function runQuery(reset=true){
  try{request=makeRequest();}catch(e){status("queryStatus",e.message,true);return;}
  status("queryStatus","Consultando dados…");
  try{
-  const r=await fetch("/api/v1/query",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+  const r=await fetch("/api/v1/postgis/query",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
   const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na consulta");
   lastRequest=request;$("export").disabled=false;total=p.total;
   $("total").textContent=Number(total).toLocaleString("pt-BR");$("shown").textContent=p.records.length.toLocaleString("pt-BR");
@@ -155,7 +155,7 @@ async function exportCsv(){
  if(!lastRequest){status("queryStatus","Execute uma consulta antes de exportar.",true);return;}
  status("queryStatus","Gerando CSV…");
  try{
-  const r=await fetch("/api/v1/export.csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...lastRequest,limit:pageSize(),offset:0})});
+  const r=await fetch("/api/v1/postgis/export.csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...lastRequest,limit:pageSize(),offset:0})});
   if(!r.ok){const e=await r.json();throw new Error(e.detail||"Falha na exportação");}
   const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="car-acesso-"+datasetId+".csv";a.click();URL.revokeObjectURL(url);
   status("queryStatus","Arquivo CSV exportado.");
@@ -172,7 +172,7 @@ async function loadGeoJSON(){
  request.limit=500;request.offset=0;
  status("mapStatus","Carregando feições e verificando interseção geométrica…");
  try{
-  const r=await fetch("/api/v1/geojson",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+  const r=await fetch("/api/v1/postgis/geojson",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
   const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha ao consultar geometrias");
   if(!window.L)throw new Error("Biblioteca de mapas não carregou.");
   if(featureLayer)featureLayer.remove();
@@ -185,7 +185,7 @@ async function related(){
  const code=$("propertyCode").value.trim();if(!code){$("relatedResults").textContent="Informe o código do imóvel.";return;}
  $("relatedResults").textContent="Pesquisando…";
  try{
-  const r=await fetch("/api/v1/related/"+encodeURIComponent(code));const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na pesquisa");
+  const r=await fetch("/api/v1/postgis/related/"+encodeURIComponent(code));const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na pesquisa");
   if(!p.matches.length){$("relatedResults").textContent="Nenhum registro com esse código foi encontrado nos conjuntos importados.";return;}
   $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+m.records.length+' registro(s)<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
  }catch(e){$("relatedResults").textContent="Erro: "+e.message;}
