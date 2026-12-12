@@ -30,3 +30,35 @@ def test_query_rejects_unsafe_pagination_before_database_connection():
         query_features("dataset", filters={f"field_{i}": "x" for i in range(21)})
     with pytest.raises(ValueError, match="BBox/SRID"):
         query_features("dataset", bbox=(1, 1, 0, 0), srid=4326)
+
+
+def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
+    import os
+    dsn = os.getenv("CAR_ACESSO_POSTGRES_DSN")
+    if not dsn:
+        pytest.skip("PostgreSQL/PostGIS de integração não configurado.")
+    from app.postgis import initialize, replace_dataset, query_features
+    from shapely import to_wkb
+    from shapely.geometry import Point
+
+    dataset_id = "ci_postgis_roundtrip"
+    initialize(dsn)
+    metadata = {"dataset_id": dataset_id, "source_name": "fixture sintética", "srs_id": 4326}
+    try:
+        count = replace_dataset(
+            metadata,
+            [[({"cod_imovel": "TESTE-001", "municipio": "Campinas"}, to_wkb(Point(-47.0, -22.9)), 4326)]],
+            dsn,
+        )
+        assert count == 1
+        result = query_features(
+            dataset_id, filters={"municipio": "Campinas"},
+            bbox=(-47.1, -23.0, -46.9, -22.8), srid=4326, dsn=dsn,
+        )
+        assert result["total"] == 1
+        assert result["records"][0]["properties"]["cod_imovel"] == "TESTE-001"
+        assert result["records"][0]["geometry"]["type"] == "Point"
+    finally:
+        from app.postgis import connect
+        with connect(dsn) as conn:
+            conn.execute("DELETE FROM car_datasets WHERE dataset_id = %s", (dataset_id,))
