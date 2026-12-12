@@ -1,0 +1,825 @@
+﻿cod_imovel;cod_estado;municipio;nom_tema;des_condic;ind_status;num_area
+SP-3509502-CC8E022956A14C1093B7845F56581AAC;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,2125
+SP-3509502-0CE1D5F6983B40D6A6FC92BD6140ED0A;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;1,8999
+SP-3509502-74D1B4499FE54D878F542BD951F2E5EB;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,8829
+SP-3509502-B6882AFADC654761BA538EBD3DCD90C4;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;2,8023
+SP-3509502-F7F3438CDA1746F0A38B7F2C00F6FE4B;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;7,7616
+SP-3509502-E4B4D56F9A404232A1C8A796659879CA;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,5361
+SP-3509502-B992A8DC91E5429E8A711E4694932B03;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,6221
+SP-3509502-2D4B574F814B4322B9CBB631E92F9C94;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,4393
+SP-3509502-B07E97C4E59142E0AD95604C5908EDEB;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,8048
+SP-3509502-E831D53C31604B6E92D714FA2BFF3263;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;6,9452
+SP-3509502-718DD3AADAFE4CECAAAF411B97AA1992;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,6044
+SP-3509502-ED8C318A483D43A4928901D7B63CACE1;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4651
+SP-3509502-DEDBB31C29094C29B4ABE02294AB819A;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;0,2935
+SP-3509502-AC2FDEA3851843A89989E4B3E503554F;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,9522
+SP-3509502-D9F818A3FF734912B8F1D9131EB19594;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,7214
+SP-3509502-C70F90FBBCEE4510BA1E69D147C01C4F;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;3,7824
+SP-3509502-2504D43F65F74DF0A1E55F82E356EC9A;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2500
+SP-3509502-933F23F4713240A19EE336B4A41C7CD4;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,3536
+SP-3509502-8CDDD0C31BC543D58D26FC5E9BECCBD7;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;3,3202
+SP-3509502-D93A46DC93A8474ABF999E164FBF4D08;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2829
+SP-3509502-30AFE3FE6630469C99B322302F476CE5;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,7101
+SP-3509502-758B0C1E41E244F0B9F433C7780AA085;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;1,1563
+SP-3509502-B448B1C147B14A6ABEEDFA116086BDB5;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;2,0344
+SP-3509502-9619D00648AC4FDCA502FB8F9BE4A696;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;0,1441
+SP-3509502-5F7AE77B622045A0869C45AEECA60D07;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,6107
+SP-3509502-9CC2E16822F64206B20B33F40FBAD041;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,9283
+SP-3509502-41743FB125C548AAA26C5CA94093652B;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1088
+SP-3509502-4C25156E4CBD4DCCB826C3DFF0B3D315;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;2,0264
+SP-3509502-8A80571EFF7E485881D3AD857F683111;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,3014
+SP-3509502-9B4EF2D69DA340198305136536323BB1;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,9210
+SP-3509502-6E227C0FCFEE48B6AC2F4D73C958A7CE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,5388
+SP-3509502-4566D1980FDC44E2859866FBF4B3AB30;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,2132
+SP-3509502-CE86443DC83F4AD78F92E665D2F8E0C6;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;2,3947
+SP-3509502-B10DD696C2484E42A3FF8C9B347CBAE7;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;5,9369
+SP-3509502-6B62763031504737AE7D687FB2280ADE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4515
+SP-3509502-ED4C2C5A72884432AF68EC875AEED9A9;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,4600
+SP-3509502-2B098A6F6CA54BFB8CB2C383419BED3A;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,3847
+SP-3509502-CF04708F62D64580BAE1F948B27F5C08;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;10,6325
+SP-3509502-64D5B72102C84854BDF18161E8ABEF90;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1151
+SP-3509502-85311D528F1E443CBBEE58F23605ECFC;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;0,8669
+SP-3509502-5B223AA5C9A14A24BC78CD5BB8149642;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,6219
+SP-3509502-36A7FD28F35D45FF9797B235A8A4F5DE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1544
+SP-3509502-03966F72A71E4B2499B4EC9757D967CE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;PE;0,1311
+SP-3509502-46FB830399FC47FCB6F6EF4EEBF7C03C;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;3,3121
+SP-3509502-42D6728630094419BD08339BF243CDE9;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;0,0966
+SP-3509502-C026B7883DC74CF484D1DCCD66DCC2D9;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,3117
+SP-3509502-ED9292A5DA924210ACB9339589BEBEF3;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0645
+SP-3509502-0D80F42045D94F7C8A59DE9DA6C2B205;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;13,2992
+SP-3509502-1C0DAB263D57463D8CAE02E256BD1A49;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;1,3227
+SP-3509502-8C266A32C8474B73AAE3AE00ABFFF6E1;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1340
+SP-3509502-FD8A44DAAC8F4D878BDFD4BFCCB34186;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,4221
+SP-3509502-166E7DBD301141E4ACAD13535300D00B;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1318
+SP-3509502-294A938571BB4773893DEF378D4C379A;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;3,9898
+SP-3509502-D143D66463BC401DBDC72A3DE0221877;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,5923
+SP-3509502-10683E55D1C046219B7E41B39EE064E0;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,5102
+SP-3509502-A6A22872FBC44D6D84BAEF180A997891;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,7038
+SP-3509502-7FA246345F0142DF9E2A0CB7752FD40A;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2572
+SP-3509502-7695B1877B5744859A2D317FA2795CB5;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,3563
+SP-3509502-5257D744A06B4814B8452957CAE8B627;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;1,5181
+SP-3509502-E4982B6C9C17479CB7A780FF7F65C42D;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;13,8309
+SP-3509502-981C5734E55742E98BA3AE60FFED3826;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;0,2172
+SP-3509502-8B0A736790AA48BD9389DB17E3D1868B;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,2390
+SP-3509502-911F5BD6244A4C75B5B8ECE35290548A;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,6994
+SP-3509502-F18803D37DDB4E189AB41276E50E71D6;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;9,3086
+SP-3509502-31CC1D1B6A7C43208C7B4D7806183BDC;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,6846
+SP-3509502-8C04CF74C2E646F7AF5B988AB1A9DDD1;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,8852
+SP-3509502-545AC4583D0048FC895320DD420AA113;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;6,3393
+SP-3509502-FBA6384CA25A468E99AE4F2A99CE11AF;SP;Campinas;Área de Infraestrutura Pública;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;0,1288
+SP-3509502-89371A6ADEFD46A7B0F68D68E5A90BC1;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;1,7976
+SP-3509502-DD5969445CA243B78898C83F68B4FB26;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,6744
+SP-3509502-2DCC6C02298744D1BC48413FEC88E50E;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,5710
+SP-3509502-0D9C958ABCE741EF96FB09FE2E538342;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;1,7244
+SP-3509502-3515F37C19BE45B29E9F1E1532C1AA7E;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;30,7985
+SP-3509502-97E0B97F920749048E0C27F206A6522B;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;6,2251
+SP-3509502-6A5236483A8C48E9B05E69761505479B;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;32,4139
+SP-3509502-35EE284DE2AD40AF8C8B63C2245B0D34;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2781
+SP-3509502-A7A67C0F4355454BB8B1BBD13D08EE95;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,1463
+SP-3509502-847DB5986EA3490A8481639DC72044EE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0543
+SP-3509502-8312631CEFFE4D3988FDA92C28E96508;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;2,8876
+SP-3509502-759A28F7F9784D3B88FBF21B096A0680;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;6,7066
+SP-3509502-2E3F84CFC7F24C40950C7D8AF758E0F6;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,8296
+SP-3509502-7446BEBBE77E4161A3DC4541A7665145;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2652
+SP-3509502-8B775BF148FD4A46837796749FE50FFA;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;4,5363
+SP-3509502-88711C40573A4E7F82FDDE352C65A8C7;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1088
+SP-3509502-4C00B4631A9940419720F54F261F88C1;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,2035
+SP-3509502-03F8722354614E60AB19BF513F5D2AD8;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;1,5440
+SP-3509502-40E2B757D3614126B187D7E3903AE5AC;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;12,4778
+SP-3509502-BE43ED64829E4FB895434EAD4620BFB0;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,1200
+SP-3509502-4C0AD5A5F1464923817E63978599E7AA;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,7181
+SP-3509502-DAEB8C3116824E78AB499D9D03425C14;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,7142
+SP-3509502-B42A6F9470D44A63BE941CBEEC6879EF;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0323
+SP-3509502-E28C997C44044B15AB95CF39C39868AC;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0245
+SP-3509502-45E8B11B582E4CD18E7E4D93F16187D2;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,8860
+SP-3509502-E6F253950564488DAB36E112019ACCE8;SP;Campinas;Área de Infraestrutura Pública;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;0,0565
+SP-3509502-1C97F05226A14A27B0D64DE8A2EB720A;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,0322
+SP-3509502-05DAA18C98384434938942FCCB0C1F69;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;2,0268
+SP-3509502-59102C160B4449CC94A0C3607CA50873;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;2,0379
+SP-3509502-40A39A5EFE104A1283B68B736FD228B2;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0704
+SP-3509502-78AF415187934366ACD5756E7B48D928;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;1,5569
+SP-3509502-E75D7AFE53354F3186D456F207C319BB;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,8020
+SP-3509502-D633B1AC24184C57B2F1A338A782575E;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1341
+SP-3509502-11F550C2D93148ADA0B4D26A60E97537;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;1,6072
+SP-3509502-3D3B7698D5F34AB899F2CF7735A37767;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4145
+SP-3509502-5C7A2A36C5944A79A08EF33FD4336D23;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,7955
+SP-3509502-CD1FF4B95CED40D9BA1643446E875F6D;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4036
+SP-3509502-6B2F0F094816461EADBD9DBAF4F6AEC3;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0174
+SP-3509502-E5EDE4337461429BA496FDCAF0AA48DE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2687
+SP-3509502-9481A1DB804A45D6A821AB8A35B4D6A0;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;1,4745
+SP-3509502-7FD2E31FB0DF408F82EB228069461933;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4896
+SP-3509502-0F573640B0A04773A99CE7CA8D3BE06A;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;16,4517
+SP-3509502-DA1D776029684AC5B6CD92C92B6D1F4D;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,1873
+SP-3509502-EA9C6CC6812C4DF68F65BDEE204AE93C;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0954
+SP-3509502-9EA91D50F80D4E4193FA90B3E25C3F69;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;5,5026
+SP-3509502-BD197E33F2574AB7AAA6ABF12653B7BE;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,5376
+SP-3509502-6F0D70E2F3834CF29B6C0039FCC8C6AD;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0610
+SP-3509502-7A148B6490AB4537AB0DB3DDD13F8FA2;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,8177
+SP-3509502-42DB3FBBD10C434DB3F489279E4C0050;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,7500
+SP-3509502-17879FB9AF9144479C2C0E68A78E1554;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4867
+SP-3509502-0CCEF776DCBE4971829C9226DFAB66AB;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,0188
+SP-3509502-CCC4BE1390CF46948A74636FCE82D6B5;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;5,0475
+SP-3509502-EFC1C1A8033D4C75BD4D2B09BC2A588C;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;6,3851
+SP-3509502-46279E28F8B74383A7E2B96E68BDC0D7;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,2331
+SP-3509502-66B20F5210724D118C257C1594FB7DEC;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,1873
+SP-3509502-3C64F0DE51A94A9CBEE6F0A91BC84D92;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,8862
+SP-3509502-1C05F73177224DFB980243EFF476A35E;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0190
+SP-3509502-54CEE6F1C8C04A37AA8D7937EE2F8E44;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;17,0302
+SP-3509502-E791F58E4B6D48039DDA3BD5D2000629;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,9662
+SP-3509502-8F781E133E9B4753B065124E4DE00F4B;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;2,9432
+SP-3509502-2C63D480E5E540439150666D5AE32941;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2776
+SP-3509502-4BA1CAB605AD400196224BC5A897F425;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;2,2654
+SP-3509502-A21DE9A66E12419DAC5861107CAA4065;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;2,2560
+SP-3509502-A4FE59FB382F43E0B9C16B7D8A649218;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;3,8863
+SP-3509502-4F084F679EE64EFF9BAAC705062664FA;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,6470
+SP-3509502-04E0C5FEA31244888D5208E2817DE0F8;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;14,7403
+SP-3509502-8AC69AA02AC546BA81DA824767E619BB;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,4837
+SP-3509502-8565AC66527646EE954D76C7E85C1349;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;4,1437
+SP-3509502-4512EB5159004F9C9566FD6674C6DD99;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;10,6908
+SP-3509502-20942E34FC2F41F4A5AA3B1046941202;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;0,0895
+SP-3509502-A935E1FE2E43485DBD48BC5E9F6C94C1;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,6199
+SP-3509502-37214882CB254A9D93880711E2AC90A8;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;2,9527
+SP-3509502-F77EAC5B08B748A3BED9F86F28A09B4E;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1795
+SP-3509502-35816AE0E739416A8B253F1FBB3DF045;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;4,1387
+SP-3509502-3B77883203A84B49B75946800FDBA734;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;8,0994
+SP-3509502-416207D8670C4E47AF2D8ECF4270AD27;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;5,4573
+SP-3509502-779FAB16B85542DF86FA61793E5384B2;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;6,1319
+SP-3509502-A4A0958B152C4154A98FF28D4E3AAC00;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3093
+SP-3509502-69DE12DA76DF46C89E2202B049F6E3F0;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;4,4038
+SP-3509502-3BF8362DD8314D898EA82A3C74DBC914;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,8920
+SP-3509502-C51371C7F7904C6985EC93F5B1D5FEDC;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,8410
+SP-3509502-4C2AA2B4D6DA4397A4A13F4C66CA1664;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2391
+SP-3509502-B8710C62CB354A868C8092AD82675391;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0506
+SP-3509502-C1438DDA8B694686AA23976DF2DA62AB;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,9274
+SP-3509502-F1CA034DCB5C4E9FBBA2B09B086D3A25;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;16,6661
+SP-3509502-5C4E50839884428594D23DAEB8A75408;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0842
+SP-3509502-BDECF076CD004B7A85DBAACA83BEB306;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,8170
+SP-3509502-CE9EED808B2342E0B84AA738455B2EBC;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2602
+SP-3524006-A4DCF871C6404C48AC4D0F1C98CBFCC0;SP;Campinas;Área de Infraestrutura Pública;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;3,2998
+SP-3509502-6ACE92ADF6004082A2DDAB8B6A537965;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,9385
+SP-3509502-F94C7D7845EE4830817ABD92BB99F009;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,5377
+SP-3509502-82F6D26A609C4FE28B8366784C36C0B7;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;1,0500
+SP-3509502-AE8026281AE64B88835E498B7CE1739E;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;19,7469
+SP-3509502-B1B829055C9A48A5BADD1286760C1833;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;5,1248
+SP-3509502-E87771DCC3E048A6B355DE539375E87A;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando atendimento a notificação;AT;2,2949
+SP-3509502-07F630AB77284DD49A1D021FE2865480;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;24,4531
+SP-3509502-5A5422001B334CB7857FD8750B07AF02;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,8775
+SP-3509502-B3C60C6D3C1B4AF280E08933E97445C1;SP;Campinas;Área de Infraestrutura Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,4471
+SP-3509502-7926A363D2B44F68A8694072BEFAA4BF;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,6740
+SP-3509502-AA94DD352C1346CA869BBE32297DAEE7;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,1344
+SP-3509502-E88751D573164C4E924C238F33E8295C;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,2652
+SP-3509502-E88751D573164C4E924C238F33E8295C;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,4506
+SP-3509502-E88751D573164C4E924C238F33E8295C;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,5547
+SP-3509502-78B570C8D4B74F3ABC823FC96DDA6E39;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;0,0202
+SP-3509502-43FB832FF21A44BA9BF80A85E5052CB8;SP;Campinas;Área de Infraestrutura Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,4703
+SP-3509502-DF4D538883214E70B1F0ABD6F14A9F77;SP;Campinas;Área de Infraestrutura Pública;Em análise;AT;6,6717
+SP-3509502-3B403E0FCDA84914AA92A9C425CDD5FC;SP;Campinas;Área de Infraestrutura Pública;Aguardando análise;AT;2,4320
+SP-3509502-5B35501F062F438CA537AC0293F57ECE;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,0249
+SP-3509502-89AD1FC4BA9C41FF90E6E1D22CC01D5A;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,1741
+SP-3509502-0A99A8CDDE5144A48E31F48A24566EE7;SP;Campinas;Área de Utilidade Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0420
+SP-3509502-21B1B636F53544E09EF771E87F39839B;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,3009
+SP-3509502-7C459BEF2F0349339423378C9405F6A3;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,1247
+SP-3509502-B18B18D48B5B4481AD4BF727A02318E1;SP;Campinas;Área de Utilidade Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0303
+SP-3509502-1A11E7AEAEF84D14A3FF5008C24030FC;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;3,4002
+SP-3509502-8198BC3FB1AA48A785FBBA9BF5C03A4B;SP;Campinas;Área de Utilidade Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;2,0135
+SP-3509502-DD5969445CA243B78898C83F68B4FB26;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,2945
+SP-3509502-35C19C375F304C7FAE1B03AF1D83C710;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,7859
+SP-3509502-0D17717EA58847C0AAF6DEEE04BF89A6;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,7636
+SP-3509502-8DE930E9CC4040259215CE32CCD30B15;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,0838
+SP-3509502-CCA0B204615C42958FD31D6AEBF068BE;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,0975
+SP-3509502-FC584CB5FF344BD6A32F17373AFF5912;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,2016
+SP-3509502-B6882AFADC654761BA538EBD3DCD90C4;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;2,9315
+SP-3509502-B3491623EC6445DC9D0469409B6EF458;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;2,0687
+SP-3509502-A9D084E4DE6B4455839E6BFDC5CBC49C;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,1757
+SP-3509502-7372A8421AF840E9993054FDBFC873FF;SP;Campinas;Área de Utilidade Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;100,4350
+SP-3509502-FBA6384CA25A468E99AE4F2A99CE11AF;SP;Campinas;Área de Utilidade Pública;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;1,6428
+SP-3509502-615C6374685E4CCBB175D7156A6C65DC;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,0418
+SP-3509502-00B31F133C774A19A38A4F68EB976C76;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;3,2593
+SP-3509502-6EBD2425A6CC4EFF8DE427755681C541;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,1024
+SP-3509502-9CC2E16822F64206B20B33F40FBAD041;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;10,3007
+SP-3509502-4CC0DE83381C491CA9FAACD3CF74DBDE;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;3,1014
+SP-3509502-4D186F59F941439A9C09F2D16008DDC2;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;4,0012
+SP-3509502-A96A8B7707C042D28E86519D683C4242;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,0075
+SP-3509502-90AF5F59EB9E4371B8EA2173348385DC;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,5322
+SP-3509502-DD47E5BE7FBA49FDBBEEE416CA79C5B0;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,1299
+SP-3509502-29E1C00DF9D746D78E759525EA680453;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1251
+SP-3509502-5B808FA080A24B39BD50C06A1C72DBBC;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;88,5868
+SP-3509502-E948CF62B96E422986A7A139BEE85319;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,5930
+SP-3509502-EFBCFF5DFA9A4003B337F804E646544A;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,8654
+SP-3509502-AB371D6DD4ED45CBB600FCAB728D90A0;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3454
+SP-3509502-A74BDAF60FC94EC996383305E67A4070;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,1611
+SP-3509502-E5F0A07B14D94F9980318EACA25CD375;SP;Campinas;Área de Utilidade Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;1,5892
+SP-3509502-F639C9DFD2F24D618B95BD6A6F6CF204;SP;Campinas;Área de Utilidade Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1071
+SP-3509502-F0920C3EF38942D184618F3A90C178C7;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,7413
+SP-3509502-7FC62ACB328C40EFB501F91BFD12798C;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1474
+SP-3509502-03F8722354614E60AB19BF513F5D2AD8;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,0619
+SP-3509502-7E56BCC0BD134997B29F0337EAFF6B2D;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;5,3134
+SP-3509502-67B3A0B72BFB49638416E4AEF4069AAE;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;4,6070
+SP-3509502-1AC3A0203D5E43058E493A38DF06C83B;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,2001
+SP-3509502-4C94FB5564D64ECC8F2D23A637137E65;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;15,0279
+SP-3509502-858F438AE1D3418AA1BBABCDAC2DC5CC;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;1,1118
+SP-3509502-DA1D776029684AC5B6CD92C92B6D1F4D;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,2407
+SP-3509502-B33F321438C840F7ACD9E964DE3E7D39;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;5,1792
+SP-3509502-1CA47478085F4607B7DB0F9BDE7F8FBD;SP;Campinas;Área de Utilidade Pública;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,8846
+SP-3509502-1D3AA083368341C2BD206BD79DD06BDD;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;1,1289
+SP-3509502-5E5997A995B14DA4AD6F3BAEBF979136;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,0200
+SP-3509502-1F06A9A4831248E991525759A6954B8A;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,2025
+SP-3509502-2B480EFE1D3B4DD29BD65FF807EFD92B;SP;Campinas;Área de Utilidade Pública;Em análise;AT;0,1684
+SP-3509502-38F96E8DAD62432E9BAA7EED53846E07;SP;Campinas;Área de Utilidade Pública;Em análise;AT;0,0388
+SP-3509502-9A652012C4F14A51BA26B9339CE36DF5;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,2954
+SP-3509502-3C64F0DE51A94A9CBEE6F0A91BC84D92;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,7674
+SP-3509502-520C70419EC44F27A815A0307F620B67;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,1307
+SP-3509502-F84E14514DCE4FFF95A94A5466D754B8;SP;Campinas;Área de Utilidade Pública;Em análise;AT;0,1474
+SP-3509502-97FF93745150430292734A3403CA92F3;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,0628
+SP-3509502-94E79A0DD478496BBE4BF57872083EF7;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,2277
+SP-3509502-930CA31F77B04288A20160082C42ADC5;SP;Campinas;Área de Utilidade Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;4,2922
+SP-3509502-416207D8670C4E47AF2D8ECF4270AD27;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;22,1763
+SP-3509502-0174EF2A52C648AA8B29A49B9A38B7A0;SP;Campinas;Área de Utilidade Pública;Aguardando análise, após revisão ou atendimento da notificação;AT;0,8758
+SP-3509502-389EB1D792E44321AC93D88797FC862F;SP;Campinas;Área de Utilidade Pública;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,7484
+SP-3509502-ED06150354274B21B2C9B0501D74E99A;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,1078
+SP-3509502-4CE6DFF95C3C43A29E4A612790968AD6;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;7,3453
+SP-3509502-4B6D270EAA4A444D8E182D5C9BF932F1;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,1549
+SP-3509502-D9BDA87265514419A79EF15CCD2FB7E6;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;2,9401
+SP-3509502-9D46467F75CA412FB0238AD950CBDC5D;SP;Campinas;Área de Utilidade Pública;Aguardando análise;AT;0,1207
+SP-3509502-D053794CFA5B418AB90D629F23B80305;SP;Campinas;Área de Utilidade Pública;Analisado, aguardando atendimento a notificação;AT;0,2658
+SP-3509502-66CD0EB6568549B6B0B3CFB6F9757B49;SP;Campinas;Área de Utilidade Pública;Aguardando análise;PE;1,9978
+SP-3509502-C19B0E774D5B45BAA8A29D0F1E78A2F3;SP;Campinas;Reservatório de Energia;Analisado, aguardando atendimento a notificação;AT;5,2251
+SP-3509502-6E227C0FCFEE48B6AC2F4D73C958A7CE;SP;Campinas;Reservatório de Energia;Aguardando análise;AT;3,2045
+SP-3509502-23D06D58DA2B427D96921C65D850174A;SP;Campinas;Reservatório de Energia;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0436
+SP-3509502-23D06D58DA2B427D96921C65D850174A;SP;Campinas;Reservatório de Energia;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0505
+SP-3509502-6E227C0FCFEE48B6AC2F4D73C958A7CE;SP;Campinas;Área do Entorno de Reservatório de Energia;Aguardando análise;AT;2,5024
+SP-3509502-BC1717BC5CE44B40A16969ED4A5B5EB6;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1374
+SP-3509502-0090FA4350F84BF8B273F5B10BD81AA0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,0655
+SP-3509502-6CF5F51BA1E34FC683CA1248FAB7009C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3175
+SP-3509502-ED8C318A483D43A4928901D7B63CACE1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,4651
+SP-3509502-615C6374685E4CCBB175D7156A6C65DC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0418
+SP-3509502-DF41197DA3664B07A955B2D7B0C995D4;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0456
+SP-3509502-DEDBB31C29094C29B4ABE02294AB819A;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,2935
+SP-3509502-DFA601EC93B2432F8580696FD16F4A72;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0720
+SP-3509502-DFA601EC93B2432F8580696FD16F4A72;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0876
+SP-3509502-9EA91D50F80D4E4193FA90B3E25C3F69;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;5,5026
+SP-3509502-BD197E33F2574AB7AAA6ABF12653B7BE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5376
+SP-3509502-74D1B4499FE54D878F542BD951F2E5EB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8829
+SP-3509502-78B570C8D4B74F3ABC823FC96DDA6E39;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0202
+SP-3509502-EAB298E3C4E3451A88A3CB338E696B23;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;2,7952
+SP-3509502-14F2A35FF5AB4CA7ABE20DE80FDCF32A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,0655
+SP-3509502-14F2A35FF5AB4CA7ABE20DE80FDCF32A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,6471
+SP-3509502-1E7154D811584444A65C5914FB0BAD48;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,6044
+SP-3509502-203E9131A8F94D128EACFD3D2AA95B95;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1815
+SP-3509502-275C3D4B6357428C86C2AAC642E63489;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1039
+SP-3509502-613A8E02A5834F5CAD46FF8A5A12F492;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,6864
+SP-3509502-EE41DADE2B774EEEB562EACAAD95A54D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2085
+SP-3509502-FF8C2EB579E44FC19C55C4E349E1BADD;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1019
+SP-3509502-532C6604B96B46588E1050C5C4DD0631;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,2985
+SP-3509502-532C6604B96B46588E1050C5C4DD0631;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0307
+SP-3509502-532C6604B96B46588E1050C5C4DD0631;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0307
+SP-3509502-83B23A1C06604BFBBA800944AFE214A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0996
+SP-3509502-CC8E022956A14C1093B7845F56581AAC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2125
+SP-3509502-E88751D573164C4E924C238F33E8295C;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,2704
+SP-3509502-9B7D4A7499CE442795CC24B3A09DE3D0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0647
+SP-3509502-05DAA18C98384434938942FCCB0C1F69;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,0268
+SP-3509502-59102C160B4449CC94A0C3607CA50873;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;2,0379
+SP-3509502-545FAA0B44D14C97AD1B10C0459FDD76;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0018
+SP-3509502-A935448476934AFCA1C640DF77503D66;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2621
+SP-3509502-C3D3A4E775CD44C9ABEA2D95E74FA411;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,8834
+SP-3509502-9B4EF2D69DA340198305136536323BB1;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,9210
+SP-3509502-1C2ACABD6A254E23AE7770D8E0568821;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,3476
+SP-3509502-D73DB7CDB5654755B611EA94F365F378;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5347
+SP-3509502-9EE6003715354A16892946A1F71C6FAD;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8664
+SP-3509502-362684D905844DF082069103523A4513;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1164
+SP-3509502-362684D905844DF082069103523A4513;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,9764
+SP-3509502-8D411F6E82884ED393BD1885EAF5FFFC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0019
+SP-3509502-8D411F6E82884ED393BD1885EAF5FFFC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0148
+SP-3509502-6A8632EF0338433087DF1E03CEC3CC1F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1480
+SP-3509502-F2199ED303F648F08E8BCD6EEE7AD441;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;9,0270
+SP-3509502-F2199ED303F648F08E8BCD6EEE7AD441;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;4,9623
+SP-3509502-74FA54FA7B63414DAFCA168BA895D64F;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;6,2294
+SP-3509502-74FA54FA7B63414DAFCA168BA895D64F;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,2265
+SP-3509502-5D09552659924C789CD55702A33D2117;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0314
+SP-3509502-3AB15F8208C64F01BF5C6BD8012086EA;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,3460
+SP-3509502-B6882AFADC654761BA538EBD3DCD90C4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;5,7338
+SP-3509502-F7F3438CDA1746F0A38B7F2C00F6FE4B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;7,7616
+SP-3509502-23546EBF4552400087C720478B53DD21;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7501
+SP-3509502-5B35501F062F438CA537AC0293F57ECE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0249
+SP-3509502-89AD1FC4BA9C41FF90E6E1D22CC01D5A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1741
+SP-3509502-B992A8DC91E5429E8A711E4694932B03;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,6221
+SP-3509502-0D9C958ABCE741EF96FB09FE2E538342;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;1,7244
+SP-3509502-6A5236483A8C48E9B05E69761505479B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;32,4139
+SP-3509502-4C94FB5564D64ECC8F2D23A637137E65;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;15,0279
+SP-3509502-0CE1D5F6983B40D6A6FC92BD6140ED0A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,8999
+SP-3509502-EFBCFF5DFA9A4003B337F804E646544A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8654
+SP-3509502-3508937B8C3D446780D446085DCB6576;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0777
+SP-3509502-3807EFE2697545859A6663889CDFE6F3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0757
+SP-3509502-778BB73A00654E858F4DAE6668375442;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1654
+SP-3509502-778BB73A00654E858F4DAE6668375442;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,3558
+SP-3509502-F4AABA97C6064F3395D39FAE88C2363D;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,7545
+SP-3509502-AD3D18E926504AE6AB4E71DBF39E8349;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,2184
+SP-3509502-AD3D18E926504AE6AB4E71DBF39E8349;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,9818
+SP-3509502-AD3D18E926504AE6AB4E71DBF39E8349;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;2,0130
+SP-3509502-1A11E7AEAEF84D14A3FF5008C24030FC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;3,4002
+SP-3509502-3B5E3845D69344088078FABDF0533389;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0191
+SP-3509502-3B5E3845D69344088078FABDF0533389;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0645
+SP-3509502-3B5E3845D69344088078FABDF0533389;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0740
+SP-3509502-9F57A6AD51634D07969FA68CF4442E0C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,0363
+SP-3509502-E22AD4FF666A436BA64774DEBAC34B90;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0519
+SP-3509502-E22AD4FF666A436BA64774DEBAC34B90;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0706
+SP-3509502-E22AD4FF666A436BA64774DEBAC34B90;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,2090
+SP-3509502-E22AD4FF666A436BA64774DEBAC34B90;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0984
+SP-3509502-90AF5F59EB9E4371B8EA2173348385DC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5322
+SP-3509502-2B480EFE1D3B4DD29BD65FF807EFD92B;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,1684
+SP-3509502-38F96E8DAD62432E9BAA7EED53846E07;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,0388
+SP-3509502-1FA10C7BF8D24C15ADE110C94376776A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,3954
+SP-3509502-8312631CEFFE4D3988FDA92C28E96508;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,8876
+SP-3509502-FBA6384CA25A468E99AE4F2A99CE11AF;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;1,7716
+SP-3509502-D03C1C749FB74BBCB988240AE69A432C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0272
+SP-3509502-FC584CB5FF344BD6A32F17373AFF5912;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,2016
+SP-3509502-42434089D4D744EA8644416B4797AD7B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,0676
+SP-3509502-42434089D4D744EA8644416B4797AD7B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2388
+SP-3509502-4491E7EAF0F44CC09DAB7EB9235C5D34;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1356
+SP-3509502-98A298A27D304773A474BD38576B19CB;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1137
+SP-3509502-F356006F38794409B309225D07B9B432;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0909
+SP-3509502-F356006F38794409B309225D07B9B432;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0349
+SP-3509502-F356006F38794409B309225D07B9B432;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8616
+SP-3509502-ED06150354274B21B2C9B0501D74E99A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1078
+SP-3509502-5B1B99539BF54653A516D8A26565F713;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1584
+SP-3509502-EB1430EF7A714A14AFB3030B49F070E2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,3462
+SP-3509502-EB1430EF7A714A14AFB3030B49F070E2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,2167
+SP-3509502-F7E239B06DD040128CC3AB369E03BCF5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0709
+SP-3509502-FB876D6127234C9B9C73B5709AD2C226;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0584
+SP-3509502-7FD2E31FB0DF408F82EB228069461933;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,4896
+SP-3509502-6D6332D6033D460E8043171246933213;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;5,9347
+SP-3509502-6D6332D6033D460E8043171246933213;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0065
+SP-3509502-6D6332D6033D460E8043171246933213;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0245
+SP-3509502-6D6332D6033D460E8043171246933213;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0736
+SP-3509502-6D6332D6033D460E8043171246933213;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7317
+SP-3509502-B07E97C4E59142E0AD95604C5908EDEB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8048
+SP-3509502-F853A4967CB949E7B31C7AFB8F2FDC78;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4745
+SP-3509502-A4A0958B152C4154A98FF28D4E3AAC00;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3093
+SP-3509502-C9D25733F00941FFA2A013F0787969C4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2526
+SP-3509502-21B1B636F53544E09EF771E87F39839B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,3009
+SP-3509502-7A148B6490AB4537AB0DB3DDD13F8FA2;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,8177
+SP-3509502-E6334B1E7ADE4C9FAC57ABE80E896983;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;8,1495
+SP-3509502-1F06A9A4831248E991525759A6954B8A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2025
+SP-3509502-CB3E8A79225647B48120A7E67BA7AE3B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,9441
+SP-3509502-CB3E8A79225647B48120A7E67BA7AE3B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,2071
+SP-3509502-5BB17055BFDB4102BDE28EDEA431DFCB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1244
+SP-3509502-5BB17055BFDB4102BDE28EDEA431DFCB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,4015
+SP-3509502-AA8FA0A4C2844D238486005BEAD09434;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0779
+SP-3509502-DAEB8C3116824E78AB499D9D03425C14;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,7142
+SP-3509502-E1E97EC74F11481589A3993ACF4E5BD2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,5393
+SP-3509502-4566D1980FDC44E2859866FBF4B3AB30;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,2132
+SP-3509502-CE86443DC83F4AD78F92E665D2F8E0C6;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,3947
+SP-3509502-540DF278928D4412BFD3087C0A58079D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0392
+SP-3509502-CED7EAE2BF3B4D3CB652C54B58533D2B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,5831
+SP-3509502-DF8A28693CF5455BABF15CC34C84F31C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0518
+SP-3509502-673493FEA2F0495A9BAE3FB3443A1114;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,2332
+SP-3509502-F20802E845C94005845E72BA165D288A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0123
+SP-3509502-B3491623EC6445DC9D0469409B6EF458;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,0687
+SP-3509502-29E1C00DF9D746D78E759525EA680453;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1251
+SP-3509502-CF031B7F19914D198A188BA57ABF9E36;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,6377
+SP-3509502-42D6728630094419BD08339BF243CDE9;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,0966
+SP-3509502-20563D9BC4CD4292A3CC03148354D4C5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1456
+SP-3509502-6374895D88474479911595EA097AAD35;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,3124
+SP-3509502-B32EE43F92B24B4F99567838BCC79C39;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1801
+SP-3509502-DF1253CA5C2946FB9FAD1EEC26FDCF91;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1963
+SP-3509502-DF1253CA5C2946FB9FAD1EEC26FDCF91;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2205
+SP-3509502-F88F9CB572F44E2FBC5C25195489B606;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0291
+SP-3509502-D143D66463BC401DBDC72A3DE0221877;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5923
+SP-3509502-F18803D37DDB4E189AB41276E50E71D6;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;9,3086
+SP-3509502-8198BC3FB1AA48A785FBBA9BF5C03A4B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;2,0135
+SP-3509502-96B67162F9FC4BF2921D43086DF70EC2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,3959
+SP-3509502-E0ECA6A4988E41F0AFB7CC06989FEED8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,5547
+SP-3509502-0A99A8CDDE5144A48E31F48A24566EE7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0420
+SP-3509502-74C75BB42D2A49029E393667BE88A9A3;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,4152
+SP-3509502-B245149A4D5443F2BFDB2406B39ABC84;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1370
+SP-3509502-7FC62ACB328C40EFB501F91BFD12798C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1474
+SP-3509502-8C04CF74C2E646F7AF5B988AB1A9DDD1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,8852
+SP-3509502-9D482C602C5440EFA595E7C9EC7783E9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,2095
+SP-3509502-9D482C602C5440EFA595E7C9EC7783E9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2020
+SP-3509502-8B775BF148FD4A46837796749FE50FFA;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;4,5363
+SP-3509502-4C25156E4CBD4DCCB826C3DFF0B3D315;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,0264
+SP-3509502-B37CD92020C342A49827D215A519F1A5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1632
+SP-3509502-E6F253950564488DAB36E112019ACCE8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;0,0565
+SP-3509502-378DFA635FAC4A728BD59C62B887E476;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1590
+SP-3509502-4C0AD5A5F1464923817E63978599E7AA;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,7181
+SP-3509502-A76C5099315E4111BA674DFE7534561E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,7246
+SP-3509502-933F23F4713240A19EE336B4A41C7CD4;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,3536
+SP-3509502-4CC0DE83381C491CA9FAACD3CF74DBDE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;3,1014
+SP-3509502-4D186F59F941439A9C09F2D16008DDC2;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;4,0012
+SP-3509502-17D8CBA917824A5B940B50660CDCA34A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,4546
+SP-3509502-BDECF076CD004B7A85DBAACA83BEB306;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,8170
+SP-3509502-88711C40573A4E7F82FDDE352C65A8C7;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1088
+SP-3509502-8C266A32C8474B73AAE3AE00ABFFF6E1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1340
+SP-3509502-A9D084E4DE6B4455839E6BFDC5CBC49C;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1757
+SP-3509502-8F781E133E9B4753B065124E4DE00F4B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,9432
+SP-3509502-09B6785316AC4C59A2F0723CD2D6EE18;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,4169
+SP-3509502-1E64B62244D343A3A7C81C0C73059712;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,7009
+SP-3509502-4F8D4F5BDDF7455D933174FCCB145D66;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1573
+SP-3509502-FC0C643567B648BC8F2B7B061A3D0420;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5012
+SP-3509502-DD47E5BE7FBA49FDBBEEE416CA79C5B0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1299
+SP-3509502-7AAB9905E3E14DE6BB1D0F3D83491CCB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0733
+SP-3509502-A4824221649D4553A03AEE076DAE612F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0860
+SP-3509502-A4824221649D4553A03AEE076DAE612F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,2801
+SP-3509502-A4824221649D4553A03AEE076DAE612F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,5178
+SP-3509502-A4824221649D4553A03AEE076DAE612F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,6189
+SP-3509502-F089E40F34564E059ED6BB2A4020FD9B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0832
+SP-3509502-F4370227C4C5468784BC8D031E19986D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0664
+SP-3509502-7DF6914FE97C469AABC7CB14E730B776;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0161
+SP-3509502-A96A8B7707C042D28E86519D683C4242;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0075
+SP-3509502-9A652012C4F14A51BA26B9339CE36DF5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2954
+SP-3509502-20942E34FC2F41F4A5AA3B1046941202;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0895
+SP-3509502-A935E1FE2E43485DBD48BC5E9F6C94C1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,6199
+SP-3509502-F22006F5B9E841CCA1A4A223F572E593;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1559
+SP-3509502-9A62CB0F98504CADBFE581CE136A59B3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,7757
+SP-3509502-9A62CB0F98504CADBFE581CE136A59B3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,3712
+SP-3509502-9A62CB0F98504CADBFE581CE136A59B3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5544
+SP-3509502-E948CF62B96E422986A7A139BEE85319;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5930
+SP-3509502-471571FC91CB452B90C4169E528D9FD0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0622
+SP-3509502-6CF04487A4A44CA8BBD440BF4E64B7D0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0746
+SP-3509502-45E8B11B582E4CD18E7E4D93F16187D2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,8860
+SP-3509502-4C7C6E1515344B1686AA8D2E601C9262;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1028
+SP-3509502-F0920C3EF38942D184618F3A90C178C7;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,7413
+SP-3509502-3515F37C19BE45B29E9F1E1532C1AA7E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;30,7985
+SP-3509502-97E0B97F920749048E0C27F206A6522B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;6,2251
+SP-3509502-C1438DDA8B694686AA23976DF2DA62AB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,9274
+SP-3509502-B3AE7B93797E4C6CB4896850D4CF896D;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,5459
+SP-3509502-A74BDAF60FC94EC996383305E67A4070;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1611
+SP-3509502-901491DDBFB94F028B40B46DD55F262A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;2,1291
+SP-3509502-AD95A00352F9459D86FB20DD71613109;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0468
+SP-3509502-F8554FC06CFE4FA8A944673204500BE7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0758
+SP-3509502-391A1CB6A26446989D8852BF2DDB21B2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,1803
+SP-3509502-ED9292A5DA924210ACB9339589BEBEF3;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0645
+SP-3509502-6AD8AC54B19640F98E3D56975C6DB5A5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;PE;0,0724
+SP-3509502-81F5539AFDAB49BDAEBFE586CFB02654;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1275
+SP-3509502-CECF50CDBCAE4A56BD80A80DC1B4A6A1;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,0498
+SP-3509502-5C7A2A36C5944A79A08EF33FD4336D23;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7955
+SP-3509502-94E79A0DD478496BBE4BF57872083EF7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,2277
+SP-3509502-A920E0575C294E6087B98807DFF7A18E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7490
+SP-3509502-E6D516A8F7C347CEBCF6E4BE32514054;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0919
+SP-3509502-E6D516A8F7C347CEBCF6E4BE32514054;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2065
+SP-3509502-6F0D70E2F3834CF29B6C0039FCC8C6AD;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0610
+SP-3509502-91B36FAB46EA4049AC19627CEC756283;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0575
+SP-3509502-91B36FAB46EA4049AC19627CEC756283;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0237
+SP-3509502-AC2FDEA3851843A89989E4B3E503554F;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,9522
+SP-3509502-64D5B72102C84854BDF18161E8ABEF90;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1151
+SP-3509502-2D209FBB58AC497EBF6EA5D60BB0D3A0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,3198
+SP-3509502-B75F8B5FA6AB444DAA5347132AB90EB4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1463
+SP-3509502-CE9EED808B2342E0B84AA738455B2EBC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2602
+SP-3524006-A4DCF871C6404C48AC4D0F1C98CBFCC0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em regularização ambiental (Lei nº 12.651/2012);AT;3,2998
+SP-3509502-AB371D6DD4ED45CBB600FCAB728D90A0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3454
+SP-3509502-C026B7883DC74CF484D1DCCD66DCC2D9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,3117
+SP-3509502-2E3F84CFC7F24C40950C7D8AF758E0F6;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8296
+SP-3509502-5A5422001B334CB7857FD8750B07AF02;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,8775
+SP-3509502-1621B2F806FA4A85B0FC2CC03225BE7E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,2427
+SP-3509502-ABF0575F1B984A6F9CF7AAD155058C0D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;7,3043
+SP-3509502-5AAD47BE040F4740A7D317A281CE3A6A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,9338
+SP-3509502-5AAD47BE040F4740A7D317A281CE3A6A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,7405
+SP-3509502-5AAD47BE040F4740A7D317A281CE3A6A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,2840
+SP-3509502-E5EDE4337461429BA496FDCAF0AA48DE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2690
+SP-3509502-552A5B5CF9E146C2802789370E965584;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,4983
+SP-3509502-552A5B5CF9E146C2802789370E965584;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;1,1231
+SP-3509502-DF4D538883214E70B1F0ABD6F14A9F77;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;6,6717
+SP-3509502-8565AC66527646EE954D76C7E85C1349;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;4,1437
+SP-3509502-A2AA8786DEDC4DDCB7EBF8E5FDD44F58;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0404
+SP-3509502-4BA1CAB605AD400196224BC5A897F425;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,2654
+SP-3509502-A49786B082AF491B8F727285B67CF57F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0791
+SP-3509502-EA9C6CC6812C4DF68F65BDEE204AE93C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0954
+SP-3509502-6D24603C48454E26A4AB0CE0D0FD00B5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,5213
+SP-3509502-5257D744A06B4814B8452957CAE8B627;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,5181
+SP-3509502-99CBC75E8E4845E9A49008AB92415297;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1303
+SP-3509502-AFBEA7C8EAF14C3B8C2F162892EEF3A0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2333
+SP-3509502-AFBEA7C8EAF14C3B8C2F162892EEF3A0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,9541
+SP-3509502-2504D43F65F74DF0A1E55F82E356EC9A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2500
+SP-3509502-54CEE6F1C8C04A37AA8D7937EE2F8E44;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;17,0302
+SP-3509502-E791F58E4B6D48039DDA3BD5D2000629;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,9662
+SP-3509502-7926A363D2B44F68A8694072BEFAA4BF;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,6740
+SP-3509502-F48B77D24A2E4CFB92434C1905B78151;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;4,2233
+SP-3509502-F48B77D24A2E4CFB92434C1905B78151;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,6562
+SP-3509502-E4B4D56F9A404232A1C8A796659879CA;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5361
+SP-3509502-42DB3FBBD10C434DB3F489279E4C0050;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,7500
+SP-3509502-85146B13F7464B78BB297BC3E70125B8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,9117
+SP-3509502-F47F1CCD60A94D23970C07D593441E50;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;1,1610
+SP-3509502-96906EEEB0F647CEA1DBC6257011D612;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2052
+SP-3509502-6EF9D6B62142433DB97D2D8E18199A92;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0183
+SP-3509502-1C05F73177224DFB980243EFF476A35E;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0190
+SP-3509502-30AFE3FE6630469C99B322302F476CE5;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,7101
+SP-3509502-0E61387EFE414127979D54B307AFBBF1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2105
+SP-3509502-57A74AA903274DF08655A6E99B857B1C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0324
+SP-3509502-BD422581BC484D69AF4319CB2E6DA535;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;1,5603
+SP-3509502-4559C6E200C44D3EB16FE5446103C020;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,4644
+SP-3509502-3D302D50E4974B9E8EB5EB73DE46E1E5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1992
+SP-3509502-EB7139A820544BBF9C44C69D220525AC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,4824
+SP-3509502-37214882CB254A9D93880711E2AC90A8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,9527
+SP-3509502-AE8026281AE64B88835E498B7CE1739E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;19,7469
+SP-3509502-E4982B6C9C17479CB7A780FF7F65C42D;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;13,8309
+SP-3509502-0885A2D47D284981882B1EED4F5BF901;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0622
+SP-3509502-4D54BE4F2A5E4AE0A0D1D129731474B4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,6599
+SP-3509502-64787DF8FDEB4E3EB455E8D066C84DD9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1292
+SP-3509502-E703B23FF2E644E9B9FAFF78430F5BBE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1028
+SP-3509502-F7B743EC015A4FE29DBBEBCC420FF003;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,6708
+SP-3509502-F7B743EC015A4FE29DBBEBCC420FF003;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8756
+SP-3509502-F7B743EC015A4FE29DBBEBCC420FF003;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1408
+SP-3509502-F7B743EC015A4FE29DBBEBCC420FF003;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1599
+SP-3509502-F7B743EC015A4FE29DBBEBCC420FF003;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0630
+SP-3509502-416207D8670C4E47AF2D8ECF4270AD27;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;27,6336
+SP-3509502-4A264F1A8CD7443A97604D0BFDEF9AD7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0483
+SP-3509502-9E90297E0BD9441387780E79B980EFCF;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1437
+SP-3509502-9E90297E0BD9441387780E79B980EFCF;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,2141
+SP-3509502-AD43E85CBF3141E1ADDD19C0CDFBCFE4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1007
+SP-3509502-AD43E85CBF3141E1ADDD19C0CDFBCFE4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0601
+SP-3509502-36A7FD28F35D45FF9797B235A8A4F5DE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1544
+SP-3509502-8B0A736790AA48BD9389DB17E3D1868B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2390
+SP-3509502-4FA88D4603CF42C4858F9FC1EA06AFDB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,4436
+SP-3509502-4FA88D4603CF42C4858F9FC1EA06AFDB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,6310
+SP-3509502-2D4B574F814B4322B9CBB631E92F9C94;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,4393
+SP-3509502-E831D53C31604B6E92D714FA2BFF3263;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;6,9452
+SP-3509502-C70F90FBBCEE4510BA1E69D147C01C4F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;3,7824
+SP-3509502-A4FE59FB382F43E0B9C16B7D8A649218;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,8863
+SP-3509502-B42A6F9470D44A63BE941CBEEC6879EF;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0323
+SP-3509502-E28C997C44044B15AB95CF39C39868AC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0245
+SP-3509502-347F2132A2BC4382A47E38AAFCD1CAA1;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3632
+SP-3509502-E5F0A07B14D94F9980318EACA25CD375;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,5892
+SP-3509502-B10DD696C2484E42A3FF8C9B347CBAE7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;5,9369
+SP-3509502-858F438AE1D3418AA1BBABCDAC2DC5CC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,1118
+SP-3509502-36AAD030D08A4BB5873CA587F88E92C2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0935
+SP-3509502-6540FAD17BDF4E72ABAE98D221F134B2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5584
+SP-3509502-EDDA9EE2961A4D479F74F92178599B91;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0711
+SP-3509502-10F9F1880F2F4F61AE15913B70824047;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,8604
+SP-3509502-17879FB9AF9144479C2C0E68A78E1554;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,4867
+SP-3509502-78C5F6C161E6425C9B0D46CFFF9188C1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,2567
+SP-3509502-8D6F49E495DD4A5CAC558DD577967543;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3006
+SP-3509502-E6F6EC7421BC43DE8D1A088CF235200B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,3832
+SP-3509502-E6F6EC7421BC43DE8D1A088CF235200B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,0641
+SP-3509502-D633B1AC24184C57B2F1A338A782575E;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1341
+SP-3509502-FC8B98ED00754392ACEE564207279D15;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1030
+SP-3509502-FC8B98ED00754392ACEE564207279D15;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,6437
+SP-3509502-7446BEBBE77E4161A3DC4541A7665145;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2652
+SP-3509502-F84E14514DCE4FFF95A94A5466D754B8;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,1474
+SP-3509502-7F66A95459C7411C9F3E3B2EBA3F963D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0714
+SP-3509502-9712178E1B664C6AAE6D00AA0C807F52;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8665
+SP-3509502-545AC4583D0048FC895320DD420AA113;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;6,3393
+SP-3509502-7DFD95F7EB844406934D3A95C00D50D9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1588
+SP-3509502-7DFD95F7EB844406934D3A95C00D50D9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0314
+SP-3509502-7DFD95F7EB844406934D3A95C00D50D9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0489
+SP-3509502-A6A22872FBC44D6D84BAEF180A997891;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,7038
+SP-3509502-4C00B4631A9940419720F54F261F88C1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,2035
+SP-3509502-89371A6ADEFD46A7B0F68D68E5A90BC1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,7976
+SP-3509502-5C5861779A3642D6A212FE18556BBA50;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3658
+SP-3509502-5C5861779A3642D6A212FE18556BBA50;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0998
+SP-3509502-7372A8421AF840E9993054FDBFC873FF;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;100,4350
+SP-3509502-5D5F7B4B27CB46B8B52452A7302AC00C;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0128
+SP-3509502-5F7AE77B622045A0869C45AEECA60D07;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,6107
+SP-3509502-9CC2E16822F64206B20B33F40FBAD041;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;11,1433
+SP-3509502-2DCC6C02298744D1BC48413FEC88E50E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,5710
+SP-3509502-AA94DD352C1346CA869BBE32297DAEE7;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1344
+SP-3509502-DD5969445CA243B78898C83F68B4FB26;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,9688
+SP-3509502-41743FB125C548AAA26C5CA94093652B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1088
+SP-3509502-69DE12DA76DF46C89E2202B049F6E3F0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;4,4038
+SP-3509502-7C459BEF2F0349339423378C9405F6A3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1247
+SP-3509502-9481A1DB804A45D6A821AB8A35B4D6A0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,4745
+SP-3509502-83E23BEE4544432482051393B4B06101;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0922
+SP-3509502-DA1D776029684AC5B6CD92C92B6D1F4D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4280
+SP-3509502-BE43ED64829E4FB895434EAD4620BFB0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1200
+SP-3509502-69111423D88E4B6382A8DAD0139A64A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,1283
+SP-3509502-69111423D88E4B6382A8DAD0139A64A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,4879
+SP-3509502-17E2A92A8582482A84385A018AB02D3F;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;10,6012
+SP-3509502-99F3BE7A59994D6E9B2EA6463D2312D0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,5460
+SP-3509502-0D97CF4D7EAC4CC0A7108109A19ACDD0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0597
+SP-3509502-1D0312D84B0E4D90B279A7ADFFEFF897;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,9732
+SP-3509502-3F6535EC471A4C9FBAAF81FE37ADD4F4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1515
+SP-3509502-9CEB9F3942324088B10F8CC9072D1897;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0133
+SP-3509502-46FB830399FC47FCB6F6EF4EEBF7C03C;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;3,3121
+SP-3509502-6E227C0FCFEE48B6AC2F4D73C958A7CE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;6,2456
+SP-3509502-876C3E873DB24634AD11CEBCB567F4F1;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1751
+SP-3509502-2396A5950C5E40678E12FFCA07200A19;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,4242
+SP-3509502-2D9F6A6F31F14EAFB46852B75669598C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0563
+SP-3509502-2D9F6A6F31F14EAFB46852B75669598C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0306
+SP-3509502-65561275048D429FAA23E0EA07D5FC28;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,5680
+SP-3509502-6B4CAE311F7D4E7D9CB3DE2653A6CC92;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1058
+SP-3509502-BF72319DD1254065A2C50A77F148D62A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,7944
+SP-3509502-E214DF1D904546AD90014A593689EAC7;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,3473
+SP-3509502-1082C3079F18461F83A4019D125ADE69;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0358
+SP-3509502-779FAB16B85542DF86FA61793E5384B2;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;6,1319
+SP-3509502-1C97F05226A14A27B0D64DE8A2EB720A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0322
+SP-3509502-F32451EB96014BAA8B2FFCFB0035C9EA;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,3018
+SP-3509502-CF04708F62D64580BAE1F948B27F5C08;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;10,6325
+SP-3509502-9619D00648AC4FDCA502FB8F9BE4A696;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,1441
+SP-3509502-478E8AA93DC54AE8A2936217372ADD75;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,5822
+SP-3509502-95112966FABE45E4AC72FC5C8D63F6E6;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,6262
+SP-3509502-756256B89B9D4A4794E329870A066858;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0765
+SP-3509502-756256B89B9D4A4794E329870A066858;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0642
+SP-3509502-B88248B1C94E400B9B633B7F07B61478;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,3360
+SP-3509502-07F630AB77284DD49A1D021FE2865480;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;24,4531
+SP-3509502-0174EF2A52C648AA8B29A49B9A38B7A0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,8758
+SP-3509502-389EB1D792E44321AC93D88797FC862F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,7484
+SP-3509502-0D80F42045D94F7C8A59DE9DA6C2B205;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;13,2992
+SP-3509502-82F6D26A609C4FE28B8366784C36C0B7;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,0500
+SP-3509502-FC217C8CE4B24143BB93D5CEC75BA1E5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0218
+SP-3509502-839E1AA555AA435EA967FC5F988E560C;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0407
+SP-3509502-0F573640B0A04773A99CE7CA8D3BE06A;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;16,4517
+SP-3509502-8D456DB12AE5420490ABC8A4BF463D99;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,2383
+SP-3509502-10683E55D1C046219B7E41B39EE064E0;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5102
+SP-3509502-1D3AA083368341C2BD206BD79DD06BDD;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,1289
+SP-3509502-B33F321438C840F7ACD9E964DE3E7D39;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;5,1792
+SP-3509502-497FB4035CE24E8F95BEF5D61628B65F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0181
+SP-3509502-497FB4035CE24E8F95BEF5D61628B65F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0118
+SP-3509502-497FB4035CE24E8F95BEF5D61628B65F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0261
+SP-3509502-A21DE9A66E12419DAC5861107CAA4065;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;2,2560
+SP-3509502-166E7DBD301141E4ACAD13535300D00B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1318
+SP-3509502-BFF6B50812C6491296F7EB241C222805;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;6,5124
+SP-3509502-7E56BCC0BD134997B29F0337EAFF6B2D;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;5,3134
+SP-3509502-08B08C13ACA846BA9B77F2BD93E4ADF7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,2688
+SP-3509502-28456421FF0149A9939D6BA741652F59;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0997
+SP-3509502-28456421FF0149A9939D6BA741652F59;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1658
+SP-3509502-28456421FF0149A9939D6BA741652F59;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0488
+SP-3509502-D3489513BB3A43F4AAAC45AFE7F3F12B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,5257
+SP-3509502-2DECEFF4CC0E46FBAD0D1D0E54F3DA88;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,6814
+SP-3509502-2DECEFF4CC0E46FBAD0D1D0E54F3DA88;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,2570
+SP-3509502-2DECEFF4CC0E46FBAD0D1D0E54F3DA88;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,1535
+SP-3509502-4B6D270EAA4A444D8E182D5C9BF932F1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1549
+SP-3509502-85311D528F1E443CBBEE58F23605ECFC;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,8669
+SP-3509502-911F5BD6244A4C75B5B8ECE35290548A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;1,6994
+SP-3509502-C7F2C35430C6471E92BED6B38AC7C5EC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;5,8018
+SP-3509502-8A80571EFF7E485881D3AD857F683111;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,3014
+SP-3509502-A06B3E7A56CE44BC8FB980193480A0E8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0656
+SP-3509502-A293A79EDA7D473285F43332F71E2EB5;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1019
+SP-3509502-B448B1C147B14A6ABEEDFA116086BDB5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,0344
+SP-3509502-0CCEF776DCBE4971829C9226DFAB66AB;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0188
+SP-3509502-5E5997A995B14DA4AD6F3BAEBF979136;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0200
+SP-3509502-CCC4BE1390CF46948A74636FCE82D6B5;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;5,0475
+SP-3509502-EFC1C1A8033D4C75BD4D2B09BC2A588C;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;6,3851
+SP-3509502-294A938571BB4773893DEF378D4C379A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;3,9898
+SP-3509502-4D63D07F1136489EAD2175F0F84CBF2A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,1179
+SP-3509502-3BF8362DD8314D898EA82A3C74DBC914;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,8920
+SP-3509502-11F550C2D93148ADA0B4D26A60E97537;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;1,6072
+SP-3509502-E13BFE5E748A4113A9BFCAF11489F3C6;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7667
+SP-3509502-E13BFE5E748A4113A9BFCAF11489F3C6;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5379
+SP-3509502-951E473CCB72417D8844A52A143C6D84;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0868
+SP-3509502-35EE284DE2AD40AF8C8B63C2245B0D34;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2781
+SP-3509502-A7A67C0F4355454BB8B1BBD13D08EE95;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1463
+SP-3509502-6F2B5CE5E2B949ED96DDDE0085852553;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4411
+SP-3509502-2B098A6F6CA54BFB8CB2C383419BED3A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3847
+SP-3509502-6B2F0F094816461EADBD9DBAF4F6AEC3;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0174
+SP-3509502-2C63D480E5E540439150666D5AE32941;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2776
+SP-3509502-520C70419EC44F27A815A0307F620B67;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1307
+SP-3509502-3C64F0DE51A94A9CBEE6F0A91BC84D92;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,6537
+SP-3509502-4512EB5159004F9C9566FD6674C6DD99;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;10,6908
+SP-3509502-1C0DAB263D57463D8CAE02E256BD1A49;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,3227
+SP-3509502-759A28F7F9784D3B88FBF21B096A0680;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;6,7066
+SP-3509502-7FA246345F0142DF9E2A0CB7752FD40A;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2572
+SP-3509502-AFD8C4E675A44C3EA31D9E178FDA76EC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,3312
+SP-3509502-6EBD2425A6CC4EFF8DE427755681C541;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1024
+SP-3509502-09861A92E14B41CF933240FFA770E065;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,5970
+SP-3509502-09861A92E14B41CF933240FFA770E065;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;4,1051
+SP-3509502-7695B1877B5744859A2D317FA2795CB5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3563
+SP-3509502-97FF93745150430292734A3403CA92F3;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0628
+SP-3509502-D3257F7D40754EDD8DC8D782B5A549FF;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0815
+SP-3509502-23D06D58DA2B427D96921C65D850174A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0754
+SP-3509502-7DB791887DAF41BEAFD793298536EE42;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0748
+SP-3509502-E64F8BC22FF24E5B9DFC80D1978ECFB7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4524
+SP-3509502-E64F8BC22FF24E5B9DFC80D1978ECFB7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0949
+SP-3509502-8AC69AA02AC546BA81DA824767E619BB;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,4837
+SP-3509502-55E22FA4CD8B49FDA2BC3FFEFBF9C9CA;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,1453
+SP-3509502-844FC020932942BCBEC0147CD0DBAE8F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,4897
+SP-3509502-D1BFCB0D283F4D06B7DB39DA6CC5F9D0;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,2290
+SP-3509502-4F084F679EE64EFF9BAAC705062664FA;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,6470
+SP-3509502-930CA31F77B04288A20160082C42ADC5;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;4,2922
+SP-3509502-31CC1D1B6A7C43208C7B4D7806183BDC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,6846
+SP-3509502-8CDDD0C31BC543D58D26FC5E9BECCBD7;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;3,3202
+SP-3509502-09D9A91472C248D9919B8683365BA1DB;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,3790
+SP-3509502-09D9A91472C248D9919B8683365BA1DB;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1031
+SP-3509502-09D9A91472C248D9919B8683365BA1DB;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0640
+SP-3509502-673FE391FFF6479C9312B47508C7CF37;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;4,5909
+SP-3509502-673FE391FFF6479C9312B47508C7CF37;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,8442
+SP-3509502-673FE391FFF6479C9312B47508C7CF37;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,4862
+SP-3509502-3B403E0FCDA84914AA92A9C425CDD5FC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,4320
+SP-3509502-22992CB4381348A49D47C714F011D8AE;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1415
+SP-3509502-3F91A24D15E7419F902CA4B1A04C4B56;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0014
+SP-3509502-3F91A24D15E7419F902CA4B1A04C4B56;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0025
+SP-3509502-3F91A24D15E7419F902CA4B1A04C4B56;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0027
+SP-3509502-3F91A24D15E7419F902CA4B1A04C4B56;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0009
+SP-3509502-4794E78D50B44E7F809E58B5723413F2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,6273
+SP-3509502-49919B7020A247B8A2218D6BC00ACCEC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0227
+SP-3509502-49919B7020A247B8A2218D6BC00ACCEC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0292
+SP-3509502-623B2FFF0FE74FF0AC94D79240846BA2;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,2089
+SP-3509502-72408FDE09A14CA7A10EED0E90E7D665;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,8281
+SP-3509502-960D9A73382042AE82EAFC87C1E22290;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,5322
+SP-3509502-B5CD112E4C99488383E1636567709B5D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0701
+SP-3509502-C8FE4778DB8741DCA3520560F39FD22A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0455
+SP-3509502-E4F906C3973E4EFFAF6C85434B81A09A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3493
+SP-3509502-E4F906C3973E4EFFAF6C85434B81A09A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;13,4435
+SP-3509502-AB6496A7A27747F4A4857CD48DA231BD;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,5701
+SP-3509502-0D17717EA58847C0AAF6DEEE04BF89A6;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7636
+SP-3509502-8DE930E9CC4040259215CE32CCD30B15;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0838
+SP-3509502-CCA0B204615C42958FD31D6AEBF068BE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0975
+SP-3509502-80D3E0BFB24D4D369580A1E13F8108A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2648
+SP-3509502-80D3E0BFB24D4D369580A1E13F8108A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;8,2630
+SP-3509502-80D3E0BFB24D4D369580A1E13F8108A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4727
+SP-3509502-D93A46DC93A8474ABF999E164FBF4D08;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2829
+SP-3509502-758B0C1E41E244F0B9F433C7780AA085;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,1563
+SP-3509502-F77EAC5B08B748A3BED9F86F28A09B4E;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1795
+SP-3509502-1EC2D088566542778C854D98C4D36050;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0418
+SP-3509502-1EC2D088566542778C854D98C4D36050;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3978
+SP-3509502-1EC2D088566542778C854D98C4D36050;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3081
+SP-3509502-1F8A9F5AA9FB448FAAFBB4D5EA54DF7F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,1836
+SP-3509502-A878AD72A5904B1EBBEB5A9A9AC2D5D9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3368
+SP-3509502-718DD3AADAFE4CECAAAF411B97AA1992;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,6044
+SP-3509502-03914B0F93A04233964ABABE5A86E391;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,1672
+SP-3509502-33BBC5B2144E45CDAF2BF4AEA659D7F0;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,1609
+SP-3509502-B2D7A9B3DA5749AA9180D86475036CD3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,4464
+SP-3509502-00B31F133C774A19A38A4F68EB976C76;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,2593
+SP-3509502-A47192CE9BAD4B4FBCB59CC503086260;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1004
+SP-3509502-EDE4F92BB239414789DA8A01AE65099E;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,6591
+SP-3509502-5B808FA080A24B39BD50C06A1C72DBBC;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;88,5868
+SP-3509502-2AD96FB1BD964DD5B276BA544400BA24;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,4134
+SP-3509502-5B223AA5C9A14A24BC78CD5BB8149642;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,6219
+SP-3509502-03F8722354614E60AB19BF513F5D2AD8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,6059
+SP-3509502-B18B18D48B5B4481AD4BF727A02318E1;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,0303
+SP-3509502-50588B3DF8404DD580C4EA10ABAF221E;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8415
+SP-3509502-A1B9D3642B4541ECA914C4EFD26AB749;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,4265
+SP-3509502-FD8A44DAAC8F4D878BDFD4BFCCB34186;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,4221
+SP-3509502-847DB5986EA3490A8481639DC72044EE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0543
+SP-3509502-63C8259F6C414DB2BEFBF5599217312D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,5540
+SP-3509502-981C5734E55742E98BA3AE60FFED3826;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,2172
+SP-3509502-22A4788BC9BD4DFF9F369980DD42FBCE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,9068
+SP-3509502-40A39A5EFE104A1283B68B736FD228B2;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0704
+SP-3509502-1CA47478085F4607B7DB0F9BDE7F8FBD;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,8846
+SP-3509502-B496A16B3C474EFD84AF878F320A3F40;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0645
+SP-3509502-E79F183E59C14DDBA876700A4F32AE25;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1135
+SP-3509502-12F2D093AE9A4AFC8ED958BE7A34AE0D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1223
+SP-3509502-DF27DCCE7EAE41DE949DD4C86D0EB29C;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,0715
+SP-3509502-1449F26774554CE0BE72FFDFED1D6A66;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,5230
+SP-3509502-19ED1DFC69064CC5BC14F66E4BB74C58;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;5,3582
+SP-3509502-4D3B12AC303548CFB5648E98E3B93FC9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1589
+SP-3509502-4D3B12AC303548CFB5648E98E3B93FC9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,3482
+SP-3509502-4D3B12AC303548CFB5648E98E3B93FC9;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5451
+SP-3509502-B31234E031B74A8D82B1DEBF96B4A11F;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,7571
+SP-3509502-ED4C2C5A72884432AF68EC875AEED9A9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4600
+SP-3509502-4CE6DFF95C3C43A29E4A612790968AD6;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;7,3453
+SP-3509502-F94C7D7845EE4830817ABD92BB99F009;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5377
+SP-3509502-0203C43E445E47479B41C25A6A60AE04;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3011
+SP-3509502-66B20F5210724D118C257C1594FB7DEC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;1,1873
+SP-3509502-4001FA7E57124C988D8A242A1D012987;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1755
+SP-3509502-C51371C7F7904C6985EC93F5B1D5FEDC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,8410
+SP-3509502-4C2AA2B4D6DA4397A4A13F4C66CA1664;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2391
+SP-3509502-B8710C62CB354A868C8092AD82675391;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0506
+SP-3509502-46279E28F8B74383A7E2B96E68BDC0D7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;1,2331
+SP-3509502-F1CA034DCB5C4E9FBBA2B09B086D3A25;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;16,6661
+SP-3509502-915AD8CA9C674AC7991576542BBF4387;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,7327
+SP-3509502-5C4E50839884428594D23DAEB8A75408;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0842
+SP-3509502-6ACE92ADF6004082A2DDAB8B6A537965;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,9385
+SP-3509502-EF51D867F02C46C1B3B6FEFF4A084B0F;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;3,6004
+SP-3509502-78AF415187934366ACD5756E7B48D928;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;1,5569
+SP-3509502-E75D7AFE53354F3186D456F207C319BB;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,8020
+SP-3509502-3D3B7698D5F34AB899F2CF7735A37767;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,4145
+SP-3509502-31C8F778C7064E658110D0EFE37502FD;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3496
+SP-3509502-95BAB161B7114F02A77CB86DB80070E1;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,5960
+SP-3509502-13384303DAD24776927CACB5E6CD9231;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,5881
+SP-3509502-25820D42C0774A168640570CBF10BBA3;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,1120
+SP-3509502-8216AFD9766A4EF8BCBBE62D19BB87B9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,8282
+SP-3509502-8216AFD9766A4EF8BCBBE62D19BB87B9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,8162
+SP-3509502-8216AFD9766A4EF8BCBBE62D19BB87B9;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,3389
+SP-3509502-77F59A7A8179451AA6C95EA520E71AF7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,3394
+SP-3509502-6B62763031504737AE7D687FB2280ADE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,4515
+SP-3509502-9A132C1ABD434A8E900189D6823FAB67;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1676
+SP-3509502-9A132C1ABD434A8E900189D6823FAB67;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,0269
+SP-3509502-9D5236391CF144A5A39266BFC7FCBC29;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0616
+SP-3509502-CD1FF4B95CED40D9BA1643446E875F6D;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,4036
+SP-3509502-35816AE0E739416A8B253F1FBB3DF045;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;4,1387
+SP-3509502-3B77883203A84B49B75946800FDBA734;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;8,0994
+SP-3509502-1AC3A0203D5E43058E493A38DF06C83B;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,2001
+SP-3509502-F463E4D2CC664C48A19DDADD613B9B32;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;1,7630
+SP-3509502-03966F72A71E4B2499B4EC9757D967CE;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;PE;0,1311
+SP-3509502-F639C9DFD2F24D618B95BD6A6F6CF204;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1071
+SP-3509502-04E0C5FEA31244888D5208E2817DE0F8;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;14,7403
+SP-3509502-35C19C375F304C7FAE1B03AF1D83C710;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,7859
+SP-3509502-F5C820C0605D4EAC8EF0D000876DB32D;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0327
+SP-3509502-623680A2635F442298A15980C44FC462;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;8,2695
+SP-3509502-B3C60C6D3C1B4AF280E08933E97445C1;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;2,4471
+SP-3509502-40E2B757D3614126B187D7E3903AE5AC;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;12,4778
+SP-3509502-D9BDA87265514419A79EF15CCD2FB7E6;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,9401
+SP-3509502-B1B829055C9A48A5BADD1286760C1833;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;5,1248
+SP-3509502-1FE18CAF77B547608BCE3CFEA19052D4;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,0400
+SP-3509502-3527C7BCDF854314B2ED7C854D9180B8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0098
+SP-3509502-C1EFB28930F6405A9F009596C0A45021;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;2,1206
+SP-3509502-AB13850618C34DB4BEAA327F18A507DE;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0814
+SP-3509502-D053794CFA5B418AB90D629F23B80305;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,2658
+SP-3509502-2361B38C970346CDACD72B8691D4980A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;15,7959
+SP-3509502-2361B38C970346CDACD72B8691D4980A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;10,7447
+SP-3509502-2361B38C970346CDACD72B8691D4980A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,7662
+SP-3509502-79F7C3E8A2A44C069DA8733089482A53;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise, após revisão ou atendimento da notificação;AT;0,1005
+SP-3509502-80A795FC52C448CA92E15FA860C3DF59;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,0318
+SP-3509502-F0D8A043CBFD4A7B924E25821C60529B;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;0,4515
+SP-3509502-43FB832FF21A44BA9BF80A85E5052CB8;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012;AT;0,4703
+SP-3509502-9D46467F75CA412FB0238AD950CBDC5D;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;AT;0,1207
+SP-3509502-D9F818A3FF734912B8F1D9131EB19594;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,7214
+SP-3509502-133A0807267B4E4CAF1F1FEB5D2A54D7;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando regularização ambiental (Lei nº 12.651/2012);AT;0,3359
+SP-3509502-E87771DCC3E048A6B355DE539375E87A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;2,2949
+SP-3509502-A4CEE38A4C6C430AB4A9D39F4E61ED72;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,2134
+SP-3509502-A4CEE38A4C6C430AB4A9D39F4E61ED72;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,2587
+SP-3509502-A4CEE38A4C6C430AB4A9D39F4E61ED72;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,5667
+SP-3509502-A4CEE38A4C6C430AB4A9D39F4E61ED72;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;0,1061
+SP-3509502-A4CEE38A4C6C430AB4A9D39F4E61ED72;SP;Campinas;Área de Servidão Administrativa Total;Em análise;AT;1,6666
+SP-3509502-66CD0EB6568549B6B0B3CFB6F9757B49;SP;Campinas;Área de Servidão Administrativa Total;Aguardando análise;PE;1,9978
+SP-3509502-433D74C9B5954B45BFD1614F906867AA;SP;Campinas;Área de Servidão Administrativa Total;Analisado, aguardando atendimento a notificação;AT;3,1865
+SP-3509502-1FA10C7BF8D24C15ADE110C94376776A;SP;Campinas;Área de Servidão Administrativa Total;Analisado, em conformidade com a Lei nº 12.651/2012, com ativos ambientais;AT;0,0458

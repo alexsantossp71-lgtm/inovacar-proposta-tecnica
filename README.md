@@ -2,17 +2,17 @@
 
 Repositório de trabalho para estudar o edital InovaCAR (Ciclo 1), compreender os problemas do Cadastro Ambiental Rural (CAR) e do SICAR, comparar os três desafios e desenvolver uma proposta sustentada por evidências e um protótipo funcional.
 
-> **Estado do projeto:** pesquisa inicial. Nenhuma solução foi escolhida definitivamente e nenhum protótipo foi declarado validado.
+> **Estado do projeto (12/12/2026):** o Desafio 3 foi priorizado e o produto-alvo do CAR Acesso foi definido como uma plataforma web on-line, acessível pelo navegador e sem instalação para o público. O MVP local permanece como protótipo de validação; não deve ser exposto diretamente à internet. A arquitetura-alvo foi documentada em `docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md`. O PR do MVP local continua em rascunho e não foi mesclado. A plataforma pública ainda não foi implantada e depende de evolução técnica, infraestrutura autorizada e validações institucionais.
 
 ## Objetivo
 
 Construir uma proposta tecnicamente demonstrável, aderente ao edital e fundamentada em documentação oficial, dados verificáveis, testes de integração e validação com usuários e especialistas.
 
-## Hipótese inicial de investigação
+## Direção de produto aprovada
 
-O **Desafio 3 — ampliar e simplificar o acesso aos dados do CAR** será investigado como hipótese inicial por permitir explorar APIs, dados públicos, consultas, mapas e visualizações. Isso não significa que o desafio já foi escolhido. A decisão dependerá da leitura integral do edital, do briefing e do Manual do Participante, além de testes reais das fontes e interfaces do SICAR.
+O projeto está direcionado ao **Desafio 3 — ampliar e simplificar o acesso aos dados do CAR**. O produto-alvo é o CAR Acesso como plataforma web on-line: o público acessará o serviço pelo navegador, sem instalar dependências ou baixar bases completas para realizar consultas pontuais. A plataforma deverá filtrar no backend, apresentar prévias e entregar somente os campos e recortes autorizados.
 
-A solução não deve ser apenas uma nova interface para serviços existentes. Será necessário identificar uma lacuna concreta, demonstrar valor adicional e comprovar que a integração proposta é permitida, tecnicamente viável e sustentável.
+A arquitetura deverá ser integrada às fontes oficiais e, preferencialmente, implantada junto à infraestrutura governamental do SICAR ou em ambiente formalmente autorizado. A implantação pública, o acesso a APIs autenticadas e qualquer alegação de redução da carga do SICAR dependem de autorização, homologação e medição. O protótipo local atual é uma etapa de validação, não o produto final.
 
 ## Princípios de trabalho
 
@@ -26,7 +26,8 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 
 ## Estrutura
 
-- `docs/01-edital-e-regulamento/originais/`: índice dos PDFs oficiais, links diretos, licença e controle de integridade (binários ainda pendentes de cópia).\n- `docs/01-edital-e-regulamento/`: análises do edital e do Manual, fontes e checklist de conformidade.
+- `docs/01-edital-e-regulamento/originais/`: índice dos PDFs oficiais, links diretos, licença e controle de integridade (binários ainda pendentes de cópia).
+- `docs/01-edital-e-regulamento/`: análises do edital e do Manual, fontes e checklist de conformidade.
 - `docs/02-analise-dos-desafios/`: comparação dos três desafios e critérios de decisão.
 - `docs/03-car-sicar/`: contexto do CAR/SICAR e inventário de fontes.
 - `docs/04-dados-e-apis/`: dados, APIs, acesso, contratos e limitações.
@@ -35,7 +36,9 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 - `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
 - `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
 - `planning/`: roadmap, backlog e registro de decisões.
-- `prototype/`: implementação do protótipo, quando o escopo for validado.
+- `prototype/car-acesso/`: protótipo local de validação do CAR Acesso (FastAPI, DuckDB, consultas e testes); não é o produto público final. Consulte o [guia do protótipo](prototype/car-acesso/README.md).
+- [Arquitetura-alvo — plataforma on-line](docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md): arquitetura e etapas para evoluir o protótipo em serviço web público.
+- `docs/07-validacao/validacao-fonte-publica-car.md`: evidências sobre a nova Consulta Pública do CAR e estratégia de obtenção de amostras oficiais.
 - `research/`: diário de pesquisa e evidências técnicas.
 
 ## Cronograma oficial identificado

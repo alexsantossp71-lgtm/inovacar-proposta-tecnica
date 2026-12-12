@@ -1,0 +1,78 @@
+name: CAR Acesso — testes
+
+concurrency:
+  group: car-acesso-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    paths:
+      - "prototype/car-acesso/**"
+      - ".github/workflows/car-acesso-tests.yml"
+  pull_request:
+    paths:
+      - "prototype/car-acesso/**"
+      - ".github/workflows/car-acesso-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: car_acesso_test
+          POSTGRES_USER: car_acesso
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U car_acesso -d car_acesso_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: prototype/car-acesso
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: prototype/car-acesso/pyproject.toml
+      - name: Install
+        run: pip install -e ".[dev,postgres]"
+      - name: Compile Python modules
+        run: python -m compileall -q app tests
+      - name: Validate browser JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("app/static/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          assert scripts and scripts[-1].strip(), "Script principal da interface não encontrado."
+          Path("/tmp/car-acesso-ui.js").write_text(scripts[-1], encoding="utf-8")
+          PY
+          node --check /tmp/car-acesso-ui.js
+      - name: Download published Campinas APP GeoPackage
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/car-fixtures
+          curl --fail --location --retry 3 \
+            "https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/download/dados-car-campinas-v1/SP_Campinas_APP.gpkg" \
+            --output /tmp/car-fixtures/SP_Campinas_APP.gpkg
+          echo "3ada9602c0d949ee81c17ef0202738eb170756c5236781a09807b1a832a7aee9  /tmp/car-fixtures/SP_Campinas_APP.gpkg" | sha256sum --check
+          mkdir -p prototype/car-acesso/data/originais/cpkg
+          cp /tmp/car-fixtures/SP_Campinas_APP.gpkg prototype/car-acesso/data/originais/cpkg/
+      - name: Test
+        env:
+          CAR_ACESSO_POSTGRES_DSN: postgresql://car_acesso@localhost:5432/car_acesso_test
+          CAR_ACESSO_REAL_GPKG: /tmp/car-fixtures/SP_Campinas_APP.gpkg
+        run: pytest -q

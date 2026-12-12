@@ -1,0 +1,100 @@
+name: Inspect CAR Campinas GeoPackage release asset
+
+on:
+  push:
+    branches:
+      - feat/car-acesso-mvp
+    paths:
+      - ".github/workflows/inspect-car-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download published GeoPackage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl --fail --location --retry 3 \
+            "https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/download/dados-car-campinas-v1/SP_Campinas_APP.gpkg" \
+            --output work/SP_Campinas_APP.gpkg
+          echo "Downloaded bytes: $(stat -c%s work/SP_Campinas_APP.gpkg)"
+          echo "SHA-256:"
+          sha256sum work/SP_Campinas_APP.gpkg
+          echo "3ada9602c0d949ee81c17ef0202738eb170756c5236781a09807b1a832a7aee9  work/SP_Campinas_APP.gpkg" | sha256sum --check
+      - name: Inspect GeoPackage metadata and schema
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, sqlite3
+          from pathlib import Path
+
+          path = Path("work/SP_Campinas_APP.gpkg")
+          con = sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True)
+          con.row_factory = sqlite3.Row
+          report = {
+              "file": path.name,
+              "size_bytes": path.stat().st_size,
+              "integrity_check": con.execute("PRAGMA integrity_check").fetchone()[0],
+              "contents": [],
+              "geometry_columns": [],
+              "tables": [],
+          }
+
+          names = [r[0] for r in con.execute(
+              "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+          )]
+          report["tables"] = names
+
+          if "gpkg_contents" in names:
+              for row in con.execute("SELECT * FROM gpkg_contents ORDER BY table_name"):
+                  item = dict(row)
+                  table = item["table_name"]
+                  try:
+                      item["row_count"] = con.execute(
+                          f'SELECT COUNT(*) FROM "{table.replace(chr(34), chr(34)*2)}"'
+                      ).fetchone()[0]
+                  except Exception as exc:
+                      item["row_count_error"] = str(exc)
+                  report["contents"].append(item)
+
+          if "gpkg_geometry_columns" in names:
+              report["geometry_columns"] = [
+                  dict(r) for r in con.execute(
+                      "SELECT * FROM gpkg_geometry_columns ORDER BY table_name"
+                  )
+              ]
+
+          for table in names:
+              if table.startswith("gpkg_") or table.startswith("sqlite_"):
+                  continue
+              escaped = table.replace('"', '""')
+              cols = [dict(r) for r in con.execute(f'PRAGMA table_info("{escaped}")')]
+              report.setdefault("schemas", {})[table] = cols
+
+          if "gpkg_spatial_ref_sys" in names:
+              report["spatial_ref_systems"] = [
+                  dict(r) for r in con.execute(
+                      "SELECT srs_name, srs_id, organization, organization_coordsys_id, definition "
+                      "FROM gpkg_spatial_ref_sys ORDER BY srs_id"
+                  )
+              ]
+
+          Path("work/inspection-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2, default=str),
+              encoding="utf-8"
+          )
+          print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+          con.close()
+          PY
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-campinas-app-inspection
+          path: work/inspection-report.json
+          retention-days: 14
