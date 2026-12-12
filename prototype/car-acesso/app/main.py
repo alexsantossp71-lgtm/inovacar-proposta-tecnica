@@ -20,7 +20,7 @@ from pyproj import Transformer
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
 from app.postgis_api import router as postgis_router
-from app.postgis import connect as postgis_connect
+from app.postgis import connect as postgis_connect, dsn_configured
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
@@ -213,8 +213,8 @@ def home() -> str:
 @app.get("/api/v1/health")
 def health() -> dict[str, Any]:
     if _uses_postgis():
-        if not os.getenv("CAR_ACESSO_POSTGRES_DSN"):
-            raise HTTPException(status_code=503, detail="Configure CAR_ACESSO_POSTGRES_DSN na Vercel.")
+        if not dsn_configured():
+            raise HTTPException(status_code=503, detail="Configure a conexão PostgreSQL do Supabase na Vercel (POSTGRES_URL_NON_POOLING ou POSTGRES_URL).")
         try:
             with postgis_connect() as conn:
                 version = conn.execute("SELECT PostGIS_Version()").fetchone()[0]
@@ -227,8 +227,8 @@ def health() -> dict[str, Any]:
 @app.get("/api/v1/catalog")
 def catalog() -> dict[str, Any]:
     if _uses_postgis():
-        if not os.getenv("CAR_ACESSO_POSTGRES_DSN"):
-            raise HTTPException(status_code=503, detail="Configure CAR_ACESSO_POSTGRES_DSN na Vercel.")
+        if not dsn_configured():
+            raise HTTPException(status_code=503, detail="Configure a conexão PostgreSQL do Supabase na Vercel (POSTGRES_URL_NON_POOLING ou POSTGRES_URL).")
         try:
             with postgis_connect() as conn:
                 rows = conn.execute("SELECT metadata FROM car_datasets ORDER BY imported_at DESC, dataset_id").fetchall()
