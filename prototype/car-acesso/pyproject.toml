@@ -27,3 +27,6 @@ addopts = "-q"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*"]
+
+[tool.vercel]
+entrypoint = "app.main:app"
