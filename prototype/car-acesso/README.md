@@ -1,6 +1,6 @@
 # CAR Acesso — aplicativo de consulta seletiva ao CAR
 
-Aplicativo local do Desafio 3 do InovaCAR. Importa conjuntos CSV/TXT e GeoPackage para DuckDB, registra proveniência, permite consultas por atributos, busca um código de imóvel em vários temas, realiza interseção espacial exata com uma caixa retangular e apresenta feições em mapa por GeoJSON.
+**Classificação atual:** protótipo funcional local e ambiente de validação. **Não é o produto final nem deve ser exposto diretamente à internet.** A direção aprovada é evoluir para uma plataforma web pública, acessada pelo navegador e hospedada em ambiente administrado e autorizado. A arquitetura-alvo está documentada em [Arquitetura-alvo — CAR Acesso como plataforma on-line](../../docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md).\n\nAplicativo local de desenvolvimento do Desafio 3 do InovaCAR. Importa conjuntos CSV/TXT e GeoPackage para DuckDB, registra proveniência, permite consultas por atributos, busca um código de imóvel em vários temas, realiza interseção espacial exata com uma caixa retangular e apresenta feições em mapa por GeoJSON.
 
 > **Escopo:** protótipo funcional para arquivos públicos que o operador tenha autorização para utilizar. Não é um serviço oficial do SICAR, não acessa APIs institucionais autenticadas e não certifica regularidade ambiental, propriedade ou posse.
 
@@ -153,7 +153,7 @@ O GitHub Actions:
 - APIs institucionais autenticadas do SICAR dependem de credenciais e autorização próprias; não são acessadas por este MVP.
 - O CAR é declaratório. Resultados deste aplicativo não equivalem a análise oficial, validação ambiental ou prova de domínio/posse.
 
-## Limitações e requisitos para produção
+## Papel deste protótipo na arquitetura on-line\n\nEste aplicativo valida a ingestão, a proveniência, os filtros, as consultas espaciais, o GeoJSON e as exportações. Ele continuará sendo usado em desenvolvimento e testes. A versão pública exigirá adaptação para API remota multiusuário, PostgreSQL/PostGIS, autenticação/autorização, limites de uso, observabilidade, exportação assíncrona, segurança e implantação em infraestrutura autorizada. Não publique este servidor local nem altere o bind para acesso externo.\n\n## Limitações e requisitos para produção
 
 - O aplicativo é local e ainda não possui autenticação, autorização multiusuário, auditoria de acesso ou segregação por organização.
 - Não há integração institucional autenticada com o SICAR/Conecta gov.br.
