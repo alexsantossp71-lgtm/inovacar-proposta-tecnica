@@ -164,10 +164,9 @@ O GitHub Actions:
 
 O adaptador PostGIS e o migrador DuckDB → PostGIS foram adicionados como etapa inicial de evolução. Eles ainda não substituem o banco DuckDB usado pela API atual.
 
-1. Copie .env.example para .env e altere a senha local.
-2. No PowerShell, defina a senha no ambiente antes de iniciar o serviço:
+1. Copie .env.example para .env.
+2. Inicie o PostGIS local:
 
-    $env:CAR_ACESSO_POSTGRES_PASSWORD = "uma-senha-local-forte"
     docker compose -f compose.postgis.yaml up -d
 
 3. Instale a dependência opcional:
@@ -176,7 +175,7 @@ O adaptador PostGIS e o migrador DuckDB → PostGIS foram adicionados como etapa
 
 4. Configure a conexão no mesmo terminal:
 
-    $env:CAR_ACESSO_POSTGRES_DSN = "postgresql://car_acesso:uma-senha-local-forte@127.0.0.1:5433/car_acesso"
+    $env:CAR_ACESSO_POSTGRES_DSN = "postgresql://car_acesso@127.0.0.1:5433/car_acesso"
 
 5. Com o DuckDB preenchido pelo importador Campinas, execute primeiro a migração de um conjunto pequeno e depois os demais:
 
@@ -185,7 +184,7 @@ O adaptador PostGIS e o migrador DuckDB → PostGIS foram adicionados como etapa
 
 O migrador preserva os atributos em JSONB, converte o cabeçalho GeoPackage Binary para WKB, cria geometrias PostGIS com o SRID de origem e migra em lotes. Cada conjunto é substituído em uma transação. O destino usa índice GiST para geometria, índice por conjunto e índices auxiliares para atributos e cod_imovel.
 
-**Atenção:** este é um adaptador e fluxo de migração inicial. A API pública ainda consulta DuckDB; a integração do serviço de consulta com PostGIS, autorização por campo, autenticação, testes de carga e homologação são etapas posteriores. Não exponha a porta 5433 à internet. Não use dados cuja licença/autorização não permita importação ou publicação.
+**Atenção:** o Compose de desenvolvimento usa autenticação trust sem senha e publica a porta exclusivamente em 127.0.0.1. É uma configuração restrita ao computador local; não reutilize em rede compartilhada ou produção. Em ambiente real, configure autenticação SCRAM, segredos gerenciados, firewall e TLS. Este é um adaptador e fluxo de migração inicial. A API pública ainda consulta DuckDB; a integração do serviço de consulta com PostGIS, autorização por campo, autenticação, testes de carga e homologação são etapas posteriores. Não exponha a porta 5433 à internet. Não use dados cuja licença/autorização não permita importação ou publicação.
 
 Para encerrar o banco de desenvolvimento:
 
