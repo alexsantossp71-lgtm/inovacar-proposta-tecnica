@@ -20,7 +20,7 @@ from pyproj import Transformer
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
 from app.postgis_api import router as postgis_router
-from app.postgis import connect as postgis_connect, dsn_configured
+from app.postgis import connect as postgis_connect, dsn_configured, initialize as initialize_postgis
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
@@ -40,6 +40,10 @@ async def lifespan(_: FastAPI):
     # Vercel tem filesystem efemero; DuckDB local nao e persistente.
     if not _uses_postgis():
         initialize()
+    elif dsn_configured():
+        # Bootstrap idempotente do esquema PostGIS no primeiro deploy.
+        # Não importa dados nem sobrescreve conjuntos existentes.
+        initialize_postgis()
     yield
 
 
