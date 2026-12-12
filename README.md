@@ -2,9 +2,7 @@
 
 Repositório de trabalho para estudar o edital InovaCAR (Ciclo 1), compreender os problemas do Cadastro Ambiental Rural (CAR) e do SICAR, comparar os três desafios e desenvolver uma proposta sustentada por evidências e um protótipo funcional.
 
-> **Estado do projeto (11/12/2026):** o Desafio 3 foi priorizado para desenvolvimento de um MVP denominado CAR Acesso. O protótipo está em uma branch de trabalho e em PR de rascunho; não foi mesclado nem declarado pronto para produção. A validação com dados oficiais reais ainda está pendente.
-
-## Objetivo
+> **Estado do projeto (12/12/2026):** o Desafio 3 foi priorizado e o produto-alvo do CAR Acesso foi definido como uma plataforma web on-line, acessível pelo navegador e sem instalação para o público. O MVP local permanece como protótipo de validação; não deve ser exposto diretamente à internet. A arquitetura-alvo foi documentada em `docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md`. O PR do MVP local continua em rascunho e não foi mesclado. A plataforma pública ainda não foi implantada e depende de evolução técnica, infraestrutura autorizada e validações institucionais.\n\n## Objetivo
 
 Construir uma proposta tecnicamente demonstrável, aderente ao edital e fundamentada em documentação oficial, dados verificáveis, testes de integração e validação com usuários e especialistas.
 
@@ -35,7 +33,7 @@ A solução não deve ser apenas uma nova interface para serviços existentes. S
 - `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
 - `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
 - `planning/`: roadmap, backlog e registro de decisões.
-- `prototype/car-acesso/`: MVP em desenvolvimento do CAR Acesso (API FastAPI, DuckDB, interface de consulta, importação CSV, exportação em lotes e testes). Consulte o [guia de execução](prototype/car-acesso/README.md).\n- `docs/07-validacao/validacao-fonte-publica-car.md`: evidências sobre a nova Consulta Pública do CAR e estratégia de obtenção de amostras oficiais.
+- `prototype/car-acesso/`: protótipo local de validação do CAR Acesso (FastAPI, DuckDB, consultas e testes); não é o produto público final. Consulte o [guia do protótipo](prototype/car-acesso/README.md).\n- [Arquitetura-alvo — plataforma on-line](docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md): arquitetura e etapas para evoluir o protótipo em serviço web público.\n- `docs/07-validacao/validacao-fonte-publica-car.md`: evidências sobre a nova Consulta Pública do CAR e estratégia de obtenção de amostras oficiais.
 - `research/`: diário de pesquisa e evidências técnicas.
 
 ## Cronograma oficial identificado
