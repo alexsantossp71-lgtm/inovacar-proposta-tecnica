@@ -252,3 +252,8 @@ Abra http://127.0.0.1:8000. A porta é publicada somente em loopback (127.0.0.1)
     docker compose down
 
 Não altere a publicação da porta para 0.0.0.0 em ambientes expostos à rede sem implementar autenticação e autorização.
+
+
+## Implantação na Vercel
+
+A configuração inicial da aplicação web e API serverless está em [`VERCEL_DEPLOYMENT.md`](VERCEL_DEPLOYMENT.md). Configure `CAR_ACESSO_BACKEND=postgis` e `CAR_ACESSO_POSTGRES_DSN` na Vercel; a interface passa a utilizar as rotas PostGIS. A migração dos CSVs e GeoPackages versionados é executada manualmente pelo workflow **Migrar dados Campinas para PostGIS**, após cadastrar o secret `CAR_ACESSO_POSTGRES_DSN` no GitHub Actions e habilitar PostGIS no banco. Não use DuckDB local como armazenamento persistente na Vercel.
