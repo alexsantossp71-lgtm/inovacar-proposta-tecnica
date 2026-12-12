@@ -137,13 +137,13 @@ def query_features(dataset_id: str, *, filters: dict[str, Any] | None = None, bb
         min_x, min_y, max_x, max_y = bbox
         if min_x >= max_x or min_y >= max_y or srid is None or srid <= 0:
             raise ValueError("BBox/SRID inválidos.")
-        clauses.append("geom IS NOT NULL AND source_srid = %s AND ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, %s))")
-        params.extend([srid, min_x, min_y, max_x, max_y, srid])
+        clauses.append("geom IS NOT NULL AND source_srid IS NOT NULL AND ST_Intersects(geom, ST_Transform(ST_MakeEnvelope(%s, %s, %s, %s, %s), source_srid))")
+        params.extend([min_x, min_y, max_x, max_y, srid])
     where = " AND ".join(clauses)
     with connect(dsn) as conn:
         total = conn.execute(f"SELECT COUNT(*) FROM car_features WHERE {where}", params).fetchone()[0]
         rows = conn.execute(f"""
-            SELECT attributes, CASE WHEN geom IS NULL THEN NULL ELSE ST_AsGeoJSON(geom)::jsonb END
+            SELECT attributes, CASE WHEN geom IS NULL THEN NULL ELSE ST_AsGeoJSON(ST_Transform(geom, 4326))::jsonb END
             FROM car_features WHERE {where} ORDER BY feature_id LIMIT %s OFFSET %s
         """, [*params, limit, offset]).fetchall()
     return {"dataset_id": dataset_id, "total": total, "limit": limit, "offset": offset,
