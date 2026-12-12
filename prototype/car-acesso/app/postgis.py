@@ -31,7 +31,7 @@ def _dsn(value: str | None = None) -> str:
 def connect(dsn: str | None = None):
     if psycopg is None:
         raise RuntimeError("Instale o extra PostgreSQL: pip install -e '.[postgres]'") from _IMPORT_ERROR
-    return psycopg.connect(_dsn(dsn))
+    return psycopg.connect(_dsn(dsn), options='-c search_path=public,extensions')
 
 
 def initialize(dsn: str | None = None) -> None:
