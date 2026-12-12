@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: car_acesso
       POSTGRES_USER: car_acesso
-      POSTGRES_PASSWORD: ${CAR_ACESSO_POSTGRES_PASSWORD:?Defina CAR_ACESSO_POSTGRES_PASSWORD no ambiente}
+      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
