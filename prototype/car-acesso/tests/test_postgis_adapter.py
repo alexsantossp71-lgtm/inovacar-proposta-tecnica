@@ -76,7 +76,7 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         })
         assert api_result.status_code == 200, api_result.text
         assert api_result.json()["total"] == 1
-        assert api_result.json()["records"][0]["properties"]["cod_imovel"] == "TESTE-001"
+        assert api_result.json()["records"][0]["cod_imovel"] == "TESTE-001"
         assert api_result.json()["records"][0]["geometry"]["type"] == "Point"
 
         related = client.get("/api/v1/postgis/related/TESTE-001")
