@@ -13,7 +13,8 @@ O SICAR mantém uma consulta pública de geosserviços. A documentação oficial
 - Consulta pública e downloads: https://consulta.car.gov.br/
 - Geosserviços do CAR: https://consultapublica.car.gov.br/publico/geoservicos/index
 - Endpoint WFS usado pelo adaptador: https://geoserver.car.gov.br/geoserver/sicar/wfs
-- Camada estadual piloto: `sicar:sicar_imoveis_sp`
+- Camada estadual piloto: `sicar:sicar_imoveis_sp`.
+- O GeoServer publica camadas estaduais separadas para as 27 UFs; o roteamento nacional ainda não foi implementado. A UF precisa ser conhecida antes de escolher a camada.
 
 A camada e os campos WFS foram identificados em documentação técnica pública de integração com o GeoServer. Antes de ampliar a cobertura ou declarar o conector estável, a equipe deve repetir GetCapabilities e DescribeFeatureType no serviço vivo. Não se deve assumir que o esquema permanecerá imutável.
 
@@ -29,6 +30,7 @@ Arquivo: `app/sicar_wfs.py`
 - Filtros aceitos: município, situação declarada AT/PE/SU/CA e área declarada maior/menor que um valor em hectares.
 - Usa parâmetros URL codificados, escape de literais CQL, User-Agent identificável e timeout.
 - Mantém a validação TLS padrão do Python. Não desabilitar verificação de certificado para contornar eventual problema do servidor.
+- A camada estadual publica `geo_area_imovel` em CRS nativo SIRGAS 2000 (EPSG:4674); a resposta solicitada em EPSG:4326 deve ser conferida no smoke test ao vivo.
 - Se a fonte estiver indisponível, o sistema informa a falha e não apresenta feições temáticas como se fossem perímetros.
 
 ## Cruzamento com os temas locais
@@ -56,12 +58,13 @@ Não se somam áreas de APP, Reserva Legal, vegetação ou hidrografia, pois ess
 ## Testes
 
 - `tests/test_sicar_wfs.py` testa construção de filtros, escaping, limites, parsing GeoJSON e normalização da resposta sem depender da internet.
-- Deve existir uma rotina opt-in de verificação ao vivo para GetCapabilities, DescribeFeatureType e uma consulta municipal pequena. Ela não deve fazer scraping em massa.
+- `tests/sicar_live_smoke.py` e `.github/workflows/sicar-wfs-live.yml` executam GetCapabilities e uma consulta pequena de Campinas, com TLS verificado. A rotina é separada dos testes unitários e também roda semanalmente ou manualmente.
+- A rotina confirma a presença da camada, GeoJSON, código CAR e geometria; ainda é necessário inspecionar `DescribeFeatureType` ao ampliar o conector para outras UFs.
 - Não declarar o conector validado em produção até executar uma consulta real de Campinas, comparar contagem, geometria, CRS e atributos, e registrar data/hora da coleta.
 
 ## Próximas etapas
 
-1. Validar o endpoint WFS ao vivo no ambiente de execução da Vercel com TLS verificado.
+1. Aguardar o smoke test ao vivo do GitHub Actions e registrar sua evidência; depois comparar o comportamento no ambiente Vercel.
 2. Testar Campinas: total de registros, amostra de geometrias e situação/área.
 3. Implementar paginação da lista de perímetros e agrupamento de sobreposições no mapa.
 4. Implementar filtros espaciais entre perímetro e hidrografia/APP/vegetação com SRID e unidade controlados.
@@ -73,4 +76,5 @@ Não se somam áreas de APP, Reserva Legal, vegetação ou hidrografia, pois ess
 - Governo Federal, SICAR — finalidade, bases e APIs: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
 - MMA, Nota Explicativa da Metodologia — descreve a obtenção de perímetros SICAR, atributos declarados e cuidados na interpretação de sobreposições: https://www.gov.br/mma/pt-br/assuntos/controle-ao-desmatamento-queimadas-e-ordenamento-ambiental-territorial/controle-do-desmatamento-1/NotaExplicativaManualdeCreditoRural_MMA_02_02_2026.pdf
 - Consulta Pública CAR: https://consulta.car.gov.br/
+- Catálogo oficial Conecta GOV — API SICAR Imóvel e dicionário de atributos cadastrais: https://www.gov.br/conecta/catalogo/apis/sicar-imovel
 - Inspeção técnica pública do WFS e das camadas estaduais (referência auxiliar, não substitui a verificação no serviço vivo): https://github.com/leandromet/camposcope/blob/main/doc/05-sicar-geoserver.md
