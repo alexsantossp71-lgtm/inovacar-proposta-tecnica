@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
 from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
-from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters
+from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters, resolve_municipality_uf
 
 router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
 
@@ -244,8 +244,15 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         for criterion in plan["criteria"]:
             if criterion["concept"] == "municipality":
                 filters["municipio"] = {"$ilike": criterion["value"]}
-            elif criterion["concept"] in {"declared_status", "property_area"}:
+            elif criterion["concept"] == "declared_status":
                 continue
+            elif criterion["concept"] == "property_area":
+                return {
+                    **plan,
+                    "execution_status": "unsupported_filter",
+                    "results": None,
+                    "message": "O campo de área da camada nacional ainda não tem unidade documentalmente validada. O filtro por hectares foi bloqueado para evitar resultados incorretos.",
+                }
             else:
                 return {
                     **plan,
@@ -316,11 +323,19 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             "offset": 0,
         }
         # IBAMA ArcGIS é tentado primeiro; SICAR WFS permanece como fallback.
-        for provider in (fetch_arcgis_property_perimeters, fetch_wfs_property_perimeters):
+        municipality_uf = None
+        try:
+            municipality_uf = resolve_municipality_uf(municipality)
+            perimeter_result = fetch_arcgis_property_perimeters(
+                municipality, uf=municipality_uf, **perimeter_kwargs
+            )
+        except Exception as exc:
+            perimeter_errors.append(type(exc).__name__)
+        # SICAR WFS é mantido como fallback legado apenas para o recorte SP.
+        # Nunca consultar a camada SP quando a UF é desconhecida ou diferente.
+        if not perimeter_result and municipality_uf == "SP":
             try:
-                perimeter_result = provider(municipality, **perimeter_kwargs)
-                if perimeter_result and perimeter_result.get("features") is not None:
-                    break
+                perimeter_result = fetch_wfs_property_perimeters(municipality, **perimeter_kwargs)
             except Exception as exc:
                 perimeter_errors.append(type(exc).__name__)
         if not perimeter_result:
