@@ -19,7 +19,7 @@ SERVICE_ROOT = (
 )
 LAYER_ID_BY_UF = {"SP": 1}
 SOURCE = "IBAMA · CAR_NACIONAL · Cadastro Ambiental Rural (Área Imóvel)"
-USER_AGENT = "InovaCAR/0.3 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
+USER_AGENT = "InovaCAR/0.4 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
 TLS_CONTEXT = ssl.create_default_context()
 
 
