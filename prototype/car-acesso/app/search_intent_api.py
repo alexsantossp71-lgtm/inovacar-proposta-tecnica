@@ -72,7 +72,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             })
 
     area = re.search(
-        r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:ha|hectares?)\\b",
+        r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
         text,
     )
     if area:
