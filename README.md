@@ -36,7 +36,8 @@ A arquitetura deverá ser integrada às fontes oficiais e, preferencialmente, im
 - `docs/06-arquitetura/`: arquitetura, segurança, desempenho e operação.
 - `docs/07-validacao/`: plano de testes, evidências e critérios de aceite.
 - `planning/`: roadmap, backlog e registro de decisões.
-- `prototype/car-acesso/`: protótipo local de validação do CAR Acesso (FastAPI, DuckDB, consultas e testes); não é o produto público final. Consulte o [guia do protótipo](prototype/car-acesso/README.md).
+- `prototype/car-acesso/`: protótipo do CAR Acesso (FastAPI, DuckDB local de preparação, adaptador PostgreSQL/PostGIS e migrador retomável para Windows). Consulte o [guia do protótipo](prototype/car-acesso/README.md) e o [manual de migração no Windows](prototype/car-acesso/docs/manual-migracao-windows.md).
+- `docs/relatorios/migracao-campinas-postgis.md`: relatório técnico da migração local para PostgreSQL/PostGIS e validação da aplicação.
 - [Arquitetura-alvo — plataforma on-line](docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md): arquitetura e etapas para evoluir o protótipo em serviço web público.
 - `docs/07-validacao/validacao-fonte-publica-car.md`: evidências sobre a nova Consulta Pública do CAR e estratégia de obtenção de amostras oficiais.
 - `research/`: diário de pesquisa e evidências técnicas.

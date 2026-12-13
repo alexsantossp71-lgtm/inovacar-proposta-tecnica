@@ -2,8 +2,12 @@
 __pycache__/
 .pytest_cache/
 *.py[cod]
+*.egg-info/
 *.duckdb
 *.duckdb.wal
 data/*
 !data/.gitkeep
 .env
+.env.*
+!.env.example
+.vercel/

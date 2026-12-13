@@ -114,6 +114,18 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         assert empty_export.status_code == 200
         assert "cod_imovel,municipio" in empty_export.text
         assert "TESTE-001" not in empty_export.text
+
+        monkeypatch.setenv("CAR_ACESSO_BACKEND", "postgis")
+        get_export = client.get("/api/v1/export.csv", params={
+            "dataset_id": dataset_id,
+            "municipio": "Campinas",
+        })
+        assert get_export.status_code == 200
+        assert "TESTE-001" in get_export.text
+
+        home_resp = client.get("/")
+        assert home_resp.status_code == 200
+        assert "CAR Acesso" in home_resp.text
     finally:
         from app.postgis import connect
         with connect(dsn) as conn:
