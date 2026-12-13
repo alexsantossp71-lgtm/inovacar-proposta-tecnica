@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import json
+import ssl
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-WFS_ENDPOINT = "https://geoserver.car.gov.br/geoserver/sicar/wfs"
+WFS_ENDPOINT = "https://geoserver.car.gov.br/geoserver/sicar/ows"
+TLS_CONTEXT = ssl.create_default_context()
+TLS_CONTEXT.maximum_version = ssl.TLSVersion.TLSv1_2
 WFS_LAYER = "sicar:sicar_imoveis_sp"
 WFS_SOURCE = "SICAR público · GeoServer · perímetros declarados de SP"
 USER_AGENT = "InovaCAR/0.2 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
@@ -62,7 +65,7 @@ def fetch_property_perimeters(
     url = WFS_ENDPOINT + "?" + urlencode(params)
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with urlopen(request, timeout=timeout, context=TLS_CONTEXT) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
         raise RuntimeError(f"Serviço público SICAR respondeu HTTP {exc.code}.") from exc
