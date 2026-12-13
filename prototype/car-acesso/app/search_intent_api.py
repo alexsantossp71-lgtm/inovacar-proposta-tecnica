@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
+from app.sicar_wfs import fetch_property_perimeters
 
 router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
 
@@ -167,23 +168,27 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
 
 
 def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Agrupa evidências temáticas por código CAR sem somar geometrias/áreas."""
+    """Agrupa perímetros e evidências temáticas pelo código CAR."""
     profiles: dict[str, dict[str, Any]] = {}
     for feature in features:
         props = feature.get("properties") or {}
         code = str(props.get("cod_imovel") or "").strip()
         if not code:
             continue
-        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "themes": [], "sources": [], "thematic_feature_count": 0})
-        profile["thematic_feature_count"] += 1
-        theme = props.get("theme") or props.get("dataset_id")
+        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "themes": [], "sources": [], "thematic_feature_count": 0, "perimeter_available": False, "declared_area_ha": None, "declared_status": None})
         source = props.get("source_file") or props.get("dataset_id")
-        if theme and theme not in profile["themes"]:
-            profile["themes"].append(theme)
         if source and source not in profile["sources"]:
             profile["sources"].append(source)
+        if props.get("feature_kind") == "property_perimeter":
+            profile["perimeter_available"] = True
+            profile["declared_area_ha"] = props.get("declared_area_ha")
+            profile["declared_status"] = props.get("status_imovel")
+        else:
+            profile["thematic_feature_count"] += 1
+            theme = props.get("theme") or props.get("dataset_id")
+            if theme and theme not in profile["themes"]:
+                profile["themes"].append(theme)
     return profiles
-
 @router.post("/execute")
 def execute_search(request: InterpretRequest) -> dict[str, Any]:
     """Executa somente filtros textuais seguros em conjuntos com geometria.
@@ -207,8 +212,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         for criterion in plan["criteria"]:
             if criterion["concept"] == "municipality":
                 filters["municipio"] = {"$ilike": criterion["value"]}
-            elif criterion["concept"] == "declared_status":
-                filters["ind_status"] = criterion["value"]
+            elif criterion["concept"] in {"declared_status", "property_area"}:
+                continue
             else:
                 return {
                     **plan,
@@ -265,6 +270,21 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             except Exception as exc:
                 errors.append({"dataset_id": dataset_id, "error": type(exc).__name__})
 
+        thematic_features = features
+        municipality = next((item["value"] for item in plan["criteria"] if item["concept"] == "municipality"), None)
+        status_code = next((item["value"] for item in plan["criteria"] if item["concept"] == "declared_status"), None)
+        area_criterion = next((item for item in plan["criteria"] if item["concept"] == "property_area"), None)
+        perimeter_result = None
+        perimeter_error = None
+        try:
+            perimeter_result = fetch_property_perimeters(municipality, status=status_code, area_operator=area_criterion.get("operator") if area_criterion else None, area_hectares=area_criterion.get("value") if area_criterion else None, limit=100, offset=0)
+        except Exception as exc:
+            perimeter_error = type(exc).__name__
+        perimeter_features = perimeter_result["features"] if perimeter_result else []
+        if perimeter_result:
+            perimeter_codes = {feature["properties"]["cod_imovel"] for feature in perimeter_features}
+            thematic_features = [feature for feature in thematic_features if feature["properties"].get("cod_imovel") in perimeter_codes]
+        features = perimeter_features + thematic_features
         profiles = _aggregate_property_profiles(features)
         return {
             **plan,
@@ -273,15 +293,22 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "type": "FeatureCollection",
                 "features": features,
                 "matched_feature_count": total_records,
+                "property_perimeter_total_matched": perimeter_result["number_matched"] if perimeter_result else None,
+                "property_perimeter_returned_count": len(perimeter_features),
+                "perimeter_source_error": perimeter_error,
                 "returned_feature_count": len(features),
                 "distinct_property_codes": len(profiles),
                 "property_profiles": sorted(profiles.values(), key=lambda item: item["cod_imovel"]),
                 "eligible_dataset_count": len(eligible),
+                "perimeter_source": perimeter_result["source"] if perimeter_result else None,
                 "failed_datasets": errors,
             },
             "map_notice": (
-                "As geometrias retornadas são feições temáticas dos conjuntos de origem. "
-                "Elas não representam o perímetro integral dos imóveis rurais."
+                "Perímetros SICAR são geometrias declaradas e podem conter sobreposições ou inconsistências. "
+                "Feições temáticas são mostradas separadamente e não substituem o limite cadastral."
+            ) if perimeter_result else (
+                "A fonte pública de perímetros não respondeu. O mapa pode conter apenas feições temáticas, "
+                "que não representam o perímetro integral dos imóveis."
             ),
         }
     except Exception as exc:
