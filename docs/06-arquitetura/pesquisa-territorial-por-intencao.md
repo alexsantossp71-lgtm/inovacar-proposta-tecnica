@@ -376,11 +376,29 @@ Nos conjuntos temáticos aparecem campos como cod_imovel, cod_estado, municipio,
 
 ### 14.3 Cuidados para a primeira versão semântica
 
-- O nome num_area, isoladamente, não comprova unidade nem se representa área do imóvel ou área de um tema. A definição deve ser confirmada no dicionário de origem antes de habilitar filtros em hectares.
-- A camada chamada HIDROGRAFIA foi publicada no catálogo como MULTIPOLYGON. Não assumir que representa linhas centrais de cursos d'água nem calcular distância a rios sem verificar a semântica geométrica e a documentação do conjunto.
+- A consulta ao dicionário da camada APP confirmou que num_area representa a “Área do tema em hectares”. Esse conceito foi habilitado como área temática, nunca como área total do imóvel. O conjunto AREA_IMOVEL.csv não possui dicionário equivalente no catálogo consultado; seu campo num_area permanece sem semântica confirmada.
+- O dicionário também descreve the_geom como “Geometria declarada do tema”. Portanto, as geometrias APP, Reserva Legal, vegetação, hidrografia e demais temas não podem ser tratadas automaticamente como perímetro integral do imóvel.
+- A camada chamada HIDROGRAFIA foi publicada no catálogo como MULTIPOLYGON e seu dicionário descreve a geometria como declarada do tema. Não assumir que representa linhas centrais de cursos d'água nem calcular distância a rios sem validar a natureza da feição e a documentação específica.
 - Os conjuntos CSV e GeoPackage podem representar o mesmo tema e compartilhar códigos. O planejador deve escolher uma representação canônica para cada operação e usar a outra como fonte complementar, evitando duplicar contagens.
 - Os metadados atuais indicam licença “Pendente de confirmação”. Isso precisa ser resolvido antes de redistribuir ou expor dados em massa.
 - O campo municipio permite reconhecer o recorte de Campinas nos dados consultados; a cobertura de outros municípios não deve ser presumida.
 - O catálogo e uma exportação pequena foram verificados, mas isso não substitui testes POST de consulta espacial, reconciliação completa de contagens, validade geométrica e E2E com navegador.
 
 Esse inventário permite iniciar a Fase 0 com dados reais. O primeiro dicionário semântico deve ser conservador: identidade do imóvel, município/UF, tema, condição/situação e datas só quando a semântica for confirmada. Indicadores derivados de vegetação, APP, hidrografia e percentuais devem aguardar validação dos significados, unidades, geometria e denominadores.
+
+
+### 14.4 Dicionário de origem consultado
+
+A exportação da tabela sp_campinas_app_dicionario foi validada em produção e retornou:
+- cod_imovel: número de inscrição no Cadastro Ambiental Rural;
+- cod_estado: unidade da federação;
+- municipio: município do cadastro;
+- nom_tema: nome do tema que compõe o cadastro;
+- des_condic: condição do cadastro no fluxo de análise pelo órgão competente;
+- ind_status: AT (Ativo), PE (Pendente), SU (Suspenso), CA (Cancelado);
+- num_area: área do tema em hectares;
+- the_geom: geometria declarada do tema.
+
+Essa confirmação foi incorporada ao primeiro catálogo semântico: área temática em hectares é pesquisável apenas nos conjuntos temáticos que efetivamente possuem o campo. A semântica de área total do imóvel não é inferida a partir desse campo.
+
+**Lacuna estrutural prioritária:** no inventário atual não foi identificado um conjunto espacial cujo dicionário confirme que a geometria representa o perímetro integral do imóvel rural. As geometrias temáticas permitem mapear APP, Reserva Legal, vegetação e outros temas, mas não devem ser desenhadas como limites do imóvel. Para cumprir a experiência completa de “mostrar no mapa os imóveis”, será necessário obter e validar a camada de perímetro dos imóveis ou uma fonte oficial equivalente, com licença e cobertura confirmadas.
