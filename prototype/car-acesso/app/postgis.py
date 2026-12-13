@@ -954,7 +954,12 @@ def query_features(
     for key, value in filters.items():
         if not isinstance(key, str) or not key or len(key) > 128:
             raise ValueError("Nome de campo inválido.")
-        if isinstance(value, list):
+        if isinstance(value, dict):
+            if set(value) != {"$ilike"} or not isinstance(value["$ilike"], str) or len(value["$ilike"]) > 256:
+                raise ValueError(f"Operador de filtro inválido para {key}.")
+            clauses.append("(attributes ->> %s) ILIKE %s")
+            params.extend([key, value["$ilike"]])
+        elif isinstance(value, list):
             if len(value) > 100:
                 raise ValueError(f"O filtro {key} excede 100 valores.")
             if not value:
