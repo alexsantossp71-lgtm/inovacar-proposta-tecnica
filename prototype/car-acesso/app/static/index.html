@@ -208,7 +208,7 @@ async function interpretIntent(){
    lastSearchResults=results;$("researchWorkspace").hidden=false;
    $("workspaceSummary").textContent=Number(results.distinct_property_codes||0).toLocaleString("pt-BR")+" imóveis carregados · fonte: "+(results.perimeter_source||"fonte não informada")+".";
    renderResearchMap(results);renderResearchBI(results);showPropertyDetail(null);
-   status("mapStatus","Mapa principal atualizado com perímetros CAR e evidências temáticas separadas.");}
+   status("mapStatus","Mapa principal atualizado com perímetros CAR e evidências temáticas separadas.");
   }
   if(!supported.length&&!unsupported.length){content+='<p>Não identifiquei critérios objetivos nesta pergunta. Tente informar um município ou característica mensurável.</p>';}
   content+='<p class="muted">'+esc(payload.message||"")+'</p>';
