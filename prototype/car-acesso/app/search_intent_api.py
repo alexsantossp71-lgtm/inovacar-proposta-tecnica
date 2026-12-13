@@ -191,10 +191,7 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
     return profiles
 @router.post("/execute")
 def execute_search(request: InterpretRequest) -> dict[str, Any]:
-    """Executa somente filtros textuais seguros em conjuntos com geometria.
-
-    A resposta contém feições temáticas, nunca perímetros presumidos de imóveis.
-    """
+    """Cruza perímetros declarados do SICAR com evidências temáticas do PostGIS."""
     try:
         catalog = _catalog()
         plan = interpret_question(request.question, catalog)
@@ -206,6 +203,13 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "execution_status": "blocked_by_unavailable_criteria",
                 "results": None,
                 "message": "A pesquisa não foi executada porque há critérios que não podem ser avaliados com segurança.",
+            }
+        if not plan["executable"]:
+            return {
+                **plan,
+                "execution_status": "needs_clarification",
+                "results": None,
+                "message": "Informe pelo menos um município e um critério reconhecido para executar a pesquisa.",
             }
 
         filters: dict[str, Any] = {}
