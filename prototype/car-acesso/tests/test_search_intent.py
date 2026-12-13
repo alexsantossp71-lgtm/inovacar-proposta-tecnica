@@ -8,9 +8,10 @@ def test_property_area_is_not_confused_with_theme_area():
     )
 
     assert result["executable"] is False
-    assert result["criteria"] == []
-    assert result["unsupported_criteria"][0]["concept"] == "property_area"
-    assert "área total do imóvel" in result["unsupported_criteria"][0]["reason"]
+    assert result["criteria"][0]["concept"] == "municipality"
+    assert result["executable"] is False
+    area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
+    assert "área total do imóvel" in area_criterion["reason"]
 
 
 def test_hydrography_distance_requires_property_perimeter():
