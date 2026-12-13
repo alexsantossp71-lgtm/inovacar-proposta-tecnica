@@ -191,7 +191,7 @@ async function interpretIntent(){
  const question=$("intentQuestion").value.trim();
  if(question.length<5){status("intentStatus","Escreva uma pergunta um pouco mais detalhada.",true);return;}
  status("intentStatus","Analisando a pergunta e verificando o catálogo semântico…");
- $("intentResult").innerHTML="";
+ $("intentResult").innerHTML="";$("researchWorkspace").hidden=true;
  try{
   const response=await fetch("/api/v1/search/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
   const payload=await response.json();
