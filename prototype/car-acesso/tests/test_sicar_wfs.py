@@ -32,7 +32,7 @@ def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
     result = sicar_wfs.fetch_property_perimeters('Campinas', status='AT', area_operator='>', area_hectares=80)
     query = parse_qs(urlparse(captured['url']).query)
     assert query['typeNames'] == ['sicar:sicar_imoveis_sp']
-    assert query['CQL_FILTER'] == ["municipio = 'Campinas' AND status_imovel = 'AT' AND area > 80"]
+    assert query['CQL_FILTER'] == ["municipio ILIKE 'Campinas' AND status_imovel = 'AT' AND area > 80"]
     assert query['srsName'] == ['EPSG:4326']
     assert captured['timeout'] == 20
     assert 'InovaCAR' in captured['user_agent']
@@ -49,7 +49,7 @@ def test_wfs_escapes_municipality_literal(monkeypatch):
     monkeypatch.setattr(sicar_wfs, 'urlopen', fake_urlopen)
     sicar_wfs.fetch_property_perimeters("O'Campo")
     query = parse_qs(urlparse(captured['url']).query)
-    assert query['CQL_FILTER'] == ["municipio = 'O''Campo'"]
+    assert query['CQL_FILTER'] == ["municipio ILIKE 'O''Campo'"]
 
 
 @pytest.mark.parametrize('kwargs', [
