@@ -175,7 +175,9 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
         if props.get("feature_kind") == "property_perimeter":
             profile["perimeter_available"] = True
             profile["declared_area_ha"] = props.get("declared_area_ha")
-            profile["declared_status"] = props.get("status_imovel")\n            profile["uf"] = props.get("uf") or profile["uf"]\n            profile["tipo_imovel"] = props.get("tipo_imovel") or profile["tipo_imovel"]
+            profile["declared_status"] = props.get("status_imovel")
+            profile["uf"] = props.get("uf") or profile["uf"]
+            profile["tipo_imovel"] = props.get("tipo_imovel") or profile["tipo_imovel"]
         else:
             profile["thematic_feature_count"] += 1
             theme = props.get("theme") or props.get("dataset_id")
