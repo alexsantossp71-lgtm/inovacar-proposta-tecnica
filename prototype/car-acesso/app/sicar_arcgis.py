@@ -1,8 +1,8 @@
 """Adaptador ArcGIS REST para perímetros públicos do CAR publicados pelo IBAMA.
 
 A camada é uma fonte alternativa ao WFS SICAR. TLS/certificados são verificados
-pelo contexto SSL padrão. O adaptador SP é intencional nesta etapa: a expansão
-nacional exige resolver município+UF sem ambiguidades.
+pelo contexto SSL padrão. A seleção nacional usa IDs oficiais por UF; o município
+é resolvido pelo IBGE antes da consulta.
 """
 from __future__ import annotations
 
