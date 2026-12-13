@@ -8,19 +8,60 @@ from __future__ import annotations
 
 import json
 import ssl
+import unicodedata
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote_plus
 from urllib.request import Request, urlopen
 
 SERVICE_ROOT = (
     "https://pamgia.ibama.gov.br/server/rest/services/CAR_NACIONAL/"
     "Cadastro_Ambiental_Rural__%C3%81rea_Im%C3%B3vel_/FeatureServer"
 )
-LAYER_ID_BY_UF = {"SP": 1}
+# IDs publicados no serviço oficial CAR_NACIONAL do IBAMA.
+LAYER_ID_BY_UF = {
+    "TO": 0, "SP": 1, "SE": 2, "SC": 3, "RS": 4, "RR": 5, "RO": 6,
+    "RN": 7, "RJ": 8, "PR": 9, "PI": 10, "PE": 11, "PB": 12, "PA": 13,
+    "MT": 14, "MS": 15, "MG": 16, "MA": 17, "GO": 18, "ES": 19,
+    "DF": 20, "CE": 21, "BA": 22, "AP": 23, "AM": 24, "AL": 25, "AC": 26,
+}
 SOURCE = "IBAMA · CAR_NACIONAL · Cadastro Ambiental Rural (Área Imóvel)"
 USER_AGENT = "InovaCAR/0.4 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
 TLS_CONTEXT = ssl.create_default_context()
+
+
+def _normalize_municipality(value: str) -> str:
+    normalized = unicodedata.normalize("NFKD", value.casefold())
+    return "".join(char for char in normalized if not unicodedata.combining(char)).strip()
+
+
+def resolve_municipality_uf(municipality: str, *, timeout: int = 8) -> str:
+    """Resolve município pela API oficial do IBGE; falha se o nome for ambíguo."""
+    name = municipality.strip()
+    if not 2 <= len(name) <= 80:
+        raise ValueError("Município inválido para resolução nacional.")
+    url = "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome=" + quote_plus(name)
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=timeout, context=TLS_CONTEXT) as response:
+            matches = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError("Não foi possível resolver o município na API oficial do IBGE.") from exc
+    exact = [
+        item for item in matches if isinstance(item, dict)
+        and _normalize_municipality(str(item.get("nome", ""))) == _normalize_municipality(name)
+        and isinstance(item.get("microrregiao"), dict)
+        and isinstance(item["microrregiao"].get("mesorregiao"), dict)
+        and isinstance(item["microrregiao"]["mesorregiao"].get("UF"), dict)
+    ]
+    states = {item["microrregiao"]["mesorregiao"]["UF"].get("sigla") for item in exact}
+    states.discard(None)
+    if len(states) != 1:
+        raise ValueError("Município não encontrado de forma única. Informe também a UF para evitar consultar a camada errada.")
+    uf = states.pop()
+    if uf not in LAYER_ID_BY_UF:
+        raise ValueError("A camada CAR do IBAMA não está publicada para a UF identificada.")
+    return uf
 
 
 def _sql_literal(value: str) -> str:
@@ -106,13 +147,14 @@ def fetch_property_perimeters(
                 "uf": attrs.get("cod_uf") or uf,
                 "status_imovel": attrs.get("ind_status_imovel"),
                 "tipo_imovel": attrs.get("ind_tipo_imovel"),
-                "declared_area_ha": attrs.get("num_area_imovel"),
+                "declared_area_source_value": attrs.get("num_area_imovel"),
+                "declared_area_unit": "not_verified",
                 "num_modulo_fiscal": attrs.get("num_modulo_fiscal"),
                 "updated_at": attrs.get("dat_atualizacao"),
                 "loaded_at": attrs.get("dt_carga"),
                 "ultimo_valido": attrs.get("ultimo_valido"),
                 "feature_kind": "property_perimeter",
-                "dataset_id": "ibama_car_arcgis_sp",
+                "dataset_id": f"ibama_car_arcgis_{uf.lower()}",
                 "source_file": SOURCE,
             },
         })
