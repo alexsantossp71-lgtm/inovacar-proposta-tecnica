@@ -3,6 +3,7 @@ import json
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+import ssl
 
 from app import sicar_wfs
 
@@ -20,7 +21,7 @@ class FakeResponse:
 
 def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
     captured = {}
-    def fake_urlopen(request, timeout):
+    def fake_urlopen(request, timeout, context=None):
         captured['url'] = request.full_url
         captured['timeout'] = timeout
         captured['user_agent'] = request.get_header('User-agent')
@@ -35,6 +36,8 @@ def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
     assert query['CQL_FILTER'] == ["municipio ILIKE 'Campinas' AND status_imovel = 'AT' AND area > 80"]
     assert query['srsName'] == ['EPSG:4326']
     assert captured['timeout'] == 20
+    assert context.check_hostname is True
+    assert context.verify_mode == ssl.CERT_REQUIRED
     assert 'InovaCAR' in captured['user_agent']
     assert result['number_matched'] == 1
     assert result['features'][0]['properties']['feature_kind'] == 'property_perimeter'
