@@ -28,7 +28,6 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
 @media(max-width:480px){.grid{grid-template-columns:1fr}main{padding:0 10px}.panel{padding:15px}header{padding:22px 16px}}
 </style>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <header><div class="eyebrow">InovaCAR · Desafio 3</div><h1>CAR Acesso</h1><p>Explore conjuntos de dados do Cadastro Ambiental Rural com consultas seletivas, filtros por imóvel e recortes espaciais. A aplicação trabalha apenas com arquivos importados pelo responsável pelo ambiente.</p></header>
@@ -86,7 +85,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null;
+let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,apiBase="/api/v1",backendName="duckdb";
 const pageSize=()=>Number($("pageSize").value);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className=error?"status error":"status";};
@@ -109,20 +108,30 @@ function renderDataset(id){
  datasetId=d.dataset_id;columns=d.columns||[];filters={};offset=0;lastRequest=null;$("export").disabled=true;$("previous").disabled=true;$("next").disabled=true;renderFilters();
  $("rowCount").value=Number(d.row_count||0).toLocaleString("pt-BR");
  $("datasetType").value=(d.dataset_type||"").toUpperCase();
- $("datasetMeta").textContent="Fonte: "+(d.source_name||"não informada")+" · Arquivo: "+(d.file_name||"não informado")+" · Captura: "+(d.captured_at||"não informada")+" · Licença: "+(d.source_license||"não informada")+" · SHA-256: "+(d.sha256||"não informado");
- $("filterField").innerHTML=columns.filter(c=>!c.name.startsWith("__bbox_")).map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+' ('+esc(c.type)+')</option>').join("");
- $("fields").innerHTML=columns.filter(c=>!c.name.startsWith("__bbox_")&&c.name!==d.geometry_column).map((c,i)=>'<option value="'+esc(c.name)+'" '+(i<Math.min(7,columns.length)?'selected':'')+'>'+esc(c.name)+'</option>').join("");
+ $("datasetMeta").textContent="Backend: "+backendName.toUpperCase()+" · Fonte: "+(d.source_name||"não informada")+" · Versão: "+(d.source_version||"não informada")+" · Arquivo: "+(d.file_name||"não informado")+" · Captura: "+(d.captured_at||"não informada")+" · Licença: "+(d.source_license||"não informada")+" · SHA-256: "+(d.sha256||"não informado");
+ $("filterField").innerHTML=columns.filter(c=>!c.name.startsWith("__bbox_")&&c.type!=="BLOB"&&c.name!==d.geometry_column).map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+' ('+esc(c.type)+')</option>').join("");
+ $("fields").innerHTML=columns.filter(c=>!c.name.startsWith("__bbox_")&&c.name!==d.geometry_column&&c.type!=="BLOB").map((c,i)=>'<option value="'+esc(c.name)+'" '+(i<Math.min(7,columns.length)?'selected':'')+'>'+esc(c.name)+'</option>').join("");
  ["filterField","filterValue","fields","addFilter","runQuery","export","relatedButton"].forEach(id=>$(id).disabled=false);
  $("applyBbox").disabled=!d.geometry_column;
  $("results").innerHTML='<div class="empty">Conjunto selecionado. Execute uma consulta.</div>';
  $("total").textContent="—";$("shown").textContent="—";$("previous").disabled=true;$("next").disabled=true;
  $("mapStatus").textContent=d.geometry_column?"Camada geométrica disponível · "+(d.geometry_type||"geometria")+" · EPSG:"+String(d.srs_id||"não informado"):"Este conjunto não possui geometria.";
  if(featureLayer){featureLayer.remove();featureLayer=null;}
- status("datasetStatus","Conjunto selecionado. Os filtros usam os nomes reais das colunas.");
+ status("datasetStatus","Conjunto selecionado ("+backendName+"). Os filtros usam os nomes reais das colunas.");
+}
+async function detectBackend(){
+ try{
+  const r=await fetch("/api/v1/health");
+  if(r.ok){
+   const h=await r.json();
+   if(h&&h.backend==="postgis"){apiBase="/api/v1/postgis";backendName="postgis";}
+  }
+ }catch(_e){}
 }
 async function loadCatalog(){
+ await detectBackend();
  try{
-  const r=await fetch("/api/v1/catalog");if(!r.ok)throw new Error("API "+r.status);
+  const r=await fetch(apiBase+"/catalog");if(!r.ok)throw new Error("API "+r.status);
   const p=await r.json();datasets=p.datasets||[];
   $("datasetSelect").innerHTML=datasets.map(d=>'<option value="'+esc(d.dataset_id)+'">'+esc(d.file_name||d.dataset_id)+' · '+esc(d.dataset_type)+'</option>').join("");
   if(!datasets.length){status("datasetStatus",p.message||"Nenhum conjunto importado.");return;}
@@ -141,7 +150,7 @@ async function runQuery(reset=true){
  try{request=makeRequest();}catch(e){status("queryStatus",e.message,true);return;}
  status("queryStatus","Consultando dados…");
  try{
-  const r=await fetch("/api/v1/postgis/query",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+  const r=await fetch(apiBase+"/query",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
   const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na consulta");
   lastRequest=request;$("export").disabled=false;total=p.total;
   $("total").textContent=Number(total).toLocaleString("pt-BR");$("shown").textContent=p.records.length.toLocaleString("pt-BR");
@@ -155,7 +164,7 @@ async function exportCsv(){
  if(!lastRequest){status("queryStatus","Execute uma consulta antes de exportar.",true);return;}
  status("queryStatus","Gerando CSV…");
  try{
-  const r=await fetch("/api/v1/postgis/export.csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...lastRequest,limit:pageSize(),offset:0})});
+  const r=await fetch(apiBase+"/export.csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...lastRequest,limit:pageSize(),offset:0})});
   if(!r.ok){const e=await r.json();throw new Error(e.detail||"Falha na exportação");}
   const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="car-acesso-"+datasetId+".csv";a.click();URL.revokeObjectURL(url);
   status("queryStatus","Arquivo CSV exportado.");
@@ -172,7 +181,7 @@ async function loadGeoJSON(){
  request.limit=500;request.offset=0;
  status("mapStatus","Carregando feições e verificando interseção geométrica…");
  try{
-  const r=await fetch("/api/v1/postgis/geojson",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+  const r=await fetch(apiBase+"/geojson",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
   const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha ao consultar geometrias");
   if(!window.L)throw new Error("Biblioteca de mapas não carregou.");
   if(featureLayer)featureLayer.remove();
@@ -185,9 +194,9 @@ async function related(){
  const code=$("propertyCode").value.trim();if(!code){$("relatedResults").textContent="Informe o código do imóvel.";return;}
  $("relatedResults").textContent="Pesquisando…";
  try{
-  const r=await fetch("/api/v1/postgis/related/"+encodeURIComponent(code));const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na pesquisa");
+  const r=await fetch(apiBase+"/related/"+encodeURIComponent(code));const p=await r.json();if(!r.ok)throw new Error(p.detail||"Falha na pesquisa");
   if(!p.matches.length){$("relatedResults").textContent="Nenhum registro com esse código foi encontrado nos conjuntos importados.";return;}
-  $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+m.records.length+' registro(s)<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
+  $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+(m.truncated?m.records.length+' de '+m.total+' registros (truncado)':m.records.length+' registro(s)')+'<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
  }catch(e){$("relatedResults").textContent="Erro: "+e.message;}
 }
 $("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;lastRequest=null;$("export").disabled=true;$("filterValue").value="";renderFilters();});

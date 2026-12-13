@@ -19,8 +19,19 @@ from shapely.ops import transform as transform_geometry
 from pyproj import Transformer
 
 from app.db import connect, get_metadata, initialize, list_metadata, table_exists
-from app.postgis_api import router as postgis_router
-from app.postgis import connect as postgis_connect, dsn_configured, initialize as initialize_postgis
+from app.postgis_api import (
+    PostGISQueryRequest,
+    postgis_catalog,
+    postgis_export_csv,
+    postgis_export_csv_get,
+    postgis_geojson,
+    postgis_health,
+    postgis_query,
+    postgis_related,
+    resolve_dataset_id,
+    router as postgis_router,
+)
+from app.postgis import dsn_configured, ensure_schema_if_missing
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
@@ -41,9 +52,8 @@ async def lifespan(_: FastAPI):
     if not _uses_postgis():
         initialize()
     elif dsn_configured():
-        # Bootstrap idempotente do esquema PostGIS no primeiro deploy.
-        # Não importa dados nem sobrescreve conjuntos existentes.
-        initialize_postgis()
+        # Verifica tabelas de modo leve para evitar bloqueio por DDL em cold start.
+        ensure_schema_if_missing()
     yield
 
 
@@ -217,29 +227,21 @@ def home() -> str:
 @app.get("/api/v1/health")
 def health() -> dict[str, Any]:
     if _uses_postgis():
-        if not dsn_configured():
-            raise HTTPException(status_code=503, detail="Configure a conexão PostgreSQL do Supabase na Vercel (POSTGRES_URL_NON_POOLING ou POSTGRES_URL).")
-        try:
-            with postgis_connect() as conn:
-                version = conn.execute("SELECT PostGIS_Version()").fetchone()[0]
-            return {"status": "ok", "service": "car-acesso-api", "backend": "postgis", "postgis_version": version}
-        except Exception as exc:
-            raise HTTPException(status_code=503, detail="Banco PostGIS indisponivel ou extensao nao habilitada.") from exc
-    return {"status": "ok", "service": "car-acesso-api", "version": "0.3.0", "datasets": len(list_metadata())}
+        payload = postgis_health()
+        return {"service": "car-acesso-api", **payload}
+    return {
+        "status": "ok",
+        "service": "car-acesso-api",
+        "backend": "duckdb",
+        "version": "0.3.0",
+        "datasets": len(list_metadata()),
+    }
 
 
 @app.get("/api/v1/catalog")
 def catalog() -> dict[str, Any]:
     if _uses_postgis():
-        if not dsn_configured():
-            raise HTTPException(status_code=503, detail="Configure a conexão PostgreSQL do Supabase na Vercel (POSTGRES_URL_NON_POOLING ou POSTGRES_URL).")
-        try:
-            with postgis_connect() as conn:
-                rows = conn.execute("SELECT metadata FROM car_datasets ORDER BY imported_at DESC, dataset_id").fetchall()
-            datasets = [row[0] for row in rows]
-        except Exception as exc:
-            raise HTTPException(status_code=503, detail="Catalogo PostGIS indisponivel. Inicialize o banco e importe os conjuntos.") from exc
-        return {"datasets": datasets, "message": None if datasets else "Nenhum conjunto foi migrado para PostGIS."}
+        return postgis_catalog()
     datasets = list_metadata()
     return {"datasets": datasets, "message": None if datasets else "Nenhum conjunto foi importado."}
 
@@ -247,6 +249,8 @@ def catalog() -> dict[str, Any]:
 @app.get("/api/v1/related/{cod_imovel}")
 def related_records(cod_imovel: str) -> dict[str, Any]:
     """Busca o mesmo código de imóvel em todos os conjuntos importados."""
+    if _uses_postgis():
+        return postgis_related(cod_imovel)
     matches = []
     for metadata in list_metadata():
         table_name = metadata["table_name"]
@@ -271,8 +275,22 @@ def related_records(cod_imovel: str) -> dict[str, Any]:
     return {"cod_imovel": cod_imovel, "datasets_found": len(matches), "matches": matches}
 
 
+def _to_postgis_request(request: QueryRequest, *, require_geometry: bool = False) -> PostGISQueryRequest:
+    metadata = resolve_dataset_id(request.dataset_id, require_geometry=require_geometry)
+    return PostGISQueryRequest(
+        dataset_id=str(metadata["dataset_id"]),
+        filters=request.filters,
+        fields=request.fields,
+        limit=request.limit,
+        offset=request.offset,
+        bbox=request.bbox,
+    )
+
+
 @app.post("/api/v1/query")
 def query_records(request: QueryRequest) -> dict[str, Any]:
+    if _uses_postgis():
+        return postgis_query(_to_postgis_request(request))
     metadata, table = _selected_dataset(request.dataset_id)
     available = {column["name"] for column in _schema(metadata["table_name"])}
     schema = _schema(metadata["table_name"])
@@ -317,6 +335,8 @@ def query_records(request: QueryRequest) -> dict[str, Any]:
 
 @app.post("/api/v1/geojson")
 def query_geojson(request: QueryRequest) -> dict[str, Any]:
+    if _uses_postgis():
+        return postgis_geojson(_to_postgis_request(request, require_geometry=True))
     metadata, table = _selected_dataset(request.dataset_id)
     geometry_column = metadata.get("geometry_column")
     if not geometry_column:
@@ -371,6 +391,8 @@ def query_geojson(request: QueryRequest) -> dict[str, Any]:
 
 @app.post("/api/v1/export.csv")
 def export_csv_post(request: QueryRequest) -> StreamingResponse:
+    if _uses_postgis():
+        return postgis_export_csv(_to_postgis_request(request))
     metadata, table = _selected_dataset(request.dataset_id)
     available = {column["name"] for column in _schema(metadata["table_name"])}
     schema = _schema(metadata["table_name"])
@@ -417,6 +439,14 @@ def export_csv(
     limit: int = Query(default=10000, ge=1, le=MAX_EXPORT_ROWS),
     dataset_id: str | None = Query(default=None),
 ) -> StreamingResponse:
+    if _uses_postgis():
+        return postgis_export_csv_get(
+            uf=uf,
+            municipio=municipio,
+            situacao=situacao,
+            limit=limit,
+            dataset_id=dataset_id,
+        )
     metadata, table = _selected_dataset(dataset_id)
     available = {column["name"] for column in _schema(metadata["table_name"])}
     filters = {key: value for key, value in {"uf": uf, "municipio": municipio, "situacao": situacao}.items() if value is not None}
