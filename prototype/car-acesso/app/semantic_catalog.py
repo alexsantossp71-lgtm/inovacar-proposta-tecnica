@@ -7,6 +7,16 @@ from typing import Any
 # inicial. Campos numéricos e datas ambíguas permanecem indisponíveis para filtros
 # semânticos até que a documentação da fonte confirme sua definição e unidade.
 CONCEPTS: dict[str, dict[str, Any]] = {
+    "theme_area_hectares": {
+        "label": "Área do tema",
+        "synonyms": ["área do tema", "área temática", "hectares do tema"],
+        "field": "num_area",
+        "definition": "Área do tema em hectares, conforme o dicionário das camadas temáticas consultadas.",
+        "queryable": True,
+        "value_type": "number",
+        "unit": "ha",
+        "caution": "Representa a área da feição temática, não a área total do imóvel rural.",
+    },
     "property_identifier": {
         "label": "Código do imóvel",
         "synonyms": ["código do imóvel", "código CAR", "identificador do imóvel"],
@@ -56,19 +66,14 @@ CONCEPTS: dict[str, dict[str, Any]] = {
         "label": "Situação informada",
         "synonyms": ["situação", "status", "situação declarada"],
         "field": "ind_status",
-        "definition": "Indicador de situação conforme codificação da fonte.",
+        "definition": "Situação do cadastro no CAR conforme o dicionário dos temas: AT (Ativo), PE (Pendente), SU (Suspenso), CA (Cancelado).",
         "queryable": True,
         "value_type": "text",
-        "caution": "Os códigos precisam de domínio/dicionário oficial para interpretação completa.",
+        "caution": "É a situação informada no cadastro; não constitui certificação de regularidade ambiental.",
     },
 }
 
 UNCONFIRMED_FIELDS: dict[str, dict[str, Any]] = {
-    "num_area": {
-        "label": "Valor de área (num_area)",
-        "reason": "A unidade e o significado variam conforme o tema/conjunto e ainda precisam ser confirmados no dicionário de origem.",
-        "queryable": False,
-    },
     "dat_criaca": {
         "label": "Data de criação (dat_criaca)",
         "reason": "O significado temporal e a semântica de origem precisam ser confirmados antes de filtros.",
@@ -113,7 +118,25 @@ def build_semantic_catalog(datasets: list[dict[str, Any]]) -> dict[str, Any]:
 
     concepts = []
     for concept_id, definition in CONCEPTS.items():
-        candidates = [
+        if concept_id == "theme_area_hectares":
+            candidates = [
+                {
+                    "dataset_id": item["dataset_id"],
+                    "file_name": item["file_name"],
+                    "dataset_type": item["dataset_type"],
+                    "row_count": item["row_count"],
+                    "has_geometry": item["has_geometry"],
+                    "source_version": item["source_version"],
+                    "captured_at": item["captured_at"],
+                    "source_license": item["source_license"],
+                }
+                for item in normalized
+                if "num_area" in item["fields"]
+                and item["dataset_id"] != "sp_campinas_area_imovel"
+                and not str(item["dataset_id"]).endswith("_dicionario")
+            ]
+        else:
+            candidates = [
             {
                 "dataset_id": item["dataset_id"],
                 "file_name": item["file_name"],
@@ -124,9 +147,9 @@ def build_semantic_catalog(datasets: list[dict[str, Any]]) -> dict[str, Any]:
                 "captured_at": item["captured_at"],
                 "source_license": item["source_license"],
             }
-            for item in normalized
-            if definition["field"] in item["fields"]
-        ]
+                for item in normalized
+                if definition["field"] in item["fields"]
+            ]
         concepts.append({
             "concept_id": concept_id,
             **definition,
