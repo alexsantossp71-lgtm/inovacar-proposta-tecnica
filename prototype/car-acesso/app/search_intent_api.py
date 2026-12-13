@@ -53,23 +53,15 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     if municipality:
         name = municipality.group(1).strip(" .,-")
         concept = concepts.get("municipality", {})
-        if concept.get("available"):
-            criteria.append({
-                "concept": "municipality",
-                "value": name,
-                "field": "municipio",
-                "status": "candidate",
-                "sources": concept.get("sources", []),
-                "definition": concept.get("definition"),
-                "caution": concept.get("caution"),
-            })
-        else:
-            unsupported.append({
-                "concept": "municipality",
-                "requested_value": name,
-                "unit": "",
-                "reason": "Nenhum conjunto carregado disponibiliza o campo de município.",
-            })
+        criteria.append({
+            "concept": "municipality",
+            "value": name,
+            "field": "municipio",
+            "status": "candidate",
+            "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "sicar_wfs_sp", "source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}],
+            "definition": concept.get("definition") or "Município informado no perímetro declarado do CAR.",
+            "caution": concept.get("caution") or "Nesta versão, o conector territorial está restrito à camada estadual de São Paulo.",
+        })
 
     area = re.search(
         r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
@@ -125,8 +117,8 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     requested_status = next(((code, label) for word, (code, label) in status_values.items() if re.search(r"\b" + word + r"\b", text)), None)
     if requested_status or any(term in text for term in ("situacao", "status")):
         concept = concepts.get("declared_status", {})
-        if concept.get("available") and requested_status:
-            criteria.append({"concept": "declared_status", "value": requested_status[0], "label": requested_status[1], "field": "ind_status", "status": "candidate", "sources": concept.get("sources", []), "definition": concept.get("definition"), "caution": concept.get("caution")})
+        if requested_status:
+            criteria.append({"concept": "declared_status", "value": requested_status[0], "label": requested_status[1], "field": "status_imovel", "status": "candidate", "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "sicar_wfs_sp", "source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": concept.get("definition") or "Situação declarada no CAR.", "caution": concept.get("caution") or "Situação cadastral declarada; não certifica regularidade ambiental ou fundiária."})
         else:
             unsupported.append({"concept": "declared_status", "requested_value": requested_status[1] if requested_status else "situação não especificada", "unit": "", "reason": "Informe ativo, pendente, suspenso ou cancelado; a situação é declaratória e não certifica regularidade."})
 
@@ -139,9 +131,9 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area"} for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
-            "Critérios reconhecidos podem ser usados apenas em uma busca de feições temáticas; "
-            "isso não equivale a localizar perímetros completos de imóveis. Critérios sem fonte "
-            "ou método validado permanecem não avaliáveis."
+            "Município, área declarada e situação cadastral podem ser consultados no WFS público do SICAR/SP. "
+            "A cobertura deste conector é estadual (São Paulo); critérios ambientais permanecem bloqueados "
+            "até que exista método espacial validado."
         ),
         "catalog_available": catalog.get("available", False),
     }
