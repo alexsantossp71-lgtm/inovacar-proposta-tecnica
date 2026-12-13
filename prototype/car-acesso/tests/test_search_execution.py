@@ -1,0 +1,83 @@
+from contextlib import contextmanager
+
+from app import search_intent_api
+from app.search_intent_api import InterpretRequest
+
+
+def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkeypatch):
+    calls = {}
+
+    class FakeCursor:
+        def fetchall(self):
+            return [({
+                "dataset_id": "campinas_app",
+                "geometry_column": "geom",
+                "columns": [{"name": "cod_imovel"}, {"name": "municipio"}],
+                "srs_id": 4674,
+                "file_name": "campinas_app.gpkg",
+            },)]
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def execute(self, *args):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_connect():
+        yield FakeConnection()
+
+    def fake_query_features(dataset_id, **kwargs):
+        calls["dataset_id"] = dataset_id
+        calls["filters"] = kwargs["filters"]
+        return {
+            "total": 2,
+            "records": [
+                {"geometry": {"type": "Polygon", "coordinates": []}, "properties": {"cod_imovel": "CAR-1", "municipio": "Campinas", "nom_tema": "APP"}},
+                {"geometry": {"type": "Polygon", "coordinates": []}, "properties": {"cod_imovel": "CAR-2", "municipio": "Campinas", "nom_tema": "APP"}},
+            ],
+        }
+
+    def fake_perimeters(municipality, **kwargs):
+        calls["wfs"] = {"municipality": municipality, **kwargs}
+        return {
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": []},
+                "properties": {
+                    "cod_imovel": "CAR-1",
+                    "municipio": "Campinas",
+                    "declared_area_ha": 95.5,
+                    "status_imovel": "AT",
+                    "feature_kind": "property_perimeter",
+                    "source_file": "SICAR WFS",
+                },
+            }],
+            "number_matched": 1,
+            "source": "SICAR WFS",
+        }
+
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    monkeypatch.setattr(search_intent_api, "connect", fake_connect)
+    monkeypatch.setattr(search_intent_api, "query_features", fake_query_features)
+    monkeypatch.setattr(search_intent_api, "fetch_property_perimeters", fake_perimeters)
+
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis ativos com mais de 80 hectares em Campinas")
+    )
+
+    assert result["execution_status"] == "completed_with_limits"
+    assert calls["wfs"]["municipality"] == "campinas"
+    assert calls["wfs"]["status"] == "AT"
+    assert calls["wfs"]["area_operator"] == ">"
+    assert calls["wfs"]["area_hectares"] == 80.0
+    assert calls["filters"] == {"municipio": {"$ilike": "campinas"}}
+    assert result["results"]["property_perimeter_returned_count"] == 1
+    assert result["results"]["distinct_property_codes"] == 1
+    assert [item["properties"]["cod_imovel"] for item in result["results"]["features"]] == ["CAR-1", "CAR-1"]
+    profile = result["results"]["property_profiles"][0]
+    assert profile["perimeter_available"] is True
+    assert profile["declared_area_ha"] == 95.5
+    assert profile["themes"] == ["APP"]
