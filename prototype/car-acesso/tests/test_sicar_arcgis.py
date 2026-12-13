@@ -67,13 +67,13 @@ def test_ibama_arcgis_queries_sp_perimeters_with_verified_tls(monkeypatch):
     assert "InovaCAR" in captured["user_agent"]
     assert result["features"][0]["properties"]["cod_imovel"] == "CAR-1"
     assert result["features"][0]["properties"]["feature_kind"] == "property_perimeter"
-    assert result["features"][0]["properties"]["declared_area_ha"] == 95.5
+    assert result["features"][0]["properties"]["declared_area_source_value"] == 95.5
+    assert result["features"][0]["properties"]["declared_area_unit"] == "not_verified"
     assert result["crs"] == "EPSG:4326"
     assert result["number_matched"] == 42
 
 
 @pytest.mark.parametrize("kwargs", [
-    {"uf": "RJ"},
     {"status": "INVALID"},
     {"area_operator": "LIKE", "area_hectares": 10},
     {"area_operator": ">", "area_hectares": 0},
@@ -82,3 +82,34 @@ def test_ibama_arcgis_queries_sp_perimeters_with_verified_tls(monkeypatch):
 def test_ibama_arcgis_rejects_unsupported_or_unsafe_arguments(kwargs):
     with pytest.raises(ValueError):
         sicar_arcgis.fetch_property_perimeters("Campinas", **kwargs)
+
+
+def test_national_ibama_layer_catalog_covers_27_federative_units():
+    assert len(sicar_arcgis.LAYER_ID_BY_UF) == 27
+    assert sicar_arcgis.LAYER_ID_BY_UF["SP"] == 1
+    assert sicar_arcgis.LAYER_ID_BY_UF["RJ"] == 8
+    assert sicar_arcgis.LAYER_ID_BY_UF["AC"] == 26
+
+
+def test_ibge_resolves_municipality_to_uf_without_accents(monkeypatch):
+    def fake_urlopen(request, timeout, context=None):
+        assert "municipios?nome=Sao+Paulo" in request.full_url
+        return FakeResponse([{
+            "nome": "São Paulo",
+            "microrregiao": {"mesorregiao": {"UF": {"sigla": "SP"}}},
+        }])
+
+    monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
+    assert sicar_arcgis.resolve_municipality_uf("Sao Paulo") == "SP"
+
+
+def test_ibge_refuses_ambiguous_municipality(monkeypatch):
+    def fake_urlopen(request, timeout, context=None):
+        return FakeResponse([
+            {"nome": "Bom Jesus", "microrregiao": {"mesorregiao": {"UF": {"sigla": "PI"}}}},
+            {"nome": "Bom Jesus", "microrregiao": {"mesorregiao": {"UF": {"sigla": "RS"}}}},
+        ])
+
+    monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
+    with pytest.raises(ValueError, match="não encontrado de forma única"):
+        sicar_arcgis.resolve_municipality_uf("Bom Jesus")
