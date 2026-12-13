@@ -184,6 +184,39 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
             if theme and theme not in profile["themes"]:
                 profile["themes"].append(theme)
     return profiles
+@router.get("/source-health")
+def source_health(municipality: str = "Campinas") -> dict[str, Any]:
+    """Diagnóstico leve da fonte pública IBAMA; não expõe identificadores CAR."""
+    name = municipality.strip()
+    if not 2 <= len(name) <= 80 or any(ord(char) < 32 for char in name):
+        return {"status": "invalid_request", "message": "Informe um município válido."}
+    try:
+        result = fetch_arcgis_property_perimeters(name, uf="SP", limit=1, offset=0, timeout=8)
+        sample = (result.get("features") or [None])[0]
+        properties = (sample or {}).get("properties") or {}
+        geometry = (sample or {}).get("geometry") or {}
+        return {
+            "status": "available" if sample and geometry else "no_matching_features",
+            "source": result.get("source"),
+            "layer": result.get("layer"),
+            "municipality_tested": name,
+            "matched_count": result.get("number_matched"),
+            "sample_count": result.get("number_returned", 0),
+            "geometry_type": geometry.get("type"),
+            "required_attributes_present": all(properties.get(key) is not None for key in ("cod_imovel", "municipio", "uf")),
+            "crs": result.get("crs"),
+            "notice": "Diagnóstico de disponibilidade; não representa uma pesquisa completa nem valida os atributos declaratórios.",
+        }
+    except Exception as exc:
+        return {
+            "status": "unavailable",
+            "source": "IBAMA ArcGIS REST",
+            "municipality_tested": name,
+            "error_type": type(exc).__name__,
+            "message": "A fonte não respondeu à consulta diagnóstica. Nenhum dado de imóvel foi retornado.",
+        }
+
+
 @router.post("/execute")
 def execute_search(request: InterpretRequest) -> dict[str, Any]:
     """Cruza perímetros declarados do SICAR com evidências temáticas do PostGIS."""
