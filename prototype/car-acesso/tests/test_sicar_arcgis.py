@@ -25,10 +25,14 @@ def test_ibama_arcgis_queries_sp_perimeters_with_verified_tls(monkeypatch):
     captured = {}
 
     def fake_urlopen(request, timeout, context=None):
-        captured["url"] = request.full_url
+        captured.setdefault("requests", []).append(request.full_url)
         captured["timeout"] = timeout
         captured["context"] = context
         captured["user_agent"] = request.get_header("User-agent")
+        query = parse_qs(urlparse(request.full_url).query)
+        if query.get("returnCountOnly") == ["true"]:
+            return FakeResponse({"count": 42})
+        captured["feature_url"] = request.full_url
         return FakeResponse({
             "type": "FeatureCollection",
             "features": [{
@@ -50,9 +54,9 @@ def test_ibama_arcgis_queries_sp_perimeters_with_verified_tls(monkeypatch):
     result = sicar_arcgis.fetch_property_perimeters(
         "Campinas", status="AT", area_operator=">", area_hectares=80
     )
-    query = parse_qs(urlparse(captured["url"]).query)
+    query = parse_qs(urlparse(captured["feature_url"]).query)
 
-    assert captured["url"].endswith("/FeatureServer/1/query?" + urlparse(captured["url"]).query)
+    assert captured["feature_url"].startswith(sicar_arcgis.SERVICE_ROOT + "/1/query?")
     assert query["where"] == ["UPPER(nom_municipio) = UPPER('Campinas') AND ind_status_imovel = 'AT' AND num_area_imovel > 80"]
     assert query["outSR"] == ["4326"]
     assert query["f"] == ["geojson"]
@@ -65,6 +69,7 @@ def test_ibama_arcgis_queries_sp_perimeters_with_verified_tls(monkeypatch):
     assert result["features"][0]["properties"]["feature_kind"] == "property_perimeter"
     assert result["features"][0]["properties"]["declared_area_ha"] == 95.5
     assert result["crs"] == "EPSG:4326"
+    assert result["number_matched"] == 42
 
 
 @pytest.mark.parametrize("kwargs", [
