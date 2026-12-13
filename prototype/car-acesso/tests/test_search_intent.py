@@ -47,3 +47,45 @@ def test_declared_status_is_only_a_candidate_when_catalog_has_source():
     assert result["criteria"][0]["status"] == "candidate"
     assert result["criteria"][0]["sources"] == [source]
     assert result["executable"] is False
+
+
+def test_municipality_is_a_candidate_when_source_exists():
+    source = {"dataset_id": "campinas", "file_name": "cadastro.csv"}
+    result = interpret_question(
+        "Encontre imóveis em Campinas",
+        {
+            "available": True,
+            "concepts": {
+                "municipality": {
+                    "available": True,
+                    "sources": [source],
+                    "definition": "Município informado na origem",
+                    "caution": "Cobertura depende da fonte",
+                }
+            },
+        },
+    )
+
+    assert result["criteria"][0]["concept"] == "municipality"
+    assert result["criteria"][0]["value"] == "campinas"
+    assert result["executable"] is True
+
+
+def test_status_is_not_executable_until_a_validated_executor_exists():
+    result = interpret_question(
+        "Quero imóveis com situação ativa",
+        {
+            "available": True,
+            "concepts": {
+                "declared_status": {
+                    "available": True,
+                    "sources": [{"dataset_id": "status"}],
+                    "definition": "Situação declarada",
+                    "caution": "Não certifica regularidade",
+                }
+            },
+        },
+    )
+
+    assert result["criteria"][0]["concept"] == "declared_status"
+    assert result["executable"] is False
