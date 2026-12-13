@@ -49,7 +49,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     criteria: list[dict[str, Any]] = []
     unsupported: list[dict[str, str]] = []
 
-    municipality = re.search(r"\b(?:em|no municipio de|na cidade de)\s+([a-z][a-z .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto)\b|$)", text)
+    municipality = re.search(r"\b(?:em|no municipio de|na cidade de)\s+([a-z][a-z .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto|ativos|ativas|ativo|ativa|pendentes|pendente|suspensos|suspensas|suspenso|suspensa|cancelados|canceladas|cancelado|cancelada)\b|$)", text)
     if municipality:
         name = municipality.group(1).strip(" .,-")
         concept = concepts.get("municipality", {})
