@@ -40,9 +40,12 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
     assert concepts["municipality"]["available"] is True
     assert concepts["theme"]["available"] is False
     assert concepts["municipality"]["queryable"] is True
+    assert concepts["theme_area_hectares"]["unit"] == "ha"
+    assert concepts["theme_area_hectares"]["queryable"] is True
+    assert concepts["theme_area_hectares"]["sources"][0]["dataset_id"] == "app-spatial"
 
     unconfirmed = {item["field"]: item for item in result["unconfirmed_fields"]}
-    assert unconfirmed["num_area"]["queryable"] is False
+    assert "num_area" not in unconfirmed
     assert unconfirmed["dat_atuali"]["queryable"] is False
     assert unconfirmed["mod_fiscal"]["queryable"] is False
 
@@ -58,6 +61,6 @@ def test_semantic_catalog_does_not_invent_sources_or_area_units():
     concepts = {item["concept_id"]: item for item in result["concepts"]}
     assert concepts["property_identifier"]["available"] is False
     assert concepts["municipality"]["sources"] == []
-    area = result["unconfirmed_fields"][0]
-    assert area["field"] == "num_area"
-    assert "unidade" in area["reason"]
+    area_concept = next(item for item in result["concepts"] if item["concept_id"] == "theme_area_hectares")
+    assert area_concept["available"] is False
+    assert area_concept["sources"] == []
