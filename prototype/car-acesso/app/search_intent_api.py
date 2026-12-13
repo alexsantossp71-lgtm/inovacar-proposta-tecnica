@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field
 
 from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
-from app.sicar_wfs import fetch_property_perimeters
+from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
+from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters
 
 router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
 
@@ -271,15 +272,37 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         status_code = next((item["value"] for item in plan["criteria"] if item["concept"] == "declared_status"), None)
         area_criterion = next((item for item in plan["criteria"] if item["concept"] == "property_area"), None)
         perimeter_result = None
-        perimeter_error = None
-        try:
-            perimeter_result = fetch_property_perimeters(municipality, status=status_code, area_operator=area_criterion.get("operator") if area_criterion else None, area_hectares=area_criterion.get("value") if area_criterion else None, limit=100, offset=0)
-        except Exception as exc:
-            perimeter_error = type(exc).__name__
-        perimeter_features = perimeter_result["features"] if perimeter_result else []
-        if perimeter_result:
-            perimeter_codes = {feature["properties"]["cod_imovel"] for feature in perimeter_features}
-            thematic_features = [feature for feature in thematic_features if feature["properties"].get("cod_imovel") in perimeter_codes]
+        perimeter_errors: list[str] = []
+        perimeter_kwargs = {
+            "status": status_code,
+            "area_operator": area_criterion.get("operator") if area_criterion else None,
+            "area_hectares": area_criterion.get("value") if area_criterion else None,
+            "limit": 100,
+            "offset": 0,
+        }
+        # IBAMA ArcGIS é tentado primeiro; SICAR WFS permanece como fallback.
+        for provider in (fetch_arcgis_property_perimeters, fetch_wfs_property_perimeters):
+            try:
+                perimeter_result = provider(municipality, **perimeter_kwargs)
+                if perimeter_result and perimeter_result.get("features") is not None:
+                    break
+            except Exception as exc:
+                perimeter_errors.append(type(exc).__name__)
+        if not perimeter_result:
+            # Falha fechada: sem perímetro não existe conjunto confiável de imóveis
+            # para apresentar como resultado. Evidências temáticas isoladas não são imóveis.
+            return {
+                **plan,
+                "execution_status": "perimeter_source_unavailable",
+                "results": None,
+                "message": "Não foi possível obter os perímetros CAR nas fontes públicas consultadas. Nenhum imóvel foi apresentado como resultado.",
+                "source_errors": perimeter_errors,
+                "map_notice": "Pesquisa não concluída: feições temáticas isoladas não permitem identificar com segurança os imóveis correspondentes.",
+            }
+
+        perimeter_features = perimeter_result["features"]
+        perimeter_codes = {feature["properties"]["cod_imovel"] for feature in perimeter_features}
+        thematic_features = [feature for feature in thematic_features if feature["properties"].get("cod_imovel") in perimeter_codes]
         features = perimeter_features + thematic_features
         profiles = _aggregate_property_profiles(features)
         return {
@@ -289,22 +312,19 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "type": "FeatureCollection",
                 "features": features,
                 "matched_feature_count": total_records,
-                "property_perimeter_total_matched": perimeter_result["number_matched"] if perimeter_result else None,
+                "property_perimeter_total_matched": perimeter_result.get("number_matched"),
                 "property_perimeter_returned_count": len(perimeter_features),
-                "perimeter_source_error": perimeter_error,
+                "perimeter_source_error": None,
                 "returned_feature_count": len(features),
                 "distinct_property_codes": len(profiles),
                 "property_profiles": sorted(profiles.values(), key=lambda item: item["cod_imovel"]),
                 "eligible_dataset_count": len(eligible),
-                "perimeter_source": perimeter_result["source"] if perimeter_result else None,
+                "perimeter_source": perimeter_result["source"],
                 "failed_datasets": errors,
             },
             "map_notice": (
-                "Perímetros SICAR são geometrias declaradas e podem conter sobreposições ou inconsistências. "
+                "Perímetros CAR são geometrias declaradas e podem conter sobreposições ou inconsistências. "
                 "Feições temáticas são mostradas separadamente e não substituem o limite cadastral."
-            ) if perimeter_result else (
-                "A fonte pública de perímetros não respondeu. O mapa pode conter apenas feições temáticas, "
-                "que não representam o perímetro integral dos imóveis."
             ),
         }
     except Exception as exc:
