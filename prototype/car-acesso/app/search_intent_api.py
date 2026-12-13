@@ -143,7 +143,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": bool(criteria) and not unsupported,
+        "executable": bool(criteria) and not unsupported and all(item["concept"] == "municipality" for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
             "Critérios reconhecidos podem ser usados apenas em uma busca de feições temáticas; "
