@@ -19,7 +19,7 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
             ],
         },
         {
-            "dataset_id": "area-csv",
+            "dataset_id": "sp_campinas_area_imovel",
             "file_name": "AREA.csv",
             "dataset_type": "csv",
             "row_count": 50,
