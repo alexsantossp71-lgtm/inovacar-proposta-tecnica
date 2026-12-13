@@ -302,7 +302,7 @@ async function related(){
   $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+(m.truncated?m.records.length+' de '+m.total+' registros (truncado)':m.records.length+' registro(s)')+'<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
  }catch(e){$("relatedResults").textContent="Erro: "+e.message;}
 }
-$("interpretIntent").addEventListener("click",interpretIntent);
+$("interpretIntent").addEventListener("click",interpretIntent);\n$("clearSelection").addEventListener("click",()=>{showPropertyDetail(null);if(smartFeatureLayer)smartFeatureLayer.eachLayer(layer=>{if(layer.setStyle){const p=layer.feature.properties||{};layer.setStyle({weight:2,fillOpacity:p.feature_kind==="property_perimeter"?.13:.25});}});});
 document.querySelectorAll("[data-example]").forEach(button=>button.addEventListener("click",()=>{$("intentQuestion").value=button.dataset.example;$("intentQuestion").focus();}));
 $("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;lastRequest=null;$("export").disabled=true;$("filterValue").value="";renderFilters();});
 $("runQuery").addEventListener("click",()=>runQuery(true));
