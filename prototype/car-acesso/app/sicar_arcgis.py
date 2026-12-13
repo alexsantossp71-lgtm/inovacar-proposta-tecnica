@@ -1,0 +1,134 @@
+"""Adaptador ArcGIS REST para perímetros públicos do CAR publicados pelo IBAMA.
+
+A camada é uma fonte alternativa ao WFS SICAR. TLS/certificados são verificados
+pelo contexto SSL padrão. O adaptador SP é intencional nesta etapa: a expansão
+nacional exige resolver município+UF sem ambiguidades.
+"""
+from __future__ import annotations
+
+import json
+import ssl
+from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+SERVICE_ROOT = (
+    "https://pamgia.ibama.gov.br/server/rest/services/CAR_NACIONAL/"
+    "Cadastro_Ambiental_Rural__%C3%81rea_Im%C3%B3vel_/FeatureServer"
+)
+LAYER_ID_BY_UF = {"SP": 1}
+SOURCE = "IBAMA · CAR_NACIONAL · Cadastro Ambiental Rural (Área Imóvel)"
+USER_AGENT = "InovaCAR/0.3 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
+TLS_CONTEXT = ssl.create_default_context()
+
+
+def _sql_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def fetch_property_perimeters(
+    municipality: str,
+    *,
+    uf: str = "SP",
+    status: str | None = None,
+    area_operator: str | None = None,
+    area_hectares: float | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    timeout: int = 25,
+) -> dict[str, Any]:
+    """Consulta polígonos CAR por município e filtros declaratórios."""
+    name = municipality.strip()
+    uf = uf.strip().upper()
+    if not 2 <= len(name) <= 80 or any(ord(c) < 32 for c in name):
+        raise ValueError("Município inválido.")
+    if uf not in LAYER_ID_BY_UF:
+        raise ValueError("UF ainda não habilitada no adaptador ArcGIS.")
+    if status is not None and status not in {"AT", "PE", "SU", "CA"}:
+        raise ValueError("Situação CAR inválida.")
+    if not 1 <= limit <= 100 or offset < 0 or offset > 100000:
+        raise ValueError("Paginação ArcGIS fora dos limites permitidos.")
+    if area_operator is not None:
+        if area_operator not in {">", "<", ">=", "<="} or area_hectares is None or not 0 < area_hectares <= 1_000_000:
+            raise ValueError("Critério de área declarada inválido.")
+    elif area_hectares is not None:
+        raise ValueError("Informe também o operador para o filtro de área.")
+
+    clauses = ["UPPER(nom_municipio) = UPPER(" + _sql_literal(name) + ")"]
+    if status:
+        clauses.append("ind_status_imovel = " + _sql_literal(status))
+    if area_operator:
+        clauses.append("num_area_imovel " + area_operator + " " + format(float(area_hectares), ".12g"))
+
+    layer_id = LAYER_ID_BY_UF[uf]
+    params = {
+        "where": " AND ".join(clauses),
+        "outFields": "cod_imovel,nom_municipio,cod_uf,ind_status_imovel,ind_tipo_imovel,num_area_imovel,num_modulo_fiscal,dat_atualizacao,dt_carga,ultimo_valido",
+        "returnGeometry": "true",
+        "outSR": "4326",
+        "f": "geojson",
+        "resultRecordCount": str(limit),
+        "resultOffset": str(offset),
+        "orderByFields": "num_area_imovel DESC",
+    }
+    url = f"{SERVICE_ROOT}/{layer_id}/query?" + urlencode(params)
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/geo+json,application/json"})
+    try:
+        with urlopen(request, timeout=timeout, context=TLS_CONTEXT) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        raise RuntimeError(f"Serviço ArcGIS do IBAMA respondeu HTTP {exc.code}.") from exc
+    except (URLError, TimeoutError) as exc:
+        raise RuntimeError("Serviço ArcGIS do IBAMA indisponível ou sem resposta no prazo.") from exc
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Serviço ArcGIS do IBAMA retornou resposta inválida.") from exc
+
+    if payload.get("error"):
+        raise RuntimeError("Serviço ArcGIS do IBAMA retornou erro de consulta.")
+    if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+        raise RuntimeError("Resposta ArcGIS não é uma FeatureCollection GeoJSON válida.")
+
+    features = []
+    for feature in payload["features"]:
+        if not isinstance(feature, dict) or not isinstance(feature.get("geometry"), dict):
+            continue
+        attrs = feature.get("properties") or {}
+        code = attrs.get("cod_imovel")
+        if not code:
+            continue
+        features.append({
+            "type": "Feature",
+            "geometry": feature["geometry"],
+            "properties": {
+                "cod_imovel": str(code),
+                "municipio": attrs.get("nom_municipio") or name,
+                "uf": attrs.get("cod_uf") or uf,
+                "status_imovel": attrs.get("ind_status_imovel"),
+                "tipo_imovel": attrs.get("ind_tipo_imovel"),
+                "declared_area_ha": attrs.get("num_area_imovel"),
+                "num_modulo_fiscal": attrs.get("num_modulo_fiscal"),
+                "updated_at": attrs.get("dat_atualizacao"),
+                "loaded_at": attrs.get("dt_carga"),
+                "ultimo_valido": attrs.get("ultimo_valido"),
+                "feature_kind": "property_perimeter",
+                "dataset_id": "ibama_car_arcgis_sp",
+                "source_file": SOURCE,
+            },
+        })
+
+    count = payload.get("properties", {}).get("exceededTransferLimit")
+    return {
+        "type": "FeatureCollection",
+        "features": features,
+        "number_matched": None,
+        "number_returned": len(features),
+        "limit": limit,
+        "offset": offset,
+        "has_more": bool(count),
+        "source": SOURCE,
+        "service_url": f"{SERVICE_ROOT}/{layer_id}",
+        "layer": f"car_publico_{uf.lower()}_a",
+        "crs": "EPSG:4326",
+        "notice": "Perímetros CAR são geometrias declaradas; não equivalem a título de propriedade, certificação fundiária ou validação ambiental.",
+    }
