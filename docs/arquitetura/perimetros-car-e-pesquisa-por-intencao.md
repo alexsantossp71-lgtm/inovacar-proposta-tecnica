@@ -18,7 +18,19 @@ O SICAR mantém uma consulta pública de geosserviços. A documentação oficial
 
 A camada e os campos WFS foram identificados em documentação técnica pública de integração com o GeoServer. Antes de ampliar a cobertura ou declarar o conector estável, a equipe deve repetir GetCapabilities e DescribeFeatureType no serviço vivo. Não se deve assumir que o esquema permanecerá imutável.
 
-## Contrato do adaptador
+## Fonte alternativa IBAMA (ArcGIS REST)
+
+Foi identificada uma camada pública hospedada no domínio do IBAMA:
+- Serviço: `https://pamgia.ibama.gov.br/server/rest/services/CAR_NACIONAL/Cadastro_Ambiental_Rural__Área_Imóvel_/FeatureServer`
+- Camada SP: `car_publico_sp_a` (ID 1), geometria poligonal, CRS de origem EPSG:4674.
+- O serviço lista camadas estaduais para as 27 UFs; isso não significa que o roteamento nacional já esteja implementado.
+- Campos observados na camada SP: `cod_imovel`, `nom_municipio`, `cod_uf`, `ind_status_imovel`, `ind_tipo_imovel`, `num_area_imovel`, `num_modulo_fiscal`, `dat_atualizacao`, `dt_carga` e `ultimo_valido`.
+- A camada informa suporte a consulta, GeoJSON, paginação e limite de até 2.000 registros por resposta. O adaptador limita cada chamada a 100.
+- A inspeção de metadados não substitui uma consulta real de Campinas. A rede disponível nesta sessão não permitiu validar a resposta de dados ao vivo.
+
+Arquivo: `app/sicar_arcgis.py`. É a primeira fonte tentada; o WFS SICAR permanece como fallback. Ambos mantêm TLS/certificados verificados.
+
+## Contrato do adaptador WFS
 
 Arquivo: `app/sicar_wfs.py`
 
@@ -32,6 +44,10 @@ Arquivo: `app/sicar_wfs.py`
 - Mantém a validação TLS padrão do Python. Não desabilitar verificação de certificado para contornar eventual problema do servidor.
 - A camada estadual publica `geo_area_imovel` em CRS nativo SIRGAS 2000 (EPSG:4674); a resposta solicitada em EPSG:4326 deve ser conferida no smoke test ao vivo.
 - Se a fonte estiver indisponível, o sistema informa a falha e não apresenta feições temáticas como se fossem perímetros.
+
+## Segurança na ausência de perímetro
+
+A execução agora falha de forma fechada: se ArcGIS e WFS não fornecerem perímetros, a API retorna `perimeter_source_unavailable` e `results: null`. Feições temáticas isoladas não são exibidas como se fossem imóveis. Esse comportamento evita falsos resultados e mapas enganosos.
 
 ## Cruzamento com os temas locais
 
@@ -57,7 +73,7 @@ Não se somam áreas de APP, Reserva Legal, vegetação ou hidrografia, pois ess
 
 ## Testes
 
-- `tests/test_sicar_wfs.py` testa construção de filtros, escaping, limites, parsing GeoJSON e normalização da resposta sem depender da internet.
+- `tests/test_sicar_wfs.py` testa construção de filtros, escaping, limites, parsing GeoJSON e normalização da resposta sem depender da internet.\n- `tests/test_sicar_arcgis.py` testa filtros ArcGIS, mapeamento de atributos, GeoJSON e TLS verificado.\n- `tests/test_search_fail_closed.py` garante que falhas simultâneas nas fontes de perímetro não produzam falsos imóveis.
 - `tests/sicar_live_smoke.py` e `.github/workflows/sicar-wfs-live.yml` executam GetCapabilities e uma consulta pequena de Campinas, com TLS verificado. A rotina é separada dos testes unitários e também roda semanalmente ou manualmente.
 - A rotina confirma a presença da camada, GeoJSON, código CAR e geometria; ainda é necessário inspecionar `DescribeFeatureType` ao ampliar o conector para outras UFs.
 - Não declarar o conector validado em produção até executar uma consulta real de Campinas, comparar contagem, geometria, CRS e atributos, e registrar data/hora da coleta.
@@ -75,6 +91,6 @@ Não se somam áreas de APP, Reserva Legal, vegetação ou hidrografia, pois ess
 
 - Governo Federal, SICAR — finalidade, bases e APIs: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/territoriais/bases-e-sistemas/sicar
 - MMA, Nota Explicativa da Metodologia — descreve a obtenção de perímetros SICAR, atributos declarados e cuidados na interpretação de sobreposições: https://www.gov.br/mma/pt-br/assuntos/controle-ao-desmatamento-queimadas-e-ordenamento-ambiental-territorial/controle-do-desmatamento-1/NotaExplicativaManualdeCreditoRural_MMA_02_02_2026.pdf
-- Consulta Pública CAR: https://consulta.car.gov.br/
+- IBAMA, FeatureServer nacional de perímetros CAR: https://pamgia.ibama.gov.br/server/rest/services/CAR_NACIONAL/Cadastro_Ambiental_Rural__Área_Imóvel_/FeatureServer\n- Consulta Pública CAR: https://consulta.car.gov.br/
 - Catálogo oficial Conecta GOV — API SICAR Imóvel e dicionário de atributos cadastrais: https://www.gov.br/conecta/catalogo/apis/sicar-imovel
 - Inspeção técnica pública do WFS e das camadas estaduais (referência auxiliar, não substitui a verificação no serviço vivo): https://github.com/leandromet/camposcope/blob/main/doc/05-sicar-geoserver.md
