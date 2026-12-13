@@ -33,6 +33,7 @@ from app.postgis_api import (
 )
 from app.postgis import dsn_configured, ensure_schema_if_missing
 from app.semantic_api import router as semantic_router
+from app.search_intent_api import router as search_intent_router
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
@@ -74,6 +75,7 @@ app.add_middleware(
 )
 app.include_router(postgis_router)
 app.include_router(semantic_router)
+app.include_router(search_intent_router)
 
 
 class QueryRequest(BaseModel):
