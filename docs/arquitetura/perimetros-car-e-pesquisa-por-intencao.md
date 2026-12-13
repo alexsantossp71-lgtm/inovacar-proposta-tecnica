@@ -94,3 +94,15 @@ Não se somam áreas de APP, Reserva Legal, vegetação ou hidrografia, pois ess
 - IBAMA, FeatureServer nacional de perímetros CAR: https://pamgia.ibama.gov.br/server/rest/services/CAR_NACIONAL/Cadastro_Ambiental_Rural__Área_Imóvel_/FeatureServer\n- Consulta Pública CAR: https://consulta.car.gov.br/
 - Catálogo oficial Conecta GOV — API SICAR Imóvel e dicionário de atributos cadastrais: https://www.gov.br/conecta/catalogo/apis/sicar-imovel
 - Inspeção técnica pública do WFS e das camadas estaduais (referência auxiliar, não substitui a verificação no serviço vivo): https://github.com/leandromet/camposcope/blob/main/doc/05-sicar-geoserver.md
+
+
+## Interface de resultados: mapa, perfil e BI
+
+A interface principal apresenta, após uma pesquisa executada:
+- Mapa Leaflet com os perímetros CAR em estilo próprio e feições temáticas separadas.
+- Tooltip de hover com código CAR, município, área declarada e situação quando disponíveis.
+- Clique no polígono abre o perfil territorial, com atributos, temas, fontes e ressalvas.
+- Dashboard da pesquisa com contagem de imóveis carregados, total informado pela fonte quando disponível, soma/média de áreas declaradas, distribuição por situação, faixas de área e município.
+- Barras do BI podem destacar no mapa os registros da categoria selecionada; a ação de limpar seleção restaura a visualização.
+
+**Limite estatístico atual:** a busca carrega até 100 perímetros por resposta. A contagem total do serviço ArcGIS é solicitada separadamente; médias, somas e distribuições são calculadas apenas sobre os perfis carregados. A interface identifica esse escopo e não extrapola estatísticas parciais para o universo completo. Paginação e agregações integrais no servidor são necessárias antes de chamar o BI de consolidado para todos os resultados.
