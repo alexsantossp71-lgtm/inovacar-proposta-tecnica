@@ -118,24 +118,19 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             ),
         })
 
-    if any(term in text for term in ("situacao", "status", "pendente", "suspenso", "cancelado", "ativo")):
+    status_values = {
+        "ativo": ("AT", "Ativo"), "ativa": ("AT", "Ativo"),
+        "pendente": ("PE", "Pendente"),
+        "suspenso": ("SU", "Suspenso"), "suspensa": ("SU", "Suspenso"),
+        "cancelado": ("CA", "Cancelado"), "cancelada": ("CA", "Cancelado"),
+    }
+    requested_status = next(((code, label) for word, (code, label) in status_values.items() if re.search(r"\b" + word + r"\b", text)), None)
+    if requested_status or any(term in text for term in ("situacao", "status")):
         concept = concepts.get("declared_status", {})
-        if concept.get("available"):
-            criteria.append({
-                "concept": "declared_status",
-                "operator": "mentioned",
-                "status": "candidate",
-                "sources": concept.get("sources", []),
-                "definition": concept.get("definition"),
-                "caution": concept.get("caution"),
-            })
+        if concept.get("available") and requested_status:
+            criteria.append({"concept": "declared_status", "value": requested_status[0], "label": requested_status[1], "field": "ind_status", "status": "candidate", "sources": concept.get("sources", []), "definition": concept.get("definition"), "caution": concept.get("caution")})
         else:
-            unsupported.append({
-                "concept": "declared_status",
-                "requested_value": "situação cadastral",
-                "unit": "",
-                "reason": "Não há fonte com o campo de situação disponível no catálogo carregado.",
-            })
+            unsupported.append({"concept": "declared_status", "requested_value": requested_status[1] if requested_status else "situação não especificada", "unit": "", "reason": "Informe ativo, pendente, suspenso ou cancelado; a situação é declaratória e não certifica regularidade."})
 
     return {
         "question": question,
@@ -143,7 +138,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": bool(criteria) and not unsupported and all(item["concept"] == "municipality" for item in criteria),
+        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status"} for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
             "Critérios reconhecidos podem ser usados apenas em uma busca de feições temáticas; "
@@ -197,6 +192,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         for criterion in plan["criteria"]:
             if criterion["concept"] == "municipality":
                 filters["municipio"] = {"$ilike": criterion["value"]}
+            elif criterion["concept"] == "declared_status":
+                filters["ind_status"] = criterion["value"]
             else:
                 return {
                     **plan,
@@ -219,6 +216,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             )
         ]
         features: list[dict[str, Any]] = []
+        profiles: dict[str, dict[str, Any]] = {}
         errors: list[dict[str, str]] = []
         total_records = 0
         for meta in eligible:
@@ -238,6 +236,16 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     if geometry is None:
                         continue
                     props = record.get("properties") or {}
+                    property_code = str(props.get("cod_imovel") or "").strip()
+                    if property_code:
+                        profile = profiles.setdefault(property_code, {"cod_imovel": property_code, "municipio": props.get("municipio"), "themes": [], "sources": [], "thematic_feature_count": 0})
+                        profile["thematic_feature_count"] += 1
+                        theme_name = props.get("nom_tema") or meta.get("file_name") or dataset_id
+                        if theme_name not in profile["themes"]:
+                            profile["themes"].append(theme_name)
+                        source_name = meta.get("file_name") or dataset_id
+                        if source_name not in profile["sources"]:
+                            profile["sources"].append(source_name)
                     features.append({
                         "type": "Feature",
                         "geometry": geometry,
@@ -261,11 +269,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "features": features,
                 "matched_feature_count": total_records,
                 "returned_feature_count": len(features),
-                "distinct_property_codes": len({
-                    feature["properties"]["cod_imovel"]
-                    for feature in features
-                    if feature["properties"]["cod_imovel"]
-                }),
+                "distinct_property_codes": len(profiles),
+                "property_profiles": sorted(profiles.values(), key=lambda item: item["cod_imovel"]),
                 "eligible_dataset_count": len(eligible),
                 "failed_datasets": errors,
             },
