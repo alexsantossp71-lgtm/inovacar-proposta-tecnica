@@ -1,0 +1,100 @@
+"""Cliente seguro para consulta paginada dos perímetros públicos do SICAR/SP via WFS."""
+from __future__ import annotations
+
+import json
+from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+WFS_ENDPOINT = "https://geoserver.car.gov.br/geoserver/sicar/wfs"
+WFS_LAYER = "sicar:sicar_imoveis_sp"
+WFS_SOURCE = "SICAR público · GeoServer · perímetros declarados de SP"
+USER_AGENT = "InovaCAR/0.2 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
+
+
+def _literal(value: str) -> str:
+    """Escapa literal CQL sem aceitar fragmentos de expressão do usuário."""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def fetch_property_perimeters(
+    municipality: str,
+    *,
+    status: str | None = None,
+    area_operator: str | None = None,
+    area_hectares: float | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    timeout: int = 20,
+) -> dict[str, Any]:
+    """Consulta somente por município, nunca descarrega a camada estadual inteira."""
+    name = municipality.strip()
+    if not 2 <= len(name) <= 80 or any(ord(char) < 32 for char in name):
+        raise ValueError("Município inválido.")
+    if status is not None and status not in {"AT", "PE", "SU", "CA"}:
+        raise ValueError("Situação CAR inválida.")
+    if not 1 <= limit <= 100 or offset < 0 or offset > 100000:
+        raise ValueError("Paginação WFS fora dos limites permitidos.")
+    if area_operator is not None:
+        if area_operator not in {">", "<", ">=", "<="} or area_hectares is None or not 0 < area_hectares <= 1_000_000:
+            raise ValueError("Critério de área declarada inválido.")
+    elif area_hectares is not None:
+        raise ValueError("Informe também o operador para o filtro de área.")
+
+    clauses = ["municipio = " + _literal(name)]
+    if status:
+        clauses.append("status_imovel = " + _literal(status))
+    if area_operator:
+        clauses.append("area " + area_operator + " " + format(float(area_hectares), ".12g"))
+    params = {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": WFS_LAYER,
+        "outputFormat": "application/json",
+        "srsName": "EPSG:4326",
+        "count": str(limit),
+        "startIndex": str(offset),
+        "sortBy": "area D",
+        "CQL_FILTER": " AND ".join(clauses),
+    }
+    url = WFS_ENDPOINT + "?" + urlencode(params)
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        raise RuntimeError(f"Serviço público SICAR respondeu HTTP {exc.code}.") from exc
+    except (URLError, TimeoutError) as exc:
+        raise RuntimeError("Serviço público SICAR indisponível ou sem resposta no prazo.") from exc
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Serviço público SICAR retornou uma resposta inválida.") from exc
+    if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+        raise RuntimeError("Resposta WFS não é uma FeatureCollection GeoJSON válida.")
+    features = []
+    for feature in payload["features"]:
+        if not isinstance(feature, dict) or not isinstance(feature.get("geometry"), dict):
+            continue
+        props = feature.get("properties") or {}
+        code = props.get("cod_imovel")
+        if not code:
+            continue
+        features.append({"type": "Feature", "geometry": feature["geometry"], "properties": {
+            "cod_imovel": str(code),
+            "municipio": props.get("municipio") or name,
+            "uf": props.get("uf") or "SP",
+            "status_imovel": props.get("status_imovel"),
+            "tipo_imovel": props.get("tipo_imovel"),
+            "condicao": props.get("condicao"),
+            "declared_area_ha": props.get("area"),
+            "feature_kind": "property_perimeter",
+            "dataset_id": "sicar_wfs_sp",
+            "source_file": WFS_SOURCE,
+        }})
+    matched = payload.get("numberMatched", payload.get("totalFeatures", len(features)))
+    try:
+        matched = int(matched)
+    except (TypeError, ValueError):
+        matched = len(features)
+    return {"type": "FeatureCollection", "features": features, "number_matched": matched, "number_returned": len(features), "limit": limit, "offset": offset, "source": WFS_SOURCE, "layer": WFS_LAYER, "crs": "EPSG:4326", "notice": "Perímetros declarados no CAR; não equivalem a certificação fundiária ou validação oficial da geometria."}
