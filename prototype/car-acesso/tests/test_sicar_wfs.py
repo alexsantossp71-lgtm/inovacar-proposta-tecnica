@@ -24,6 +24,7 @@ def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
     def fake_urlopen(request, timeout, context=None):
         captured['url'] = request.full_url
         captured['timeout'] = timeout
+        captured['context'] = context
         captured['user_agent'] = request.get_header('User-agent')
         return FakeResponse({'type': 'FeatureCollection', 'numberMatched': 1, 'features': [{
             'type': 'Feature', 'geometry': {'type': 'Polygon', 'coordinates': [[[0,0],[1,0],[1,1],[0,0]]]},
@@ -36,8 +37,8 @@ def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
     assert query['CQL_FILTER'] == ["municipio ILIKE 'Campinas' AND status_imovel = 'AT' AND area > 80"]
     assert query['srsName'] == ['EPSG:4326']
     assert captured['timeout'] == 20
-    assert context.check_hostname is True
-    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert captured['context'].check_hostname is True
+    assert captured['context'].verify_mode == ssl.CERT_REQUIRED
     assert 'InovaCAR' in captured['user_agent']
     assert result['number_matched'] == 1
     assert result['features'][0]['properties']['feature_kind'] == 'property_perimeter'
@@ -46,7 +47,7 @@ def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
 
 def test_wfs_escapes_municipality_literal(monkeypatch):
     captured = {}
-    def fake_urlopen(request, timeout):
+    def fake_urlopen(request, timeout, context=None):
         captured['url'] = request.full_url
         return FakeResponse({'type': 'FeatureCollection', 'numberMatched': 0, 'features': []})
     monkeypatch.setattr(sicar_wfs, 'urlopen', fake_urlopen)
