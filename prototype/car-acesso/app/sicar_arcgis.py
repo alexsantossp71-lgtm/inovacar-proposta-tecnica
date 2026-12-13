@@ -117,15 +117,27 @@ def fetch_property_perimeters(
             },
         })
 
-    count = payload.get("properties", {}).get("exceededTransferLimit")
+    number_matched = None
+    try:
+        count_params = {"where": params["where"], "returnCountOnly": "true", "f": "json"}
+        count_url = f"{SERVICE_ROOT}/{layer_id}/query?" + urlencode(count_params)
+        count_request = Request(count_url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        with urlopen(count_request, timeout=timeout, context=TLS_CONTEXT) as count_response:
+            count_payload = json.loads(count_response.read().decode("utf-8"))
+        if isinstance(count_payload.get("count"), int):
+            number_matched = count_payload["count"]
+    except Exception:
+        # A consulta espacial continua válida mesmo quando a contagem agregada falha.
+        number_matched = None
+    exceeded = bool(payload.get("exceededTransferLimit"))
     return {
         "type": "FeatureCollection",
         "features": features,
-        "number_matched": None,
+        "number_matched": number_matched,
         "number_returned": len(features),
         "limit": limit,
         "offset": offset,
-        "has_more": bool(count),
+        "has_more": exceeded or (number_matched is not None and offset + len(features) < number_matched),
         "source": SOURCE,
         "service_url": f"{SERVICE_ROOT}/{layer_id}",
         "layer": f"car_publico_{uf.lower()}_a",
