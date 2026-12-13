@@ -27,11 +27,39 @@ button.secondary{background:#e8f0ec;color:#174b3c}button:disabled{opacity:.48;cu
 footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-size:12px}
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
 @media(max-width:480px){.grid{grid-template-columns:1fr}main{padding:0 10px}.panel{padding:15px}header{padding:22px 16px}}
+textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;border-radius:10px;background:#fff;color:#172b25;font:inherit;line-height:1.5;resize:vertical}.smart-search{border:2px solid #b9d8ca}.smart-search textarea{margin-top:8px}.smart-examples{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.smart-examples button{font-size:12px;padding:7px 10px}.smart-result{margin-top:14px;padding:14px;border:1px solid #dce7e1;border-radius:10px;background:#f8fbf9}.smart-result ul{padding-left:20px;margin:8px 0}.smart-result li{margin:6px 0}.smart-result .unsupported{color:#8a4b13}.legacy-tools{margin-top:18px}.legacy-tools summary{cursor:pointer;font-weight:750;color:#31594b;padding:4px}.smart-search .status{white-space:pre-wrap}
+.workspace-head,.workspace-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.workspace-head{margin:24px 0 12px}.workspace-head h2,.workspace-title h3{margin:4px 0}.eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#28745a}.workspace-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px}.workspace-card{background:#fff;border:1px solid #dce7e1;border-radius:13px;padding:15px;min-width:0}.workspace-title{margin-bottom:12px}.workspace-title .muted{font-size:11px}.workspace-card #smartMap{height:500px;border-radius:9px;border:1px solid #dce7e1;background:#edf3ef}.map-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:#52665c}.map-legend span{display:flex;align-items:center;gap:6px}.legend-parcel,.legend-theme{width:12px;height:12px;border:2px solid #1858a5;border-radius:3px;display:inline-block}.legend-theme{border-color:#0a8a64;background:#0a8a6430}.detail-card{max-height:550px;overflow:auto}.detail-card h3{margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.detail-item{padding:9px;background:#f4f8f6;border-radius:8px;min-width:0}.detail-item span{display:block;color:#65766e;font-size:10px;margin-bottom:4px}.detail-item b{font-size:12px;overflow-wrap:anywhere}.detail-section{border-top:1px solid #e4ece7;margin-top:14px;padding-top:12px}.detail-section h4,.bi-charts h4{font-size:12px;margin:0 0 8px}.evidence-list{padding-left:18px;margin:6px 0;font-size:12px;line-height:1.55}.bi-card{margin-top:14px}.bi-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.bi-kpi{padding:13px;background:#f1f7f3;border:1px solid #e1ece5;border-radius:9px}.bi-kpi strong{display:block;font-size:22px;color:#174b3c}.bi-kpi span{font-size:11px;color:#63756b}.bi-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}.bar-chart{display:flex;flex-direction:column;gap:9px}.bar-row{display:grid;grid-template-columns:minmax(74px,1fr) 2fr 30px;align-items:center;gap:7px;font-size:11px;width:100%;border:0;background:transparent;color:#263b31;text-align:left;padding:3px 0;cursor:pointer}.bar-row:hover{background:#eef5f0;border-radius:5px}.bar-track{height:9px;background:#e8efeb;border-radius:20px;overflow:hidden}.bar-fill{height:100%;background:#28745a;border-radius:20px}.bar-value{text-align:right;font-variant-numeric:tabular-nums}.leaflet-tooltip.property-hover{border:1px solid #b7cfc1;border-radius:8px;box-shadow:0 4px 14px #102b1c25;font-size:12px;line-height:1.45}.leaflet-popup-content{font-size:12px;line-height:1.5}
+@media(max-width:850px){.workspace-grid{grid-template-columns:1fr}.detail-card{max-height:none}.bi-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-charts{grid-template-columns:1fr}.workspace-card #smartMap{height:390px}}
 </style>
 </head>
 <body>
-<header><div class="eyebrow">InovaCAR · Desafio 3</div><h1>CAR Acesso</h1><p>Explore conjuntos de dados do Cadastro Ambiental Rural com consultas seletivas, filtros por imóvel e recortes espaciais. A aplicação trabalha apenas com arquivos importados pelo responsável pelo ambiente.</p></header>
+<header><div class="eyebrow">InovaCAR · Inteligência territorial</div><h1>Descubra o que existe no território</h1><p>Descreva o que deseja encontrar. O InovaCAR identifica as informações disponíveis, explica as limitações e prepara a pesquisa — sem exigir que você escolha bases ou camadas.</p></header>
 <main>
+<section class="panel smart-search" id="smartSearch">
+<h2>O que você deseja descobrir sobre os imóveis rurais?</h2>
+<p class="muted">Escreva sua pergunta como faria a um especialista. Você não precisa conhecer nomes de arquivos, tabelas ou camadas.</p>
+<textarea id="intentQuestion" maxlength="2000" placeholder="Ex.: Encontre imóveis com mais de 80 hectares em Campinas, próximos de cursos d'água."></textarea>
+<div class="smart-examples">
+<button type="button" class="secondary" data-example="Encontre imóveis com mais de 80 hectares em Campinas.">Área dos imóveis</button>
+<button type="button" class="secondary" data-example="Mostre imóveis a até 500 metros de cursos d'água.">Proximidade de rios</button>
+<button type="button" class="secondary" data-example="Localize imóveis com menos de 30% de vegetação nativa.">Vegetação nativa</button>
+</div>
+<div class="actions"><button id="interpretIntent">Analisar minha pesquisa</button></div>
+<div id="intentStatus" class="status" role="status" aria-live="polite">A interpretação inicial informa o que pode ser pesquisado e o que ainda depende de dados ou definições adicionais.</div>
+<div id="intentResult" aria-live="polite"></div>
+<section id="researchWorkspace" hidden>
+ <div class="workspace-head"><div><span class="eyebrow">RESULTADOS DA PESQUISA</span><h2>Imóveis identificados no território</h2><p class="muted" id="workspaceSummary"></p></div><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div>
+ <div class="workspace-grid">
+  <section class="workspace-card"><div class="workspace-title"><h3>Mapa interativo dos imóveis</h3><span class="muted">Passe o mouse para visualizar · clique para abrir o perfil</span></div><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
+  <aside class="workspace-card detail-card" id="propertyDetail" aria-live="polite"><div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div></aside>
+ </div>
+ <section class="workspace-card bi-card"><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
+</section>
+<p class="notice">O sistema consulta automaticamente o perímetro público do SICAR e cruza evidências temáticas locais. Os limites são declaratórios e podem conter sobreposições; confira sempre a origem e a situação de cada registro.</p>
+</section>
+<details class="panel legacy-tools">
+<summary>Ferramentas técnicas por camada (modo avançado)</summary>
+<p class="muted">Estas ferramentas antigas permanecem disponíveis para inspeção técnica e compatibilidade. Não são o fluxo principal de pesquisa do InovaCAR.</p>
 <section class="panel">
 <h2>1. Conjunto de dados</h2>
 <div class="grid">
@@ -78,6 +106,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 </div>
 <div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona registros que compartilham o mesmo código entre os conjuntos migrados para o banco geográfico.</div>
 </section>
+</details>
 <p class="notice">Aviso: os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p>
 </main>
 <footer>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</footer>
@@ -85,7 +114,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,apiBase="/api/v1",backendName="duckdb";
+let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb";
 const pageSize=()=>Number($("pageSize").value);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className=error?"status error":"status";};
@@ -97,6 +126,98 @@ function bbox(){
  const nums=values.map(Number);
  if(nums.some(v=>!Number.isFinite(v))||nums[0]>=nums[2]||nums[1]>=nums[3])throw new Error("A caixa espacial é inválida: use X mínima menor que X máxima e Y mínima menor que Y máxima.");
  return nums;
+}
+function fmtNumber(value,digits=1){return Number(value).toLocaleString("pt-BR",{maximumFractionDigits:digits});}
+function renderBarChart(id,entries,kind){
+ const root=$(id);if(!entries.length){root.innerHTML='<p class="muted">Indicador indisponível nos dados carregados.</p>';return;}
+ const max=Math.max(1,...entries.map(x=>x.value));
+ root.innerHTML=entries.map(x=>'<button type="button" class="bar-row bi-filter" data-bi-kind="'+esc(kind)+'" data-bi-value="'+esc(x.label)+'" title="Filtrar imóveis no mapa por '+esc(x.label)+'"><span>'+esc(x.label)+'</span><span class="bar-track"><span class="bar-fill" style="width:'+Math.max(2,x.value/max*100)+'%"></span></span><b class="bar-value">'+fmtNumber(x.value,0)+'</b></button>').join("");
+}
+function showPropertyDetail(profile){
+ const root=$("propertyDetail");if(!profile){root.innerHTML='<div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div>';return;}
+ const fields=[["Código CAR",profile.cod_imovel],["Município",profile.municipio],["UF",profile.uf],["Área declarada",profile.declared_area_ha==null?"Não informada":fmtNumber(profile.declared_area_ha,2)+" ha"],["Situação declarada",profile.declared_status||"Não informada"],["Tipo",profile.tipo_imovel||"Não informado"],["Feições temáticas",profile.thematic_feature_count??0],["Perímetro",profile.perimeter_available?"Disponível":"Não disponível"]];
+ root.innerHTML='<h3>Perfil territorial do imóvel</h3><div class="detail-grid">'+fields.map(([k,v])=>'<div class="detail-item"><span>'+esc(k)+'</span><b>'+esc(v??"Não informado")+'</b></div>').join("")+'</div><div class="detail-section"><h4>Temas e evidências</h4><ul class="evidence-list">'+((profile.themes||[]).length?(profile.themes||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Não há evidências temáticas vinculadas neste resultado.</li>')+'</ul></div><div class="detail-section"><h4>Fontes</h4><ul class="evidence-list">'+((profile.sources||[]).length?(profile.sources||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Fonte não identificada.</li>')+'</ul></div><div class="detail-section"><h4>Interpretação e limitações</h4><p class="muted">Área e situação são atributos declarados no cadastro. O perímetro CAR não comprova propriedade, posse ou regularidade ambiental. A ausência de uma evidência temática não significa ausência do fenômeno no imóvel.</p></div>';
+}
+function renderResearchBI(results){
+ const profiles=results.property_profiles||[],areaValues=profiles.map(p=>Number(p.declared_area_ha)).filter(v=>Number.isFinite(v)&&v>=0),areaTotal=areaValues.reduce((a,b)=>a+b,0),statusCounts={},municipalityCounts={},areaBands={"Até 10 ha":0,"10–50 ha":0,"50–100 ha":0,"100–500 ha":0,"Acima de 500 ha":0};
+ profiles.forEach(p=>{const s=p.declared_status||"Não informada";statusCounts[s]=(statusCounts[s]||0)+1;const m=p.municipio||"Não informado";municipalityCounts[m]=(municipalityCounts[m]||0)+1;const a=Number(p.declared_area_ha);if(Number.isFinite(a)){const band=a<=10?"Até 10 ha":a<=50?"10–50 ha":a<=100?"50–100 ha":a<=500?"100–500 ha":"Acima de 500 ha";areaBands[band]++;}});
+ const sourceTotal=results.property_perimeter_total_matched;
+ $("biKpis").innerHTML=[["Imóveis carregados",fmtNumber(profiles.length,0)],["Total informado pela fonte",sourceTotal==null?"Não informado":fmtNumber(sourceTotal,0)],["Área declarada somada",areaValues.length?fmtNumber(areaTotal,2)+" ha":"Indisponível"],["Média da área declarada",areaValues.length?fmtNumber(areaTotal/areaValues.length,2)+" ha":"Indisponível"]].map(([k,v])=>'<div class="bi-kpi"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join("");
+ renderBarChart("statusChart",Object.entries(statusCounts).map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value),"status");
+ renderBarChart("areaChart",Object.entries(areaBands).map(([label,value])=>({label,value})),"area");
+ renderBarChart("municipalityChart",Object.entries(municipalityCounts).map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value).slice(0,8),"municipality");
+ $("biScope").textContent="Escopo: imóveis carregados";
+ $("biNotice").textContent="Indicadores calculados sobre os "+profiles.length+" perfis efetivamente carregados. "+(sourceTotal!=null?"A fonte informou "+sourceTotal+" registros no total; ":"A fonte não informou a contagem total; ")+"não extrapolamos médias, somas ou distribuições para imóveis não carregados. A área é a soma das áreas declaradas disponíveis, não uma medição independente dos polígonos.";
+}
+function applyBiFilter(kind,value){
+ if(!smartFeatureLayer)return;
+ let matched=0;
+ smartFeatureLayer.eachLayer(layer=>{
+  const p=layer.feature.properties||{},profile=(lastSearchResults?.property_profiles||[]).find(x=>String(x.cod_imovel)===String(p.cod_imovel));
+  let match=false;
+  if(kind==="status")match=String(p.status_imovel||profile?.declared_status||"Não informada")===value;
+  if(kind==="municipality")match=String(p.municipio||profile?.municipio||"Não informado")===value;
+  if(kind==="area"){
+   const area=Number(p.declared_area_ha??profile?.declared_area_ha);
+   const bands={"Até 10 ha":area<=10,"10–50 ha":area>10&&area<=50,"50–100 ha":area>50&&area<=100,"100–500 ha":area>100&&area<=500,"Acima de 500 ha":area>500};
+   match=Number.isFinite(area)&&!!bands[value];
+  }
+  if(match)matched++;
+  if(layer.setStyle)layer.setStyle({opacity:match?1:.18,fillOpacity:match?.32:.025,weight:match?3:1});
+ });
+ $("biScope").textContent="Filtro: "+value+" · "+matched+" feição(ões) correspondentes";
+}
+function renderResearchMap(results){
+ const features=results.features||[],profiles=results.property_profiles||[];
+ if(!window.L){status("intentStatus","A biblioteca cartográfica não carregou; dados e BI continuam disponíveis.",true);return;}
+ if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
+ if(smartFeatureLayer)smartFeatureLayer.remove();
+ const profileByCode=new Map(profiles.map(p=>[String(p.cod_imovel),p]));
+ smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
+  filter:f=>!!(f.geometry&&f.properties),
+  style:f=>f.properties.feature_kind==="property_perimeter"?{color:"#174ea6",weight:2,fillColor:"#3d85d8",fillOpacity:.13}:{color:"#07845f",weight:2,fillColor:"#07845f",fillOpacity:.25},
+  onEachFeature:(feature,layer)=>{
+   const p=feature.properties||{},code=String(p.cod_imovel||""),profile=profileByCode.get(code);
+   const summary="<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||profile?.municipio||"Não informado")+"<br><b>Área declarada:</b> "+esc(p.declared_area_ha??profile?.declared_area_ha??"Não informada")+" ha<br><b>Situação:</b> "+esc(p.status_imovel||profile?.declared_status||"Não informada")+"<br><b>Tipo:</b> "+(p.feature_kind==="property_perimeter"?"Perímetro CAR":"Evidência temática");
+   layer.bindTooltip(summary,{sticky:true,direction:"top",className:"property-hover"});
+   layer.on("click",()=>{if(profile)showPropertyDetail(profile);else showPropertyDetail({cod_imovel:code,municipio:p.municipio,declared_area_ha:p.declared_area_ha,declared_status:p.status_imovel,thematic_feature_count:1,themes:p.theme?[p.theme]:[],sources:[p.source_file||"Fonte não informada"],perimeter_available:p.feature_kind==="property_perimeter"});smartFeatureLayer.eachLayer(other=>{if(other.setStyle){const op=other.feature.properties||{};other.setStyle({weight:String(op.cod_imovel)===code?4:2,fillOpacity:String(op.cod_imovel)===code?0.28:0.12});}});});
+  }
+ }).addTo(smartMap);
+ const parcelLayers=smartFeatureLayer.getLayers().filter(l=>l.feature.properties.feature_kind==="property_perimeter");
+ if(parcelLayers.length){const bounds=L.featureGroup(parcelLayers).getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:13});}
+ setTimeout(()=>smartMap.invalidateSize(),100);
+}
+async function interpretIntent(){
+ const question=$("intentQuestion").value.trim();
+ if(question.length<5){status("intentStatus","Escreva uma pergunta um pouco mais detalhada.",true);return;}
+ status("intentStatus","Analisando a pergunta e verificando o catálogo semântico…");
+ $("intentResult").innerHTML="";$("researchWorkspace").hidden=true;
+ try{
+  const response=await fetch("/api/v1/search/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.detail||"Não foi possível interpretar a pergunta.");
+  const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results;
+  let content='<div class="smart-result"><b>Resultado da pesquisa</b>';
+  if(supported.length){content+='<h3>Critérios aplicados</h3><ul>'+supported.map(item=>'<li><b>'+esc(item.concept)+'</b> — '+esc(item.value||item.definition||"Critério reconhecido")+'</li>').join("")+'</ul>';}
+  if(unsupported.length){content+='<h3>Critérios não avaliáveis</h3><ul>'+unsupported.map(item=>'<li class="unsupported"><b>'+esc(item.concept)+'</b>: '+esc(item.reason)+'</li>').join("")+'</ul>';}
+  if(results){
+   content+='<h3>'+Number(results.distinct_property_codes||0)+' imóveis carregados</h3><p>'+Number(results.property_perimeter_returned_count||0)+' perímetros CAR exibidos; total informado pela fonte: '+(results.property_perimeter_total_matched==null?'não informado':Number(results.property_perimeter_total_matched).toLocaleString('pt-BR'))+'. '+Number(results.returned_feature_count||0)+' geometrias no mapa. '+Number(results.matched_feature_count||0)+' registros temáticos encontrados em '+Number(results.eligible_dataset_count||0)+' conjuntos.</p>';
+   const profiles=results.property_profiles||[];
+   if(profiles.length){content+='<h3>Perfis territoriais consolidados por código CAR</h3><ul>'+profiles.slice(0,30).map(profile=>'<li><b>'+esc(profile.cod_imovel)+'</b> — '+esc(profile.municipio||'município não informado')+'<br><span class="muted">'+(profile.perimeter_available?'Perímetro SICAR · ':'Sem perímetro · ')+(profile.declared_area_ha!==null?esc(profile.declared_area_ha)+' ha declarados · ':'')+(profile.declared_status?'Situação '+esc(profile.declared_status)+' · ':'')+Number(profile.thematic_feature_count||0)+' feição(ões) temáticas · Temas: '+esc((profile.themes||[]).join(', ')||'não informado')+' · Fontes: '+esc((profile.sources||[]).join(', '))+'</span></li>').join('')+'</ul>';if(profiles.length>30)content+='<p class="muted">Exibindo 30 de '+profiles.length+' perfis. O total completo permanece na resposta da API.</p>';}
+   if(results.failed_datasets&&results.failed_datasets.length)content+='<p class="unsupported">Falhas em '+results.failed_datasets.length+' conjunto(s); confira a disponibilidade das fontes.</p>';
+   lastSearchResults=results;$("researchWorkspace").hidden=false;
+   $("workspaceSummary").textContent=Number(results.distinct_property_codes||0).toLocaleString("pt-BR")+" imóveis carregados · fonte: "+(results.perimeter_source||"fonte não informada")+".";
+   renderResearchMap(results);renderResearchBI(results);showPropertyDetail(null);
+   status("mapStatus","Mapa principal atualizado com perímetros CAR e evidências temáticas separadas.");
+  }
+  if(!supported.length&&!unsupported.length){content+='<p>Não identifiquei critérios objetivos nesta pergunta. Tente informar um município ou característica mensurável.</p>';}
+  content+='<p class="muted">'+esc(payload.message||"")+'</p>';
+  if(payload.results&&payload.results.perimeter_source_error)content+='<p class="unsupported">A consulta ao perímetro público falhou ('+esc(payload.results.perimeter_source_error)+'). As geometrias exibidas podem ser apenas temáticas.</p>';
+  if(payload.map_notice)content+='<p class="unsupported">'+esc(payload.map_notice)+'</p>';
+  content+='</div>';
+  $("intentResult").innerHTML=content;
+  status("intentStatus",payload.execution_status==="completed_with_limits"?"Pesquisa executada com limites e evidências.":(payload.message||"Pesquisa não executada."));
+ }catch(error){status("intentStatus","Falha ao analisar a pergunta: "+error.message,true);}
 }
 function renderFilters(){
  const items=Object.entries(filters);
@@ -199,6 +320,10 @@ async function related(){
   $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+(m.truncated?m.records.length+' de '+m.total+' registros (truncado)':m.records.length+' registro(s)')+'<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
  }catch(e){$("relatedResults").textContent="Erro: "+e.message;}
 }
+$("interpretIntent").addEventListener("click",interpretIntent);
+$("clearSelection").addEventListener("click",()=>{showPropertyDetail(null);if(smartFeatureLayer)smartFeatureLayer.eachLayer(layer=>{if(layer.setStyle){const p=layer.feature.properties||{};layer.setStyle({opacity:1,weight:2,fillOpacity:p.feature_kind==="property_perimeter"?.13:.25});}});if(lastSearchResults)renderResearchBI(lastSearchResults);});
+$("researchWorkspace").addEventListener("click",event=>{const button=event.target.closest("[data-bi-kind]");if(button)applyBiFilter(button.dataset.biKind,button.dataset.biValue);});
+document.querySelectorAll("[data-example]").forEach(button=>button.addEventListener("click",()=>{$("intentQuestion").value=button.dataset.example;$("intentQuestion").focus();}));
 $("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;lastRequest=null;$("export").disabled=true;$("filterValue").value="";renderFilters();});
 $("runQuery").addEventListener("click",()=>runQuery(true));
 $("clear").addEventListener("click",()=>{filters={};offset=0;lastRequest=null;$("export").disabled=true;renderFilters();$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";$("results").innerHTML='<div class="empty">Filtros limpos.</div>';$("total").textContent="—";$("shown").textContent="—";$("previous").disabled=true;$("next").disabled=true;if(featureLayer){featureLayer.remove();featureLayer=null;}});

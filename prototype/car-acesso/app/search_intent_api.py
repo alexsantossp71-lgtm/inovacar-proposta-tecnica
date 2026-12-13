@@ -1,0 +1,376 @@
+"""Interpretação determinística inicial de perguntas territoriais.
+
+Este módulo NÃO executa consultas nem usa IA. Ele converte padrões explícitos
+em critérios candidatos e marca como não avaliáveis conceitos sem fonte validada.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Any
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+from app.postgis import connect, dsn_configured, query_features
+from app.semantic_catalog import build_semantic_catalog
+from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
+from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters
+
+router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
+
+
+class InterpretRequest(BaseModel):
+    question: str = Field(min_length=5, max_length=2000)
+
+
+def _normalize(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.casefold())
+    return "".join(char for char in value if not unicodedata.combining(char))
+
+
+def _catalog() -> dict[str, Any]:
+    if not dsn_configured():
+        return {"available": False, "concepts": {}}
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT metadata FROM car_datasets ORDER BY dataset_id"
+        ).fetchall()
+    payload = build_semantic_catalog([row[0] for row in rows])
+    return {
+        "available": True,
+        "concepts": {item["concept_id"]: item for item in payload["concepts"]},
+    }
+
+
+def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]:
+    """Extrai somente critérios reconhecidos por padrões explícitos e expõe lacunas."""
+    text = _normalize(question)
+    concepts = catalog.get("concepts", {})
+    criteria: list[dict[str, Any]] = []
+    unsupported: list[dict[str, str]] = []
+
+    municipality = re.search(r"\b(?:em|no município de|no municipio de|na cidade de)\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto|ativos|ativas|ativo|ativa|pendentes|pendente|suspensos|suspensas|suspenso|suspensa|cancelados|canceladas|cancelado|cancelada)\b|$)", question, re.IGNORECASE)
+    if municipality:
+        name = municipality.group(1).strip(" .,-")
+        concept = concepts.get("municipality", {})
+        criteria.append({
+            "concept": "municipality",
+            "value": name,
+            "field": "municipio",
+            "status": "candidate",
+            "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "sicar_wfs_sp", "source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}],
+            "definition": concept.get("definition") or "Município informado no perímetro declarado do CAR.",
+            "caution": concept.get("caution") or "Nesta versão, o conector territorial está restrito à camada estadual de São Paulo.",
+        })
+
+    area = re.search(
+        r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
+        text,
+    )
+    if area:
+        operator = ">" if area.group(1) in {"mais de", "acima de", "maior que", "superior a"} else "<"
+        value = float(area.group(2).replace(",", "."))
+        municipality_available = any(item["concept"] == "municipality" for item in criteria)
+        if municipality_available and value > 0:
+            criteria.append({"concept": "property_area", "value": value, "operator": operator, "unit": "ha", "field": "area", "status": "candidate", "sources": [{"source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": "Área total declarada do imóvel no CAR, em hectares.", "caution": "Área declarada no cadastro; não é medição independente nem certificação fundiária."})
+        else:
+            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "A área total declarada pode ser filtrada no SICAR quando a pesquisa também delimita um município. Informe o município para evitar uma consulta estadual ampla."})
+
+    distance = re.search(
+        r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
+        text,
+    )
+    if distance or any(term in text for term in ("perto de rios", "proximo de rios", "cursos d'agua", "cursos dagua")):
+        requested = float(distance.group(1).replace(",", ".")) if distance else None
+        unsupported.append({
+            "concept": "distance_to_hydrography",
+            "requested_value": str(requested) if requested is not None else "não especificado",
+            "unit": "m",
+            "reason": (
+                "Há conjuntos temáticos de hidrografia, mas ainda não foi validado "
+                "um perímetro integral do imóvel para calcular a distância solicitada."
+            ),
+        })
+
+    vegetation = re.search(
+        r"(?:menos de|abaixo de|inferior a)\s*(\d+(?:[.,]\d+)?)\s*%",
+        text,
+    )
+    if vegetation and any(term in text for term in ("vegetacao", "vegetal", "nativa")):
+        unsupported.append({
+            "concept": "native_vegetation_percentage",
+            "requested_value": vegetation.group(1).replace(",", "."),
+            "unit": "%",
+            "reason": (
+                "A presença de uma camada de vegetação não define, por si só, "
+                "o percentual dentro do imóvel. Faltam perímetro validado, período "
+                "e método de cálculo confirmados."
+            ),
+        })
+
+    status_values = {
+        "ativo": ("AT", "Ativo"), "ativa": ("AT", "Ativo"), "ativos": ("AT", "Ativo"), "ativas": ("AT", "Ativo"),
+        "pendente": ("PE", "Pendente"), "pendentes": ("PE", "Pendente"),
+        "suspenso": ("SU", "Suspenso"), "suspensa": ("SU", "Suspenso"), "suspensos": ("SU", "Suspenso"), "suspensas": ("SU", "Suspenso"),
+        "cancelado": ("CA", "Cancelado"), "cancelada": ("CA", "Cancelado"), "cancelados": ("CA", "Cancelado"), "canceladas": ("CA", "Cancelado"),
+    }
+    requested_status = next(((code, label) for word, (code, label) in status_values.items() if re.search(r"\b" + word + r"\b", text)), None)
+    if requested_status or any(term in text for term in ("situacao", "status")):
+        concept = concepts.get("declared_status", {})
+        if requested_status:
+            criteria.append({"concept": "declared_status", "value": requested_status[0], "label": requested_status[1], "field": "status_imovel", "status": "candidate", "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "sicar_wfs_sp", "source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": concept.get("definition") or "Situação declarada no CAR.", "caution": concept.get("caution") or "Situação cadastral declarada; não certifica regularidade ambiental ou fundiária."})
+        else:
+            unsupported.append({"concept": "declared_status", "requested_value": requested_status[1] if requested_status else "situação não especificada", "unit": "", "reason": "Informe ativo, pendente, suspenso ou cancelado; a situação é declaratória e não certifica regularidade."})
+
+    return {
+        "question": question,
+        "mode": "deterministic_preview",
+        "criteria": criteria,
+        "unsupported_criteria": unsupported,
+        "needs_clarification": not criteria and not unsupported,
+        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area"} for item in criteria),
+        "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
+        "message": (
+            "Município, área declarada e situação cadastral podem ser consultados no WFS público do SICAR/SP. "
+            "A cobertura deste conector é estadual (São Paulo); critérios ambientais permanecem bloqueados "
+            "até que exista método espacial validado."
+        ),
+        "catalog_available": catalog.get("available", False),
+    }
+
+
+@router.post("/interpret")
+def interpret_search(request: InterpretRequest) -> dict[str, Any]:
+    try:
+        catalog = _catalog()
+    except Exception as exc:
+        # Não vazar DSN, credenciais ou detalhes internos da conexão.
+        return {
+            "question": request.question,
+            "mode": "deterministic_preview",
+            "criteria": [],
+            "unsupported_criteria": [],
+            "needs_clarification": True,
+            "executable": False,
+            "execution_status": "catalog_unavailable",
+            "message": f"Não foi possível consultar o catálogo semântico ({type(exc).__name__}).",
+            "catalog_available": False,
+        }
+    return interpret_question(request.question, catalog)
+
+
+def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Agrupa perímetros e evidências temáticas pelo código CAR."""
+    profiles: dict[str, dict[str, Any]] = {}
+    for feature in features:
+        props = feature.get("properties") or {}
+        code = str(props.get("cod_imovel") or "").strip()
+        if not code:
+            continue
+        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "uf": props.get("uf"), "tipo_imovel": props.get("tipo_imovel"), "themes": [], "sources": [], "thematic_feature_count": 0, "perimeter_available": False, "declared_area_ha": None, "declared_status": None})
+        source = props.get("source_file") or props.get("dataset_id")
+        if source and source not in profile["sources"]:
+            profile["sources"].append(source)
+        if props.get("feature_kind") == "property_perimeter":
+            profile["perimeter_available"] = True
+            profile["declared_area_ha"] = props.get("declared_area_ha")
+            profile["declared_status"] = props.get("status_imovel")
+            profile["uf"] = props.get("uf") or profile["uf"]
+            profile["tipo_imovel"] = props.get("tipo_imovel") or profile["tipo_imovel"]
+        else:
+            profile["thematic_feature_count"] += 1
+            theme = props.get("theme") or props.get("dataset_id")
+            if theme and theme not in profile["themes"]:
+                profile["themes"].append(theme)
+    return profiles
+@router.get("/source-health")
+def source_health(municipality: str = "Campinas") -> dict[str, Any]:
+    """Diagnóstico leve da fonte pública IBAMA; não expõe identificadores CAR."""
+    name = municipality.strip()
+    if not 2 <= len(name) <= 80 or any(ord(char) < 32 for char in name):
+        return {"status": "invalid_request", "message": "Informe um município válido."}
+    try:
+        result = fetch_arcgis_property_perimeters(name, uf="SP", limit=1, offset=0, timeout=8)
+        sample = (result.get("features") or [None])[0]
+        properties = (sample or {}).get("properties") or {}
+        geometry = (sample or {}).get("geometry") or {}
+        return {
+            "status": "available" if sample and geometry else "no_matching_features",
+            "source": result.get("source"),
+            "layer": result.get("layer"),
+            "municipality_tested": name,
+            "matched_count": result.get("number_matched"),
+            "sample_count": result.get("number_returned", 0),
+            "geometry_type": geometry.get("type"),
+            "required_attributes_present": all(properties.get(key) is not None for key in ("cod_imovel", "municipio", "uf")),
+            "crs": result.get("crs"),
+            "notice": "Diagnóstico de disponibilidade; não representa uma pesquisa completa nem valida os atributos declaratórios.",
+        }
+    except Exception as exc:
+        return {
+            "status": "unavailable",
+            "source": "IBAMA ArcGIS REST",
+            "municipality_tested": name,
+            "error_type": type(exc).__name__,
+            "message": "A fonte não respondeu à consulta diagnóstica. Nenhum dado de imóvel foi retornado.",
+        }
+
+
+@router.post("/execute")
+def execute_search(request: InterpretRequest) -> dict[str, Any]:
+    """Cruza perímetros declarados do SICAR com evidências temáticas do PostGIS."""
+    try:
+        catalog = _catalog()
+        plan = interpret_question(request.question, catalog)
+        if not catalog.get("available"):
+            return {**plan, "execution_status": "catalog_unavailable", "results": None}
+        if plan["unsupported_criteria"]:
+            return {
+                **plan,
+                "execution_status": "blocked_by_unavailable_criteria",
+                "results": None,
+                "message": "A pesquisa não foi executada porque há critérios que não podem ser avaliados com segurança.",
+            }
+        if not plan["executable"]:
+            return {
+                **plan,
+                "execution_status": "needs_clarification",
+                "results": None,
+                "message": "Informe pelo menos um município e um critério reconhecido para executar a pesquisa.",
+            }
+
+        filters: dict[str, Any] = {}
+        for criterion in plan["criteria"]:
+            if criterion["concept"] == "municipality":
+                filters["municipio"] = {"$ilike": criterion["value"]}
+            elif criterion["concept"] in {"declared_status", "property_area"}:
+                continue
+            else:
+                return {
+                    **plan,
+                    "execution_status": "unsupported_filter",
+                    "results": None,
+                    "message": "Um dos filtros reconhecidos ainda não possui executor validado.",
+                }
+
+        with connect() as conn:
+            rows = conn.execute(
+                "SELECT metadata FROM car_datasets ORDER BY dataset_id"
+            ).fetchall()
+        datasets = [row[0] for row in rows]
+        eligible = [
+            meta for meta in datasets
+            if meta.get("geometry_column")
+            and all(
+                field in {column.get("name") for column in (meta.get("columns") or [])}
+                for field in ("cod_imovel", "municipio", *filters.keys())
+            )
+        ]
+        features: list[dict[str, Any]] = []
+        errors: list[dict[str, str]] = []
+        total_records = 0
+        for meta in eligible:
+            dataset_id = str(meta["dataset_id"])
+            try:
+                result = query_features(
+                    dataset_id,
+                    filters=filters,
+                    limit=100,
+                    offset=0,
+                    include_geometry=True,
+                    target_srid=int(meta["srs_id"]) if meta.get("srs_id") else None,
+                )
+                total_records += result["total"]
+                for record in result["records"]:
+                    geometry = record.get("geometry")
+                    if geometry is None:
+                        continue
+                    props = record.get("properties") or {}
+                    features.append({
+                        "type": "Feature",
+                        "geometry": geometry,
+                        "properties": {
+                            "cod_imovel": props.get("cod_imovel"),
+                            "municipio": props.get("municipio"),
+                            "dataset_id": dataset_id,
+                            "source_file": meta.get("file_name"),
+                            "feature_kind": "thematic",
+                            "theme": props.get("nom_tema"),
+                        },
+                    })
+            except Exception as exc:
+                errors.append({"dataset_id": dataset_id, "error": type(exc).__name__})
+
+        thematic_features = features
+        municipality = next((item["value"] for item in plan["criteria"] if item["concept"] == "municipality"), None)
+        status_code = next((item["value"] for item in plan["criteria"] if item["concept"] == "declared_status"), None)
+        area_criterion = next((item for item in plan["criteria"] if item["concept"] == "property_area"), None)
+        perimeter_result = None
+        perimeter_errors: list[str] = []
+        perimeter_kwargs = {
+            "status": status_code,
+            "area_operator": area_criterion.get("operator") if area_criterion else None,
+            "area_hectares": area_criterion.get("value") if area_criterion else None,
+            "limit": 100,
+            "offset": 0,
+        }
+        # IBAMA ArcGIS é tentado primeiro; SICAR WFS permanece como fallback.
+        for provider in (fetch_arcgis_property_perimeters, fetch_wfs_property_perimeters):
+            try:
+                perimeter_result = provider(municipality, **perimeter_kwargs)
+                if perimeter_result and perimeter_result.get("features") is not None:
+                    break
+            except Exception as exc:
+                perimeter_errors.append(type(exc).__name__)
+        if not perimeter_result:
+            # Falha fechada: sem perímetro não existe conjunto confiável de imóveis
+            # para apresentar como resultado. Evidências temáticas isoladas não são imóveis.
+            return {
+                **plan,
+                "execution_status": "perimeter_source_unavailable",
+                "results": None,
+                "message": "Não foi possível obter os perímetros CAR nas fontes públicas consultadas. Nenhum imóvel foi apresentado como resultado.",
+                "source_errors": perimeter_errors,
+                "map_notice": "Pesquisa não concluída: feições temáticas isoladas não permitem identificar com segurança os imóveis correspondentes.",
+            }
+
+        perimeter_features = perimeter_result["features"]
+        perimeter_codes = {feature["properties"]["cod_imovel"] for feature in perimeter_features}
+        thematic_features = [feature for feature in thematic_features if feature["properties"].get("cod_imovel") in perimeter_codes]
+        features = perimeter_features + thematic_features
+        profiles = _aggregate_property_profiles(features)
+        return {
+            **plan,
+            "execution_status": "completed_with_limits",
+            "results": {
+                "type": "FeatureCollection",
+                "features": features,
+                "matched_feature_count": total_records,
+                "property_perimeter_total_matched": perimeter_result.get("number_matched"),
+                "property_perimeter_returned_count": len(perimeter_features),
+                "perimeter_source_error": None,
+                "returned_feature_count": len(features),
+                "distinct_property_codes": len(profiles),
+                "property_profiles": sorted(profiles.values(), key=lambda item: item["cod_imovel"]),
+                "eligible_dataset_count": len(eligible),
+                "perimeter_source": perimeter_result["source"],
+                "failed_datasets": errors,
+            },
+            "map_notice": (
+                "Perímetros CAR são geometrias declaradas e podem conter sobreposições ou inconsistências. "
+                "Feições temáticas são mostradas separadamente e não substituem o limite cadastral."
+            ),
+        }
+    except Exception as exc:
+        return {
+            "question": request.question,
+            "mode": "deterministic_preview",
+            "criteria": [],
+            "unsupported_criteria": [],
+            "needs_clarification": True,
+            "executable": False,
+            "execution_status": "search_failed",
+            "results": None,
+            "message": f"Não foi possível executar a pesquisa ({type(exc).__name__}).",
+        }
