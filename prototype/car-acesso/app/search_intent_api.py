@@ -168,14 +168,14 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
         code = str(props.get("cod_imovel") or "").strip()
         if not code:
             continue
-        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "themes": [], "sources": [], "thematic_feature_count": 0, "perimeter_available": False, "declared_area_ha": None, "declared_status": None})
+        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "uf": props.get("uf"), "tipo_imovel": props.get("tipo_imovel"), "themes": [], "sources": [], "thematic_feature_count": 0, "perimeter_available": False, "declared_area_ha": None, "declared_status": None})
         source = props.get("source_file") or props.get("dataset_id")
         if source and source not in profile["sources"]:
             profile["sources"].append(source)
         if props.get("feature_kind") == "property_perimeter":
             profile["perimeter_available"] = True
             profile["declared_area_ha"] = props.get("declared_area_ha")
-            profile["declared_status"] = props.get("status_imovel")
+            profile["declared_status"] = props.get("status_imovel")\n            profile["uf"] = props.get("uf") or profile["uf"]\n            profile["tipo_imovel"] = props.get("tipo_imovel") or profile["tipo_imovel"]
         else:
             profile["thematic_feature_count"] += 1
             theme = props.get("theme") or props.get("dataset_id")
