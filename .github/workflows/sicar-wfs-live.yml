@@ -1,4 +1,4 @@
-name: SICAR WFS — smoke test ao vivo
+name: Perímetros CAR — smoke tests ao vivo
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
       - feat/pesquisa-territorial-por-intencao
     paths:
       - "prototype/car-acesso/tests/sicar_live_smoke.py"
+      - "prototype/car-acesso/tests/sicar_arcgis_live_smoke.py"
+      - "prototype/car-acesso/app/sicar_arcgis.py"
       - ".github/workflows/sicar-wfs-live.yml"
   workflow_dispatch:
   schedule:
@@ -23,5 +25,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Consultar GetCapabilities e um imóvel de Campinas
+      - name: Consultar ArcGIS/IBAMA e um perímetro de Campinas (fonte principal)
+        run: python prototype/car-acesso/tests/sicar_arcgis_live_smoke.py
+      - name: Consultar GetCapabilities e um imóvel de Campinas (fallback WFS)
+        continue-on-error: true
         run: python prototype/car-acesso/tests/sicar_live_smoke.py
