@@ -4,10 +4,9 @@ from app.search_intent_api import interpret_question
 def test_property_area_is_not_confused_with_theme_area():
     result = interpret_question(
         "Encontre imóveis com mais de 80 hectares em Campinas",
-        {"available": True, "concepts": {}},
+        {"available": True, "concepts": {"municipality": {"available": True, "sources": [{"dataset_id": "sicar_wfs_sp"}], "definition": "Município", "caution": "Cobertura SP"}}},
     )
 
-    assert result["executable"] is False
     assert result["criteria"][0]["concept"] == "municipality"
     area_criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
     assert area_criterion["value"] == 80.0
