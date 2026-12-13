@@ -71,20 +71,17 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             })
 
     area = re.search(
-        r"(?:mais de|acima de|maior que|superior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
+        r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:ha|hectares?)\\b",
         text,
     )
     if area:
-        value = float(area.group(1).replace(",", "."))
-        unsupported.append({
-            "concept": "property_area",
-            "requested_value": value,
-            "unit": "ha",
-            "reason": (
-                "O catálogo atual confirma área de feições temáticas, não a área total "
-                "do imóvel. É necessário validar uma fonte de perímetros/área cadastral."
-            ),
-        })
+        operator = ">" if area.group(1) in {"mais de", "acima de", "maior que", "superior a"} else "<"
+        value = float(area.group(2).replace(",", "."))
+        municipality_available = any(item["concept"] == "municipality" for item in criteria)
+        if municipality_available and value > 0:
+            criteria.append({"concept": "property_area", "value": value, "operator": operator, "unit": "ha", "field": "area", "status": "candidate", "sources": [{"source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": "Área total declarada do imóvel no CAR, em hectares.", "caution": "Área declarada no cadastro; não é medição independente nem certificação fundiária."})
+        else:
+            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "A área total declarada pode ser filtrada no SICAR quando a pesquisa também delimita um município. Informe o município para evitar uma consulta estadual ampla."})
 
     distance = re.search(
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
@@ -138,7 +135,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status"} for item in criteria),
+        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area"} for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
             "Critérios reconhecidos podem ser usados apenas em uma busca de feições temáticas; "
