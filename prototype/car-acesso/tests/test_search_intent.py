@@ -89,3 +89,27 @@ def test_status_is_not_executable_until_a_validated_executor_exists():
 
     assert result["criteria"][0]["concept"] == "declared_status"
     assert result["executable"] is False
+
+
+def test_status_filter_requires_a_specific_declared_status():
+    catalog = {
+        "available": True,
+        "concepts": {"declared_status": {"available": True, "sources": [{"dataset_id": "themes"}], "definition": "Situação declarada", "caution": "Não certifica regularidade"}},
+    }
+    result = interpret_question("Encontre imóveis ativos em Campinas", catalog)
+    assert result["executable"] is True
+    assert any(item["concept"] == "declared_status" and item["value"] == "AT" for item in result["criteria"])
+    assert any(item["concept"] == "municipality" for item in result["criteria"])
+
+def test_property_profiles_group_thematic_records_by_car_code():
+    from app.search_intent_api import _aggregate_property_profiles
+    features = [
+        {"properties": {"cod_imovel": "CAR-1", "municipio": "Campinas", "theme": "APP", "source_file": "app.gpkg"}},
+        {"properties": {"cod_imovel": "CAR-1", "municipio": "Campinas", "theme": "Reserva Legal", "source_file": "rl.gpkg"}},
+        {"properties": {"cod_imovel": "CAR-2", "municipio": "Campinas", "theme": "APP", "source_file": "app.gpkg"}},
+    ]
+    profiles = _aggregate_property_profiles(features)
+    assert set(profiles) == {"CAR-1", "CAR-2"}
+    assert profiles["CAR-1"]["themes"] == ["APP", "Reserva Legal"]
+    assert profiles["CAR-1"]["thematic_feature_count"] == 2
+    assert profiles["CAR-1"]["sources"] == ["app.gpkg", "rl.gpkg"]
