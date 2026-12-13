@@ -62,7 +62,8 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
     monkeypatch.setattr(search_intent_api, "connect", fake_connect)
     monkeypatch.setattr(search_intent_api, "query_features", fake_query_features)
-    monkeypatch.setattr(search_intent_api, "fetch_property_perimeters", fake_perimeters)
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_perimeters)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")))
 
     result = search_intent_api.execute_search(
         InterpretRequest(question="Encontre imóveis ativos com mais de 80 hectares em Campinas")
