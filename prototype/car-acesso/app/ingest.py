@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import re
 import sqlite3
 import struct
+import tempfile
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -221,27 +224,76 @@ def ingest_gpkg(
                 sql_type = "BLOB" if col_name == layer.get("geometry_column") else _sqlite_type(col["type"] or "")
                 definitions.append(f"{_sql_ident(col_name)} {sql_type}")
                 columns.append({"name": col_name, "type": sql_type})
+            blob_columns = {col["name"] for col in columns if col["type"] == "BLOB"}
             geometry_column = layer.get("geometry_column")
             bbox_columns = ["__bbox_min_x", "__bbox_min_y", "__bbox_max_x", "__bbox_max_y"] if geometry_column else []
             for bbox_column in bbox_columns:
                 definitions.append(f"{_sql_ident(bbox_column)} DOUBLE")
                 columns.append({"name": bbox_column, "type": "DOUBLE"})
-            target.execute(f"CREATE OR REPLACE TABLE {_sql_ident(table_name)} ({', '.join(definitions)})")
             cursor = source.execute(f"SELECT * FROM {quoted_source}")
             names = [d[0] for d in cursor.description]
             insert_names = names + bbox_columns
-            placeholders = ", ".join(["?"] * len(insert_names))
-            insert_sql = f"INSERT INTO {_sql_ident(table_name)} VALUES ({placeholders})"
+            col_types = {col["name"]: col["type"] for col in columns}
             count = 0
-            while batch := cursor.fetchmany(1000):
-                values = []
-                for row in batch:
-                    record = [row[name] for name in names]
-                    if geometry_column:
-                        record.extend(_geometry_bounds(row[geometry_column]) or (None, None, None, None))
-                    values.append(tuple(record))
-                target.executemany(insert_sql, values)
-                count += len(values)
+            null_token = f"__CAR_NULL_{uuid.uuid4().hex}__"
+            max_line_size = 20_000_000
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                stage_csv = Path(tmp_dir) / "stage.csv"
+                with stage_csv.open("w", newline="", encoding="utf-8") as stream:
+                    writer = csv.writer(stream, delimiter=",", quotechar='"', quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
+                    writer.writerow(insert_names)
+                    while batch := cursor.fetchmany(1000):
+                        for row in batch:
+                            record: list[Any] = []
+                            row_len = 0
+                            for name in names:
+                                val = row[name]
+                                if val is None:
+                                    cell: Any = null_token
+                                elif name in blob_columns or isinstance(val, (bytes, bytearray, memoryview)):
+                                    cell = bytes(val).hex()
+                                elif isinstance(val, str):
+                                    cell = val.replace("\x00", "") if "\x00" in val else val
+                                else:
+                                    cell = val
+                                row_len += len(cell) if isinstance(cell, str) else 24
+                                record.append(cell)
+                            if geometry_column:
+                                bounds = _geometry_bounds(row[geometry_column]) or (None, None, None, None)
+                                for bval in bounds:
+                                    record.append(null_token if bval is None else bval)
+                            max_line_size = max(max_line_size, row_len + 65536)
+                            writer.writerow(record)
+                            count += 1
+
+                if count == 0:
+                    target.execute(f"CREATE OR REPLACE TABLE {_sql_ident(table_name)} ({', '.join(definitions)})")
+                else:
+                    csv_col_map = ", ".join(
+                        f"{_sql_string(name)}: {_sql_string('VARCHAR' if name in blob_columns else col_types[name])}"
+                        for name in insert_names
+                    )
+                    select_cols = ", ".join(
+                        f"from_hex({_sql_ident(name)}) AS {_sql_ident(name)}"
+                        if name in blob_columns
+                        else _sql_ident(name)
+                        for name in insert_names
+                    )
+                    target.execute(f"""
+                        CREATE OR REPLACE TABLE {_sql_ident(table_name)} AS
+                        SELECT {select_cols}
+                        FROM read_csv(
+                            {_sql_string(stage_csv.as_posix())},
+                            header = true,
+                            delim = ',',
+                            quote = '"',
+                            escape = '"',
+                            new_line = '\\n',
+                            nullstr = {_sql_string(null_token)},
+                            max_line_size = {max_line_size},
+                            columns = {{{csv_col_map}}}
+                        )
+                    """)
             pending.append({
                 "dataset_id": _slug(path, source_table),
                 "table_name": table_name,
@@ -264,6 +316,7 @@ def ingest_gpkg(
         result["layer"] = item["layer"]
         results.append(result)
     return results
+
 
 def ingest_file(file_path: str | Path, **kwargs: Any) -> Any:
     suffix = Path(file_path).suffix.lower()
