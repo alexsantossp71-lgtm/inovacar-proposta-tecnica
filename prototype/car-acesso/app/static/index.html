@@ -27,11 +27,28 @@ button.secondary{background:#e8f0ec;color:#174b3c}button:disabled{opacity:.48;cu
 footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-size:12px}
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
 @media(max-width:480px){.grid{grid-template-columns:1fr}main{padding:0 10px}.panel{padding:15px}header{padding:22px 16px}}
-</style>
+textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;border-radius:10px;background:#fff;color:#172b25;font:inherit;line-height:1.5;resize:vertical}.smart-search{border:2px solid #b9d8ca}.smart-search textarea{margin-top:8px}.smart-examples{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.smart-examples button{font-size:12px;padding:7px 10px}.smart-result{margin-top:14px;padding:14px;border:1px solid #dce7e1;border-radius:10px;background:#f8fbf9}.smart-result ul{padding-left:20px;margin:8px 0}.smart-result li{margin:6px 0}.smart-result .unsupported{color:#8a4b13}.legacy-tools{margin-top:18px}.legacy-tools summary{cursor:pointer;font-weight:750;color:#31594b;padding:4px}.smart-search .status{white-space:pre-wrap}</style>
 </head>
 <body>
-<header><div class="eyebrow">InovaCAR · Desafio 3</div><h1>CAR Acesso</h1><p>Explore conjuntos de dados do Cadastro Ambiental Rural com consultas seletivas, filtros por imóvel e recortes espaciais. A aplicação trabalha apenas com arquivos importados pelo responsável pelo ambiente.</p></header>
+<header><div class="eyebrow">InovaCAR · Inteligência territorial</div><h1>Descubra o que existe no território</h1><p>Descreva o que deseja encontrar. O InovaCAR identifica as informações disponíveis, explica as limitações e prepara a pesquisa — sem exigir que você escolha bases ou camadas.</p></header>
 <main>
+<section class="panel smart-search" id="smartSearch">
+<h2>O que você deseja descobrir sobre os imóveis rurais?</h2>
+<p class="muted">Escreva sua pergunta como faria a um especialista. Você não precisa conhecer nomes de arquivos, tabelas ou camadas.</p>
+<textarea id="intentQuestion" maxlength="2000" placeholder="Ex.: Encontre imóveis com mais de 80 hectares em Campinas, próximos de cursos d'água."></textarea>
+<div class="smart-examples">
+<button type="button" class="secondary" data-example="Encontre imóveis com mais de 80 hectares em Campinas.">Área dos imóveis</button>
+<button type="button" class="secondary" data-example="Mostre imóveis a até 500 metros de cursos d'água.">Proximidade de rios</button>
+<button type="button" class="secondary" data-example="Localize imóveis com menos de 30% de vegetação nativa.">Vegetação nativa</button>
+</div>
+<div class="actions"><button id="interpretIntent">Analisar minha pesquisa</button></div>
+<div id="intentStatus" class="status" role="status" aria-live="polite">A interpretação inicial informa o que pode ser pesquisado e o que ainda depende de dados ou definições adicionais.</div>
+<div id="intentResult" aria-live="polite"></div>
+<p class="notice">Nesta etapa, o sistema interpreta a pergunta e verifica capacidade sem executar consultas nem inventar imóveis. A execução no mapa será habilitada quando os perímetros e fontes necessários estiverem validados.</p>
+</section>
+<details class="panel legacy-tools">
+<summary>Ferramentas técnicas por camada (modo avançado)</summary>
+<p class="muted">Estas ferramentas antigas permanecem disponíveis para inspeção técnica e compatibilidade. Não são o fluxo principal de pesquisa do InovaCAR.</p>
 <section class="panel">
 <h2>1. Conjunto de dados</h2>
 <div class="grid">
@@ -78,6 +95,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 </div>
 <div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona registros que compartilham o mesmo código entre os conjuntos migrados para o banco geográfico.</div>
 </section>
+</details>
 <p class="notice">Aviso: os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p>
 </main>
 <footer>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</footer>
@@ -97,6 +115,25 @@ function bbox(){
  const nums=values.map(Number);
  if(nums.some(v=>!Number.isFinite(v))||nums[0]>=nums[2]||nums[1]>=nums[3])throw new Error("A caixa espacial é inválida: use X mínima menor que X máxima e Y mínima menor que Y máxima.");
  return nums;
+}
+async function interpretIntent(){
+ const question=$("intentQuestion").value.trim();
+ if(question.length<5){status("intentStatus","Escreva uma pergunta um pouco mais detalhada.",true);return;}
+ status("intentStatus","Analisando a pergunta e verificando o catálogo semântico…");
+ $("intentResult").innerHTML="";
+ try{
+  const response=await fetch("/api/v1/search/interpret",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.detail||"Não foi possível interpretar a pergunta.");
+  const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[];
+  let content='<div class="smart-result"><b>Prévia da interpretação</b>';
+  if(supported.length){content+='<h3>Informações encontradas no catálogo</h3><ul>'+supported.map(item=>'<li><b>'+esc(item.concept)+'</b> — '+esc(item.definition||"Conceito disponível")+'</li>').join("")+'</ul>';}
+  if(unsupported.length){content+='<h3>Critérios que ainda não podem ser avaliados</h3><ul>'+unsupported.map(item=>'<li class="unsupported"><b>'+esc(item.concept)+'</b>: '+esc(item.reason)+'</li>').join("")+'</ul>';}
+  if(!supported.length&&!unsupported.length){content+='<p>Não identifiquei critérios objetivos nesta pergunta. Tente informar uma característica, medida ou localização.</p>';}
+  content+='<p class="muted">'+esc(payload.message||"")+'</p></div>';
+  $("intentResult").innerHTML=content;
+  status("intentStatus",payload.executable?"Plano pronto para validação.":"Prévia concluída · ainda não há consulta executável.");
+ }catch(error){status("intentStatus","Falha ao analisar a pergunta: "+error.message,true);}
 }
 function renderFilters(){
  const items=Object.entries(filters);
@@ -199,6 +236,8 @@ async function related(){
   $("relatedResults").innerHTML=p.matches.map(m=>'<div class="panel" style="padding:12px;margin:10px 0"><b>'+esc(m.dataset.file_name||m.dataset.dataset_id)+'</b> · '+(m.truncated?m.records.length+' de '+m.total+' registros (truncado)':m.records.length+' registro(s)')+'<div class="table-wrap"><table><tbody>'+m.records.map(row=>Object.entries(row).map(([k,v])=>"<tr><th>"+esc(k)+"</th><td>"+esc(v)+"</td></tr>").join("")).join("")+"</tbody></table></div></div>").join("");
  }catch(e){$("relatedResults").textContent="Erro: "+e.message;}
 }
+$("interpretIntent").addEventListener("click",interpretIntent);
+document.querySelectorAll("[data-example]").forEach(button=>button.addEventListener("click",()=>{$("intentQuestion").value=button.dataset.example;$("intentQuestion").focus();}));
 $("addFilter").addEventListener("click",()=>{const k=$("filterField").value,v=$("filterValue").value.trim();if(!k||!v){status("queryStatus","Selecione o campo e informe o valor.",true);return;}filters[k]=v;lastRequest=null;$("export").disabled=true;$("filterValue").value="";renderFilters();});
 $("runQuery").addEventListener("click",()=>runQuery(true));
 $("clear").addEventListener("click",()=>{filters={};offset=0;lastRequest=null;$("export").disabled=true;renderFilters();$("minX").value=$("minY").value=$("maxX").value=$("maxY").value="";$("results").innerHTML='<div class="empty">Filtros limpos.</div>';$("total").textContent="—";$("shown").textContent="—";$("previous").disabled=true;$("next").disabled=true;if(featureLayer){featureLayer.remove();featureLayer=null;}});
