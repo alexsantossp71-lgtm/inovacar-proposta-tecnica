@@ -73,6 +73,25 @@ CONCEPTS: dict[str, dict[str, Any]] = {
     },
 }
 
+VERIFIED_THEME_DATASET_IDS = {
+    "sp_campinas_vegetacao_nativa_vegetacao_nativa",
+    "sp_campinas_vegetacao_nativa",
+    "sp_campinas_uso_restrito_uso_restrito",
+    "sp_campinas_uso_restrito",
+    "sp_campinas_servidao_administrativa_servidao_administrativa",
+    "sp_campinas_servidao_administrativa",
+    "sp_campinas_reserva_legal_reserva_legal",
+    "sp_campinas_reserva_legal",
+    "sp_campinas_hidrografia_hidrografia",
+    "sp_campinas_hidrografia",
+    "sp_campinas_area_pousio_area_pousio",
+    "sp_campinas_area_pousio",
+    "sp_campinas_area_consolidada_area_consolidada",
+    "sp_campinas_area_consolidada",
+    "sp_campinas_app_app",
+    "sp_campinas_app",
+}
+
 UNCONFIRMED_FIELDS: dict[str, dict[str, Any]] = {
     "dat_criaca": {
         "label": "Data de criação (dat_criaca)",
@@ -132,8 +151,7 @@ def build_semantic_catalog(datasets: list[dict[str, Any]]) -> dict[str, Any]:
                 }
                 for item in normalized
                 if "num_area" in item["fields"]
-                and item["dataset_id"] != "sp_campinas_area_imovel"
-                and not str(item["dataset_id"]).endswith("_dicionario")
+                and item["dataset_id"] in VERIFIED_THEME_DATASET_IDS
             ]
         else:
             candidates = [
