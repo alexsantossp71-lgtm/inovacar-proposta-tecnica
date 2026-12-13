@@ -2,18 +2,21 @@
 from __future__ import annotations
 
 import json
+import ssl
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
-BASE = "https://geoserver.car.gov.br/geoserver/sicar/wfs"
+BASE = "https://geoserver.car.gov.br/geoserver/sicar/ows"
+TLS_CONTEXT = ssl.create_default_context()
+TLS_CONTEXT.maximum_version = ssl.TLSVersion.TLSv1_2
 LAYER = "sicar:sicar_imoveis_sp"
 HEADERS = {"User-Agent": "InovaCAR-live-smoke/0.1", "Accept": "application/json, application/xml"}
 
 
 def get(params: dict[str, str], accept: str) -> bytes:
     request = Request(BASE + "?" + urlencode(params), headers={**HEADERS, "Accept": accept})
-    with urlopen(request, timeout=30) as response:
+    with urlopen(request, timeout=30, context=TLS_CONTEXT) as response:
         if response.status != 200:
             raise RuntimeError(f"SICAR WFS respondeu HTTP {response.status}")
         return response.read()
