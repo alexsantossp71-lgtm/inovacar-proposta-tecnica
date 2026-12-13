@@ -119,10 +119,10 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         })
 
     status_values = {
-        "ativo": ("AT", "Ativo"), "ativa": ("AT", "Ativo"),
-        "pendente": ("PE", "Pendente"),
-        "suspenso": ("SU", "Suspenso"), "suspensa": ("SU", "Suspenso"),
-        "cancelado": ("CA", "Cancelado"), "cancelada": ("CA", "Cancelado"),
+        "ativo": ("AT", "Ativo"), "ativa": ("AT", "Ativo"), "ativos": ("AT", "Ativo"), "ativas": ("AT", "Ativo"),
+        "pendente": ("PE", "Pendente"), "pendentes": ("PE", "Pendente"),
+        "suspenso": ("SU", "Suspenso"), "suspensa": ("SU", "Suspenso"), "suspensos": ("SU", "Suspenso"), "suspensas": ("SU", "Suspenso"),
+        "cancelado": ("CA", "Cancelado"), "cancelada": ("CA", "Cancelado"), "cancelados": ("CA", "Cancelado"), "canceladas": ("CA", "Cancelado"),
     }
     requested_status = next(((code, label) for word, (code, label) in status_values.items() if re.search(r"\b" + word + r"\b", text)), None)
     if requested_status or any(term in text for term in ("situacao", "status")):
