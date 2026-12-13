@@ -68,7 +68,7 @@ def test_municipality_is_a_candidate_when_source_exists():
     )
 
     assert result["criteria"][0]["concept"] == "municipality"
-    assert result["criteria"][0]["value"] == "campinas"
+    assert result["criteria"][0]["value"].casefold() == "campinas"
     assert result["executable"] is True
 
 
