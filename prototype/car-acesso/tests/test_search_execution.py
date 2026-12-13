@@ -66,14 +66,12 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")))
 
     result = search_intent_api.execute_search(
-        InterpretRequest(question="Encontre imóveis ativos com mais de 80 hectares em Campinas")
+        InterpretRequest(question="Encontre imóveis ativos em Campinas")
     )
 
     assert result["execution_status"] == "completed_with_limits"
     assert calls["wfs"]["municipality"] == "Campinas"
     assert calls["wfs"]["status"] == "AT"
-    assert calls["wfs"]["area_operator"] == ">"
-    assert calls["wfs"]["area_hectares"] == 80.0
     assert calls["filters"] == {"municipio": {"$ilike": "Campinas"}}
     assert result["results"]["property_perimeter_returned_count"] == 1
     assert result["results"]["distinct_property_codes"] == 1
@@ -82,3 +80,13 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     assert profile["perimeter_available"] is True
     assert profile["declared_area_ha"] == 95.5
     assert profile["themes"] == ["APP"]
+
+
+
+def test_execute_search_blocks_area_filter_until_source_unit_is_verified(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis com mais de 80 hectares em Campinas")
+    )
+    assert result["execution_status"] == "unsupported_filter"
+    assert "unidade documentalmente validada" in result["message"]
