@@ -169,6 +169,24 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
     return interpret_question(request.question, catalog)
 
 
+def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Agrupa evidências temáticas por código CAR sem somar geometrias/áreas."""
+    profiles: dict[str, dict[str, Any]] = {}
+    for feature in features:
+        props = feature.get("properties") or {}
+        code = str(props.get("cod_imovel") or "").strip()
+        if not code:
+            continue
+        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "themes": [], "sources": [], "thematic_feature_count": 0})
+        profile["thematic_feature_count"] += 1
+        theme = props.get("theme") or props.get("dataset_id")
+        source = props.get("source_file") or props.get("dataset_id")
+        if theme and theme not in profile["themes"]:
+            profile["themes"].append(theme)
+        if source and source not in profile["sources"]:
+            profile["sources"].append(source)
+    return profiles
+
 @router.post("/execute")
 def execute_search(request: InterpretRequest) -> dict[str, Any]:
     """Executa somente filtros textuais seguros em conjuntos com geometria.
@@ -212,11 +230,10 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             if meta.get("geometry_column")
             and all(
                 field in {column.get("name") for column in (meta.get("columns") or [])}
-                for field in ("cod_imovel", "municipio")
+                for field in ("cod_imovel", "municipio", *filters.keys())
             )
         ]
         features: list[dict[str, Any]] = []
-        profiles: dict[str, dict[str, Any]] = {}
         errors: list[dict[str, str]] = []
         total_records = 0
         for meta in eligible:
@@ -236,16 +253,6 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     if geometry is None:
                         continue
                     props = record.get("properties") or {}
-                    property_code = str(props.get("cod_imovel") or "").strip()
-                    if property_code:
-                        profile = profiles.setdefault(property_code, {"cod_imovel": property_code, "municipio": props.get("municipio"), "themes": [], "sources": [], "thematic_feature_count": 0})
-                        profile["thematic_feature_count"] += 1
-                        theme_name = props.get("nom_tema") or meta.get("file_name") or dataset_id
-                        if theme_name not in profile["themes"]:
-                            profile["themes"].append(theme_name)
-                        source_name = meta.get("file_name") or dataset_id
-                        if source_name not in profile["sources"]:
-                            profile["sources"].append(source_name)
                     features.append({
                         "type": "Feature",
                         "geometry": geometry,
@@ -261,6 +268,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             except Exception as exc:
                 errors.append({"dataset_id": dataset_id, "error": type(exc).__name__})
 
+        profiles = _aggregate_property_profiles(features)
         return {
             **plan,
             "execution_status": "completed_with_limits",
