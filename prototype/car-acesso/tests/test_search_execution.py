@@ -69,11 +69,11 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     )
 
     assert result["execution_status"] == "completed_with_limits"
-    assert calls["wfs"]["municipality"] == "campinas"
+    assert calls["wfs"]["municipality"] == "Campinas"
     assert calls["wfs"]["status"] == "AT"
     assert calls["wfs"]["area_operator"] == ">"
     assert calls["wfs"]["area_hectares"] == 80.0
-    assert calls["filters"] == {"municipio": {"$ilike": "campinas"}}
+    assert calls["filters"] == {"municipio": {"$ilike": "Campinas"}}
     assert result["results"]["property_perimeter_returned_count"] == 1
     assert result["results"]["distinct_property_codes"] == 1
     assert [item["properties"]["cod_imovel"] for item in result["results"]["features"]] == ["CAR-1", "CAR-1"]
