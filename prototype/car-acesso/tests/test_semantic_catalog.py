@@ -4,7 +4,7 @@ from app.semantic_catalog import build_semantic_catalog
 def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
     datasets = [
         {
-            "dataset_id": "app-spatial",
+            "dataset_id": "sp_campinas_app_app",
             "file_name": "APP.gpkg",
             "dataset_type": "gpkg",
             "row_count": 100,
@@ -53,7 +53,7 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
 def test_semantic_catalog_does_not_invent_sources_or_area_units():
     result = build_semantic_catalog([
         {
-            "dataset_id": "minimal",
+            "dataset_id": "unknown_dataset",
             "columns": [{"name": "num_area", "type": "DOUBLE"}],
         }
     ])
