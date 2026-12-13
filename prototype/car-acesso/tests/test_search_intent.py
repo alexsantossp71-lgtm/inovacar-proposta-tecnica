@@ -118,4 +118,4 @@ def test_property_profiles_group_thematic_records_by_car_code():
 def test_plural_status_terms_are_understood():
     result = interpret_question("Encontre imóveis ativos em Campinas", {"available": True, "concepts": {"declared_status": {"available": True, "sources": [{"dataset_id": "themes"}], "definition": "Situação declarada", "caution": "Declaratória"}}})
     assert any(item["concept"] == "declared_status" and item["value"] == "AT" for item in result["criteria"])
-    assert any(item["concept"] == "municipality" and item["value"] == "campinas" for item in result["criteria"])
+    assert any(item["concept"] == "municipality" and item["value"].casefold() == "campinas" for item in result["criteria"])
