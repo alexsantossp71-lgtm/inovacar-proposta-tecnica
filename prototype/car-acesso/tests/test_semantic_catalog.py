@@ -42,7 +42,7 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
     assert concepts["municipality"]["queryable"] is True
     assert concepts["theme_area_hectares"]["unit"] == "ha"
     assert concepts["theme_area_hectares"]["queryable"] is True
-    assert concepts["theme_area_hectares"]["sources"][0]["dataset_id"] == "app-spatial"
+    assert concepts["theme_area_hectares"]["sources"][0]["dataset_id"] == "sp_campinas_app_app"
 
     unconfirmed = {item["field"]: item for item in result["unconfirmed_fields"]}
     assert "num_area" not in unconfirmed
