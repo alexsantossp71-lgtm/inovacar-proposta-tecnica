@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from app.postgis import connect, dsn_configured
+from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
 
 router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
@@ -47,6 +47,28 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     concepts = catalog.get("concepts", {})
     criteria: list[dict[str, Any]] = []
     unsupported: list[dict[str, str]] = []
+
+    municipality = re.search(r"\b(?:em|no municipio de|na cidade de)\s+([a-z][a-z .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto)\b|$)", text)
+    if municipality:
+        name = municipality.group(1).strip(" .,-")
+        concept = concepts.get("municipality", {})
+        if concept.get("available"):
+            criteria.append({
+                "concept": "municipality",
+                "value": name,
+                "field": "municipio",
+                "status": "candidate",
+                "sources": concept.get("sources", []),
+                "definition": concept.get("definition"),
+                "caution": concept.get("caution"),
+            })
+        else:
+            unsupported.append({
+                "concept": "municipality",
+                "requested_value": name,
+                "unit": "",
+                "reason": "Nenhum conjunto carregado disponibiliza o campo de município.",
+            })
 
     area = re.search(
         r"(?:mais de|acima de|maior que|superior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
@@ -121,12 +143,12 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": False,
-        "execution_status": "not_implemented",
+        "executable": bool(criteria) and not unsupported,
+        "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
-            "Esta versão apenas interpreta padrões reconhecidos. Nenhuma consulta foi "
-            "executada e nenhum imóvel foi selecionado. Critérios não comprovados "
-            "permanecem explicitamente não avaliáveis."
+            "Critérios reconhecidos podem ser usados apenas em uma busca de feições temáticas; "
+            "isso não equivale a localizar perímetros completos de imóveis. Critérios sem fonte "
+            "ou método validado permanecem não avaliáveis."
         ),
         "catalog_available": catalog.get("available", False),
     }
@@ -150,3 +172,117 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
             "catalog_available": False,
         }
     return interpret_question(request.question, catalog)
+
+
+@router.post("/execute")
+def execute_search(request: InterpretRequest) -> dict[str, Any]:
+    """Executa somente filtros textuais seguros em conjuntos com geometria.
+
+    A resposta contém feições temáticas, nunca perímetros presumidos de imóveis.
+    """
+    try:
+        catalog = _catalog()
+        plan = interpret_question(request.question, catalog)
+        if not catalog.get("available"):
+            return {**plan, "execution_status": "catalog_unavailable", "results": None}
+        if plan["unsupported_criteria"]:
+            return {
+                **plan,
+                "execution_status": "blocked_by_unavailable_criteria",
+                "results": None,
+                "message": "A pesquisa não foi executada porque há critérios que não podem ser avaliados com segurança.",
+            }
+
+        filters: dict[str, Any] = {}
+        for criterion in plan["criteria"]:
+            if criterion["concept"] == "municipality":
+                filters["municipio"] = criterion["value"]
+            else:
+                return {
+                    **plan,
+                    "execution_status": "unsupported_filter",
+                    "results": None,
+                    "message": "Um dos filtros reconhecidos ainda não possui executor validado.",
+                }
+
+        with connect() as conn:
+            rows = conn.execute(
+                "SELECT metadata FROM car_datasets ORDER BY dataset_id"
+            ).fetchall()
+        datasets = [row[0] for row in rows]
+        eligible = [
+            meta for meta in datasets
+            if meta.get("geometry_column")
+            and all(
+                field in {column.get("name") for column in (meta.get("columns") or [])}
+                for field in ("cod_imovel", "municipio")
+            )
+        ]
+        features: list[dict[str, Any]] = []
+        errors: list[dict[str, str]] = []
+        total_records = 0
+        for meta in eligible:
+            dataset_id = str(meta["dataset_id"])
+            try:
+                result = query_features(
+                    dataset_id,
+                    filters=filters,
+                    limit=100,
+                    offset=0,
+                    include_geometry=True,
+                    target_srid=int(meta["srs_id"]) if meta.get("srs_id") else None,
+                )
+                total_records += result["total"]
+                for record in result["records"]:
+                    geometry = record.get("geometry")
+                    if geometry is None:
+                        continue
+                    props = record.get("properties") or {}
+                    features.append({
+                        "type": "Feature",
+                        "geometry": geometry,
+                        "properties": {
+                            "cod_imovel": props.get("cod_imovel"),
+                            "municipio": props.get("municipio"),
+                            "dataset_id": dataset_id,
+                            "source_file": meta.get("file_name"),
+                            "feature_kind": "thematic",
+                            "theme": props.get("nom_tema"),
+                        },
+                    })
+            except Exception as exc:
+                errors.append({"dataset_id": dataset_id, "error": type(exc).__name__})
+
+        return {
+            **plan,
+            "execution_status": "completed_with_limits",
+            "results": {
+                "type": "FeatureCollection",
+                "features": features,
+                "matched_feature_count": total_records,
+                "returned_feature_count": len(features),
+                "distinct_property_codes": len({
+                    feature["properties"]["cod_imovel"]
+                    for feature in features
+                    if feature["properties"]["cod_imovel"]
+                }),
+                "eligible_dataset_count": len(eligible),
+                "failed_datasets": errors,
+            },
+            "map_notice": (
+                "As geometrias retornadas são feições temáticas dos conjuntos de origem. "
+                "Elas não representam o perímetro integral dos imóveis rurais."
+            ),
+        }
+    except Exception as exc:
+        return {
+            "question": request.question,
+            "mode": "deterministic_preview",
+            "criteria": [],
+            "unsupported_criteria": [],
+            "needs_clarification": True,
+            "executable": False,
+            "execution_status": "search_failed",
+            "results": None,
+            "message": f"Não foi possível executar a pesquisa ({type(exc).__name__}).",
+        }
