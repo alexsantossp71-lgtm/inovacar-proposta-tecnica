@@ -1,0 +1,27 @@
+name: SICAR WFS — smoke test ao vivo
+
+on:
+  push:
+    branches:
+      - feat/pesquisa-territorial-por-intencao
+    paths:
+      - "prototype/car-acesso/tests/sicar_live_smoke.py"
+      - ".github/workflows/sicar-wfs-live.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Consultar GetCapabilities e um imóvel de Campinas
+        run: python prototype/car-acesso/tests/sicar_live_smoke.py
