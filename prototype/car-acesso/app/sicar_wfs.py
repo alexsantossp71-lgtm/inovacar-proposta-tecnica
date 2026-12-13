@@ -42,7 +42,7 @@ def fetch_property_perimeters(
     elif area_hectares is not None:
         raise ValueError("Informe também o operador para o filtro de área.")
 
-    clauses = ["municipio = " + _literal(name)]
+    clauses = ["municipio ILIKE " + _literal(name)]
     if status:
         clauses.append("status_imovel = " + _literal(status))
     if area_operator:
