@@ -106,3 +106,15 @@ A interface principal apresenta, após uma pesquisa executada:
 - Barras do BI podem destacar no mapa os registros da categoria selecionada; a ação de limpar seleção restaura a visualização.
 
 **Limite estatístico atual:** a busca carrega até 100 perímetros por resposta. A contagem total do serviço ArcGIS é solicitada separadamente; médias, somas e distribuições são calculadas apenas sobre os perfis carregados. A interface identifica esse escopo e não extrapola estatísticas parciais para o universo completo. Paginação e agregações integrais no servidor são necessárias antes de chamar o BI de consolidado para todos os resultados.
+
+
+## Evidência de consulta real em Vercel — 13/12/2026
+
+O endpoint diagnóstico `GET /api/v1/search/source-health?municipality=Campinas` foi executado na prévia Vercel e respondeu HTTP 200:
+- Fonte: IBAMA ArcGIS REST, camada `car_publico_sp_a`.
+- Contagem informada pela fonte: **5.410 registros** para Campinas.
+- Amostra retornada: 1 feição com geometria do tipo Polygon.
+- Atributos mínimos `cod_imovel`, `municipio` e `uf`: presentes.
+- CRS solicitado e devolvido: EPSG:4326.
+
+O diagnóstico não expõe código CAR e comprova conectividade, contagem e existência de uma geometria de amostra no runtime Vercel. Ele **não substitui** o POST completo de pesquisa nem valida visualmente hover, clique, perfil e BI. O total de 5.410 é o resultado do filtro municipal no serviço; não deve ser interpretado como total de imóveis que atendem a outros critérios adicionais.
