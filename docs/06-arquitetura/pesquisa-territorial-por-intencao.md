@@ -345,3 +345,42 @@ A implantação pública exige também avaliar autenticação, cotas, proteção
 - relatório com cobertura, limitações, desempenho e evidências de testes.
 
 **Regra de conclusão:** não marcar fase como pronta por existir código ou por a página carregar. Cada fase exige testes reproduzíveis com dados reais, métricas e registro das limitações.
+
+
+## 14. Inventário verificado no ambiente de produção — 2026-12-13
+
+Durante a preparação desta especificação, foram consultados os endpoints públicos da implantação Vercel:
+
+- GET /api/v1/health: HTTP 200, backend PostGIS.
+- GET /api/v1/postgis/health: HTTP 200, PostGIS 3.3.
+- GET /api/v1/postgis/catalog: HTTP 200, catálogo com 25 conjuntos.
+- GET /api/v1/export.csv?dataset_id=sp_campinas_area_pousio&limit=10: HTTP 200, CSV com registros reais de Campinas.
+
+O catálogo retornou 25 conjuntos e 40.010 linhas somadas entre as representações. Esse total **não é quantidade de imóveis únicos**: há duplicidade de representação entre CSV e GeoPackage, além de tabelas de dicionário. O inventário inclui 8 conjuntos com geometria (18.723 feições somadas), 9 conjuntos CSV e 8 tabelas de dicionário. Há 17 arquivos-fonte representados no catálogo.
+
+### 14.1 Temas observados
+
+- APP;
+- Área consolidada;
+- Área de imóvel;
+- Área de pousio;
+- Hidrografia;
+- Reserva Legal;
+- Servidão administrativa;
+- Uso restrito;
+- Vegetação nativa.
+
+### 14.2 Campos observados
+
+Nos conjuntos temáticos aparecem campos como cod_imovel, cod_estado, municipio, nom_tema, des_condic, ind_status e num_area. O conjunto de área do imóvel também contém dat_criaca, dat_atuali, num_retific, mod_fiscal e ind_tipo. As camadas espaciais têm geometria MULTIPOLYGON e SRID 4326 no catálogo consultado.
+
+### 14.3 Cuidados para a primeira versão semântica
+
+- O nome num_area, isoladamente, não comprova unidade nem se representa área do imóvel ou área de um tema. A definição deve ser confirmada no dicionário de origem antes de habilitar filtros em hectares.
+- A camada chamada HIDROGRAFIA foi publicada no catálogo como MULTIPOLYGON. Não assumir que representa linhas centrais de cursos d'água nem calcular distância a rios sem verificar a semântica geométrica e a documentação do conjunto.
+- Os conjuntos CSV e GeoPackage podem representar o mesmo tema e compartilhar códigos. O planejador deve escolher uma representação canônica para cada operação e usar a outra como fonte complementar, evitando duplicar contagens.
+- Os metadados atuais indicam licença “Pendente de confirmação”. Isso precisa ser resolvido antes de redistribuir ou expor dados em massa.
+- O campo municipio permite reconhecer o recorte de Campinas nos dados consultados; a cobertura de outros municípios não deve ser presumida.
+- O catálogo e uma exportação pequena foram verificados, mas isso não substitui testes POST de consulta espacial, reconciliação completa de contagens, validade geométrica e E2E com navegador.
+
+Esse inventário permite iniciar a Fase 0 com dados reais. O primeiro dicionário semântico deve ser conservador: identidade do imóvel, município/UF, tema, condição/situação e datas só quando a semântica for confirmada. Indicadores derivados de vegetação, APP, hidrografia e percentuais devem aguardar validação dos significados, unidades, geometria e denominadores.
