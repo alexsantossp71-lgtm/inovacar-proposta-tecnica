@@ -196,7 +196,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         filters: dict[str, Any] = {}
         for criterion in plan["criteria"]:
             if criterion["concept"] == "municipality":
-                filters["municipio"] = criterion["value"]
+                filters["municipio"] = {"$ilike": criterion["value"]}
             else:
                 return {
                     **plan,
