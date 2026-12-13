@@ -1,0 +1,63 @@
+from app.semantic_catalog import build_semantic_catalog
+
+
+def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
+    datasets = [
+        {
+            "dataset_id": "app-spatial",
+            "file_name": "APP.gpkg",
+            "dataset_type": "gpkg",
+            "row_count": 100,
+            "geometry_column": "the_geom",
+            "geometry_type": "MULTIPOLYGON",
+            "srs_id": 4326,
+            "columns": [
+                {"name": "cod_imovel", "type": "VARCHAR"},
+                {"name": "municipio", "type": "VARCHAR"},
+                {"name": "num_area", "type": "DOUBLE"},
+                {"name": "the_geom", "type": "BLOB"},
+            ],
+        },
+        {
+            "dataset_id": "area-csv",
+            "file_name": "AREA.csv",
+            "dataset_type": "csv",
+            "row_count": 50,
+            "columns": [
+                {"name": "cod_imovel", "type": "VARCHAR"},
+                {"name": "dat_atuali", "type": "DATE"},
+                {"name": "mod_fiscal", "type": "DOUBLE"},
+            ],
+        },
+    ]
+
+    result = build_semantic_catalog(datasets)
+    concepts = {item["concept_id"]: item for item in result["concepts"]}
+
+    assert result["dataset_count"] == 2
+    assert concepts["property_identifier"]["available"] is True
+    assert len(concepts["property_identifier"]["sources"]) == 2
+    assert concepts["municipality"]["available"] is True
+    assert concepts["theme"]["available"] is False
+    assert concepts["municipality"]["queryable"] is True
+
+    unconfirmed = {item["field"]: item for item in result["unconfirmed_fields"]}
+    assert unconfirmed["num_area"]["queryable"] is False
+    assert unconfirmed["dat_atuali"]["queryable"] is False
+    assert unconfirmed["mod_fiscal"]["queryable"] is False
+
+
+def test_semantic_catalog_does_not_invent_sources_or_area_units():
+    result = build_semantic_catalog([
+        {
+            "dataset_id": "minimal",
+            "columns": [{"name": "num_area", "type": "DOUBLE"}],
+        }
+    ])
+
+    concepts = {item["concept_id"]: item for item in result["concepts"]}
+    assert concepts["property_identifier"]["available"] is False
+    assert concepts["municipality"]["sources"] == []
+    area = result["unconfirmed_fields"][0]
+    assert area["field"] == "num_area"
+    assert "unidade" in area["reason"]
