@@ -38,7 +38,7 @@ def coverage_map(
             break
         if matched is not None and len(features) >= matched:
             break
-        offset += len(batch)
+        offset += PAGE_SIZE
     complete = matched is not None and len(features) >= matched
     return {
         "type": "FeatureCollection",
