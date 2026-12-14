@@ -82,7 +82,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
         text,
     )
-    if distance or any(term in text for term in ("perto de rios", "proximo de rios", "cursos d'agua", "cursos dagua")):
+    if distance or any(term in text for term in ("perto de rios", "proximo de rios", "proximos de rios", "proximas de rios", "proximidade de rios", "perto de cursos d'agua", "cursos d'agua", "cursos dagua")):
         requested = float(distance.group(1).replace(",", ".")) if distance else None
         unsupported.append({
             "concept": "distance_to_hydrography",
