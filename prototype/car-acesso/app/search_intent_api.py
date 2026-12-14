@@ -50,8 +50,9 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     criteria: list[dict[str, Any]] = []
     unsupported: list[dict[str, str]] = []
 
+    neighborhood_match = re.search(r"\b(?:em|no|na|nos|nas)\s+(Bar[aã]o\s+Geraldo|Sousas|Joaquim\s+Eg[ií]dio)\b", question, re.IGNORECASE)
     municipality = re.search(r"\b(?:em|no município de|no municipio de|na cidade de)\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto|ativos|ativas|ativo|ativa|pendentes|pendente|suspensos|suspensas|suspenso|suspensa|cancelados|canceladas|cancelado|cancelada)\b|$)", question, re.IGNORECASE)
-    if municipality:
+    if municipality and not neighborhood_match:
         name = municipality.group(1).strip(" .,-")
         concept = concepts.get("municipality", {})
         criteria.append({
@@ -75,13 +76,13 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         if municipality_available and value > 0:
             criteria.append({"concept": "property_area", "value": value, "operator": operator, "unit": "ha", "field": "area", "status": "candidate", "sources": [{"source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": "Área total declarada do imóvel no CAR, em hectares.", "caution": "Área declarada no cadastro; não é medição independente nem certificação fundiária."})
         else:
-            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "A área total declarada pode ser filtrada no SICAR quando a pesquisa também delimita um município. Informe o município para evitar uma consulta estadual ampla."})
+            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "O filtro solicitado exige unidade de área oficialmente confirmada. A abrangência municipal foi inferida da cobertura local, mas isso não valida a unidade do campo de área."})
 
     distance = re.search(
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
         text,
     )
-    if distance or any(term in text for term in ("perto de rios", "proximo de rios", "cursos d'agua", "cursos dagua")):
+    if distance or any(term in text for term in ("perto de rios", "proximo de rios", "proximos de rios", "proximas de rios", "proximidade de rios", "perto de cursos d'agua", "cursos d'agua", "cursos dagua")):
         requested = float(distance.group(1).replace(",", ".")) if distance else None
         unsupported.append({
             "concept": "distance_to_hydrography",
@@ -122,6 +123,38 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             criteria.append({"concept": "declared_status", "value": requested_status[0], "label": requested_status[1], "field": "status_imovel", "status": "candidate", "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "sicar_wfs_sp", "source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": concept.get("definition") or "Situação declarada no CAR.", "caution": concept.get("caution") or "Situação cadastral declarada; não certifica regularidade ambiental ou fundiária."})
         else:
             unsupported.append({"concept": "declared_status", "requested_value": requested_status[1] if requested_status else "situação não especificada", "unit": "", "reason": "Informe ativo, pendente, suspenso ou cancelado; a situação é declaratória e não certifica regularidade."})
+
+    # Se a base geográfica local cobre um único município, use essa cobertura
+    # como contexto implícito quando a pessoa não informar uma localidade.
+    if not any(item["concept"] == "municipality" for item in criteria):
+        local_sources = concepts.get("municipality", {}).get("sources", [])
+        covered = set()
+        for source in local_sources:
+            filename = str(source.get("file_name") or "")
+            match = re.search(r"(?:^|[_-])([A-ZÀ-ÿ][A-Za-zÀ-ÿ .'-]{2,40})(?:[_-](?:AREA|APP|HIDRO|RESERVA|VEGETACAO|USO|SERVIDAO))", filename, re.IGNORECASE)
+            if match:
+                covered.add(match.group(1).replace("_", " ").strip())
+        if len(covered) == 1:
+            inferred = next(iter(covered))
+            criteria.append({
+                "concept": "municipality",
+                "value": inferred,
+                "field": "municipio",
+                "status": "inferred_scope",
+                "sources": local_sources,
+                "definition": "Abrangência geográfica inferida da única cobertura municipal encontrada na base local.",
+                "caution": "A busca sem localidade fica limitada à cobertura municipal atualmente disponível; não representa o Brasil.",
+            })
+    # Localidades menores não são confundidas com municípios. Sem polígono
+    # oficial de bairro/distrito cadastrado, a consulta é bloqueada explicitamente.
+    neighborhood = neighborhood_match
+    if neighborhood:
+        unsupported.append({
+            "concept": "neighborhood_scope",
+            "requested_value": neighborhood.group(1),
+            "unit": "",
+            "reason": "A base atual não contém limites geográficos oficiais de bairros/distritos de Campinas para recortar os imóveis com precisão. A localidade foi reconhecida, mas não será aproximada por texto ou ponto.",
+        })
 
     return {
         "question": question,

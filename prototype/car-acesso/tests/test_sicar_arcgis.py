@@ -77,7 +77,7 @@ def test_ibama_arcgis_queries_sp_perimeters_with_verified_tls(monkeypatch):
     {"status": "INVALID"},
     {"area_operator": "LIKE", "area_hectares": 10},
     {"area_operator": ">", "area_hectares": 0},
-    {"limit": 101},
+    {"limit": 2001},
 ])
 def test_ibama_arcgis_rejects_unsupported_or_unsafe_arguments(kwargs):
     with pytest.raises(ValueError):

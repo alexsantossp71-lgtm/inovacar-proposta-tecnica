@@ -47,13 +47,13 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <div class="actions"><button id="interpretIntent">Analisar minha pesquisa</button></div>
 <div id="intentStatus" class="status" role="status" aria-live="polite">A interpretação inicial informa o que pode ser pesquisado e o que ainda depende de dados ou definições adicionais.</div>
 <div id="intentResult" aria-live="polite"></div>
-<section id="researchWorkspace" hidden>
+<section id="researchWorkspace">
  <div class="workspace-head"><div><span class="eyebrow">RESULTADOS DA PESQUISA</span><h2>Imóveis identificados no território</h2><p class="muted" id="workspaceSummary"></p></div><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div>
  <div class="workspace-grid">
   <section class="workspace-card"><div class="workspace-title"><h3>Mapa interativo dos imóveis</h3><span class="muted">Passe o mouse para visualizar · clique para abrir o perfil</span></div><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
-  <aside class="workspace-card detail-card" id="propertyDetail" aria-live="polite"><div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div></aside>
+  <aside class="workspace-card detail-card" id="propertyDetail" aria-live="polite" hidden><div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div></aside>
  </div>
- <section class="workspace-card bi-card"><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
+ <section class="workspace-card bi-card" hidden><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
 </section>
 <p class="notice">O sistema consulta automaticamente o perímetro público do SICAR e cruza evidências temáticas locais. Os limites são declaratórios e podem conter sobreposições; confira sempre a origem e a situação de cada registro.</p>
 </section>
@@ -167,6 +167,33 @@ function applyBiFilter(kind,value){
  });
  $("biScope").textContent="Filtro: "+value+" · "+matched+" feição(ões) correspondentes";
 }
+async function loadInitialCoverageMap(){
+ try{
+  if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
+  if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
+  status("intentStatus","Identificando a cobertura territorial disponível e carregando os perímetros…");
+  const allFeatures=[];let coverage=null,offset=0,hasMore=true;const pageSize=500,maxFeatures=10000;
+  while(hasMore&&offset<maxFeatures){
+   const response=await fetch("/api/v1/coverage/map?offset="+offset+"&limit="+pageSize);
+   const page=await response.json();if(!response.ok)throw new Error(page.detail||"Falha ao carregar o mapa");
+   const batch=page.features||[];coverage=page.coverage||coverage;allFeatures.push(...batch);
+   if(!batch.length)break;
+   offset+=batch.length;hasMore=!!coverage?.has_more;
+   status("intentStatus","Carregando mapa: "+allFeatures.length.toLocaleString("pt-BR")+" perímetros recebidos…");
+  }
+  const payload={type:"FeatureCollection",features:allFeatures,coverage};
+  if(smartFeatureLayer)smartFeatureLayer.remove();
+  smartFeatureLayer=L.geoJSON(payload,{style:{color:"#174ea6",weight:1,fillColor:"#3d85d8",fillOpacity:.10},onEachFeature:(feature,layer)=>{
+   const p=feature.properties||{};
+   layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||coverage?.municipality||"Município não informado")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
+   layer.on("click",()=>{showPropertyDetail({cod_imovel:p.cod_imovel,municipio:p.municipio||coverage?.municipality,uf:p.uf||coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"IBAMA · CAR_NACIONAL"],perimeter_available:true});$("propertyDetail").hidden=false;});
+  }}).addTo(smartMap);
+  const bounds=smartFeatureLayer.getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:12});
+  $("workspaceSummary").textContent="Cobertura inicial: "+esc(coverage?.municipality||"Localidade não informada")+"/"+esc(coverage?.uf||"UF não informada")+" · "+allFeatures.length.toLocaleString("pt-BR")+" perímetros carregados de "+(coverage?.matched_count==null?"total não informado":Number(coverage.matched_count).toLocaleString("pt-BR"))+" encontrados na fonte.";
+  status("intentStatus",coverage?.truncated?"Mapa carregado até o limite operacional; a cobertura está truncada.":coverage?.complete?"Mapa inicial carregado com todos os perímetros informados pela fonte.":"Mapa carregado; a fonte não confirmou a completude do conjunto.");
+  status("mapStatus",coverage?.source||"Perímetros CAR disponíveis.");
+ }catch(error){status("intentStatus","Não foi possível carregar o mapa inicial: "+error.message,true);}
+}
 function renderResearchMap(results){
  const features=results.features||[],profiles=results.property_profiles||[];
  if(!window.L){status("intentStatus","A biblioteca cartográfica não carregou; dados e BI continuam disponíveis.",true);return;}
@@ -205,7 +232,7 @@ async function interpretIntent(){
    const profiles=results.property_profiles||[];
    if(profiles.length){content+='<h3>Perfis territoriais consolidados por código CAR</h3><ul>'+profiles.slice(0,30).map(profile=>'<li><b>'+esc(profile.cod_imovel)+'</b> — '+esc(profile.municipio||'município não informado')+'<br><span class="muted">'+(profile.perimeter_available?'Perímetro SICAR · ':'Sem perímetro · ')+(profile.declared_area_ha!==null?esc(profile.declared_area_ha)+' ha declarados · ':'')+(profile.declared_status?'Situação '+esc(profile.declared_status)+' · ':'')+Number(profile.thematic_feature_count||0)+' feição(ões) temáticas · Temas: '+esc((profile.themes||[]).join(', ')||'não informado')+' · Fontes: '+esc((profile.sources||[]).join(', '))+'</span></li>').join('')+'</ul>';if(profiles.length>30)content+='<p class="muted">Exibindo 30 de '+profiles.length+' perfis. O total completo permanece na resposta da API.</p>';}
    if(results.failed_datasets&&results.failed_datasets.length)content+='<p class="unsupported">Falhas em '+results.failed_datasets.length+' conjunto(s); confira a disponibilidade das fontes.</p>';
-   lastSearchResults=results;$("researchWorkspace").hidden=false;
+   lastSearchResults=results;$("researchWorkspace").hidden=false;$("propertyDetail").hidden=false;document.querySelector(".bi-card").hidden=false;
    $("workspaceSummary").textContent=Number(results.distinct_property_codes||0).toLocaleString("pt-BR")+" imóveis carregados · fonte: "+(results.perimeter_source||"fonte não informada")+".";
    renderResearchMap(results);renderResearchBI(results);showPropertyDetail(null);
    status("mapStatus","Mapa principal atualizado com perímetros CAR e evidências temáticas separadas.");
@@ -335,7 +362,7 @@ $("clearBbox").addEventListener("click",()=>{$("minX").value=$("minY").value=$("
 $("relatedButton").addEventListener("click",related);
 ["minX","minY","maxX","maxY","fields","pageSize"].forEach(id=>$(id).addEventListener("change",()=>{lastRequest=null;$("export").disabled=true;}));
 ["minX","minY","maxX","maxY"].forEach(id=>$(id).addEventListener("input",()=>{lastRequest=null;$("export").disabled=true;}));
-initMap();loadCatalog();
+initMap();loadCatalog();loadInitialCoverageMap();
 })();
 </script>
 </body>
