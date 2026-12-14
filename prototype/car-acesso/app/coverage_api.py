@@ -11,8 +11,8 @@ from app.sicar_arcgis import fetch_property_perimeters, resolve_municipality_uf
 
 router = APIRouter(prefix="/api/v1/coverage", tags=["Cobertura territorial"])
 
-PAGE_SIZE = 1000
 MAX_FEATURES = 10000
+DEFAULT_PAGE_SIZE = 500
 
 
 def _infer_single_municipality() -> tuple[str, str]:
@@ -43,31 +43,27 @@ def _infer_single_municipality() -> tuple[str, str]:
 def coverage_map(
     municipality: str | None = Query(default=None, min_length=2, max_length=80),
     uf: str | None = Query(default=None, min_length=2, max_length=2),
+    offset: int = Query(default=0, ge=0, le=100000),
+    limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=1000),
 ) -> dict[str, Any]:
-    """Carrega os perímetros da única cobertura local ou do município informado."""
+    """Retorna uma página do mapa para evitar respostas GeoJSON gigantes."""
+    if offset >= MAX_FEATURES:
+        raise HTTPException(status_code=416, detail="O limite operacional de geometrias do mapa foi atingido.")
     if municipality is None:
         municipality, inferred_uf = _infer_single_municipality()
         uf = uf or inferred_uf
     uf = (uf or resolve_municipality_uf(municipality)).upper()
-    features: list[dict[str, Any]] = []
-    matched: int | None = None
-    source = None
-    offset = 0
-    while offset < MAX_FEATURES:
-        page = fetch_property_perimeters(
-            municipality, uf=uf, limit=PAGE_SIZE, offset=offset, timeout=12
-        )
-        source = page.get("source")
-        if isinstance(page.get("number_matched"), int):
-            matched = page["number_matched"]
-        batch = page.get("features") or []
-        features.extend(batch)
-        if not batch or len(features) >= MAX_FEATURES:
-            break
-        if matched is not None and len(features) >= matched:
-            break
-        offset += PAGE_SIZE
-    complete = matched is not None and len(features) >= matched
+    page = fetch_property_perimeters(
+        municipality, uf=uf, limit=limit, offset=offset, timeout=12
+    )
+    features = page.get("features") or []
+    matched = page.get("number_matched")
+    has_more = bool(page.get("has_more"))
+    if isinstance(matched, int):
+        has_more = offset + len(features) < matched
+    elif len(features) == limit:
+        has_more = True
+    truncated = offset + len(features) >= MAX_FEATURES and has_more
     return {
         "type": "FeatureCollection",
         "features": features,
@@ -75,11 +71,13 @@ def coverage_map(
             "municipality": municipality,
             "uf": uf,
             "scope": "municipality",
-            "source": source,
+            "source": page.get("source"),
             "matched_count": matched,
             "returned_count": len(features),
-            "complete": complete,
-            "truncated": not complete,
+            "offset": offset,
+            "has_more": has_more and not truncated,
+            "complete": matched is not None and not has_more,
+            "truncated": truncated,
             "limit": MAX_FEATURES,
         },
         "notice": (
