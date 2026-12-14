@@ -11,6 +11,7 @@ def test_initial_coverage_map_pages_all_available_features(monkeypatch):
         return {"features": features[offset:offset + limit],
                 "number_matched": len(features), "source": "IBAMA test source"}
 
+    monkeypatch.setattr(coverage_api, "_catalog", lambda: {"available": True, "concepts": {"municipality": {"sources": [{"file_name": "SP_Campinas_HIDROGRAFIA.csv"}]}}})
     monkeypatch.setattr(coverage_api, "fetch_property_perimeters", fake_fetch)
     result = coverage_api.coverage_map()
     assert result["coverage"]["municipality"] == "Campinas"
@@ -21,6 +22,7 @@ def test_initial_coverage_map_pages_all_available_features(monkeypatch):
 
 
 def test_initial_coverage_map_marks_truncated_source(monkeypatch):
+    monkeypatch.setattr(coverage_api, "_catalog", lambda: {"available": True, "concepts": {"municipality": {"sources": [{"file_name": "SP_Campinas_HIDROGRAFIA.csv"}]}}})
     monkeypatch.setattr(coverage_api, "fetch_property_perimeters", lambda *args, **kwargs: {
         "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []}, "properties": {}}],
         "number_matched": 12000, "source": "IBAMA test source"})
