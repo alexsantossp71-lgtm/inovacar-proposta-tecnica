@@ -152,3 +152,49 @@ def test_near_rivers_phrase_with_feminine_plural_is_recognized():
     )
     assert any(item["concept"] == "distance_to_hydrography" for item in result["unsupported_criteria"])
     assert any(item["concept"] == "municipality" and item["value"] == "Campinas" for item in result["criteria"])
+
+
+
+def test_server_bi_uses_loaded_profiles_as_explicit_denominator():
+    from app.search_intent_api import _build_research_bi
+
+    profiles = [
+        {"cod_imovel": "CAR-1", "municipio": "Campinas", "declared_status": "AT"},
+        {"cod_imovel": "CAR-2", "municipio": "Campinas", "declared_status": "PE"},
+        {"cod_imovel": "CAR-3", "municipio": "Valinhos", "declared_status": None},
+    ]
+    bi = _build_research_bi(
+        profiles,
+        source_total=120,
+        perimeter_returned=3,
+        complete=False,
+        truncated=False,
+        source="IBAMA test",
+    )
+
+    assert bi["scope"] == "returned_subset"
+    assert bi["complete"] is False
+    assert bi["source_total"] == 120
+    assert bi["profiles_count"] == 3
+    assert bi["denominator"] == 3
+    assert {item["label"]: item["count"] for item in bi["status_distribution"]} == {
+        "AT": 1, "PE": 1, "Não informada": 1
+    }
+    assert bi["area"]["available"] is False
+    assert bi["area"]["unit"] == "not_verified"
+
+
+def test_server_bi_marks_complete_only_when_source_set_is_complete():
+    from app.search_intent_api import _build_research_bi
+
+    bi = _build_research_bi(
+        [{"cod_imovel": "CAR-1", "municipio": "Campinas", "declared_status": "AT"}],
+        source_total=1,
+        perimeter_returned=1,
+        complete=True,
+        truncated=False,
+        source="IBAMA test",
+    )
+    assert bi["scope"] == "complete_result_set"
+    assert bi["complete"] is True
+    assert bi["denominator"] == 1
