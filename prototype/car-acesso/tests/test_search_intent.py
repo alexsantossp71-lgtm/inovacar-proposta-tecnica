@@ -142,3 +142,13 @@ def test_neighborhood_is_not_mistaken_for_municipality_and_is_blocked_without_bo
     assert any(item["concept"] == "municipality" and item["value"] == "Campinas" for item in result["criteria"])
     assert any(item["concept"] == "neighborhood_scope" and item["requested_value"] == "Sousas" for item in result["unsupported_criteria"])
     assert result["executable"] is False
+
+
+def test_near_rivers_phrase_with_feminine_plural_is_recognized():
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+    result = interpret_question(
+        "Propriedades próximas de rios",
+        {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}},
+    )
+    assert any(item["concept"] == "distance_to_hydrography" for item in result["unsupported_criteria"])
+    assert any(item["concept"] == "municipality" and item["value"] == "Campinas" for item in result["criteria"])
