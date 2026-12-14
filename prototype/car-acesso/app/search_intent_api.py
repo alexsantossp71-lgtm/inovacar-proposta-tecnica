@@ -50,8 +50,9 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     criteria: list[dict[str, Any]] = []
     unsupported: list[dict[str, str]] = []
 
+    neighborhood_match = re.search(r"\b(?:em|no|na|nos|nas)\s+(Bar[aã]o\s+Geraldo|Sousas|Joaquim\s+Eg[ií]dio)\b", question, re.IGNORECASE)
     municipality = re.search(r"\b(?:em|no município de|no municipio de|na cidade de)\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto|ativos|ativas|ativo|ativa|pendentes|pendente|suspensos|suspensas|suspenso|suspensa|cancelados|canceladas|cancelado|cancelada)\b|$)", question, re.IGNORECASE)
-    if municipality:
+    if municipality and not neighborhood_match:
         name = municipality.group(1).strip(" .,-")
         concept = concepts.get("municipality", {})
         criteria.append({
@@ -146,7 +147,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             })
     # Localidades menores não são confundidas com municípios. Sem polígono
     # oficial de bairro/distrito cadastrado, a consulta é bloqueada explicitamente.
-    neighborhood = re.search(r"\\b(?:em|no|na|nos|nas)\\s+(Bar[aã]o\\s+Geraldo|Sousas|Joaquim\\s+Eg[ií]dio)\\b", question, re.IGNORECASE)
+    neighborhood = neighborhood_match
     if neighborhood:
         unsupported.append({
             "concept": "neighborhood_scope",
