@@ -17,7 +17,7 @@ def test_initial_coverage_map_returns_a_bounded_page(monkeypatch):
 
     monkeypatch.setattr(coverage_api, "_catalog", _catalog)
     monkeypatch.setattr(coverage_api, "fetch_property_perimeters", fake_fetch)
-    result = coverage_api.coverage_map(offset=1000, limit=500)
+    result = coverage_api.coverage_map(municipality=None, uf=None, offset=1000, limit=500)
     assert len(result["features"]) == 500
     assert result["coverage"]["municipality"] == "Campinas"
     assert result["coverage"]["matched_count"] == 2050
@@ -31,6 +31,6 @@ def test_initial_coverage_map_marks_truncated_at_operational_limit(monkeypatch):
     monkeypatch.setattr(coverage_api, "fetch_property_perimeters", lambda *args, **kwargs: {
         "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []}, "properties": {}}],
         "number_matched": 12000, "has_more": True, "source": "IBAMA test source"})
-    result = coverage_api.coverage_map(offset=9500, limit=500)
+    result = coverage_api.coverage_map(municipality=None, uf=None, offset=9500, limit=500)
     assert result["coverage"]["truncated"] is True
     assert result["coverage"]["has_more"] is False
