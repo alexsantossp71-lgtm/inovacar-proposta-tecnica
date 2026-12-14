@@ -402,6 +402,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         perimeter_features: list[dict[str, Any]] = []
         source_total: int | None = None
         perimeter_source = None
+        source_has_more = False
         municipality_uf = None
         try:
             municipality_uf = resolve_municipality_uf(municipality)
@@ -419,7 +420,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 if not batch:
                     break
                 offset += len(batch)
-                if not page.get("has_more"):
+                source_has_more = bool(page.get("has_more"))
+                if not source_has_more:
                     break
                 if len(perimeter_features) >= max_perimeters:
                     break
@@ -440,7 +442,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             except Exception as exc:
                 perimeter_errors.append(type(exc).__name__)
 
-        if not perimeter_features:
+        if not perimeter_features and source_total != 0:
             return {
                 **plan,
                 "execution_status": "perimeter_source_unavailable",
@@ -456,7 +458,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
         perimeter_returned = len(perimeter_features)
         perimeter_complete = source_total is not None and perimeter_returned >= source_total
-        perimeter_truncated = source_total is not None and perimeter_returned < source_total and perimeter_returned >= max_perimeters
+        perimeter_truncated = perimeter_returned >= max_perimeters and source_has_more and (source_total is None or perimeter_returned < source_total)
         bi = _build_research_bi(
             profiles, source_total=source_total, perimeter_returned=perimeter_returned,
             complete=perimeter_complete, truncated=perimeter_truncated,
