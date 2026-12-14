@@ -198,3 +198,69 @@ def test_server_bi_marks_complete_only_when_source_set_is_complete():
     assert bi["scope"] == "complete_result_set"
     assert bi["complete"] is True
     assert bi["denominator"] == 1
+
+
+def test_execute_search_paginates_all_perimeters_before_building_bi(monkeypatch):
+    from app import search_intent_api as api
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, *_args, **_kwargs):
+            return self
+
+        def fetchall(self):
+            return []
+
+    calls = []
+
+    def fake_fetch(_municipality, *, uf, status, limit, offset, timeout):
+        calls.append((uf, status, limit, offset))
+        total = 2001
+        count = min(limit, total - offset)
+        features = [{
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": []},
+            "properties": {
+                "cod_imovel": f"CAR-{index}",
+                "municipio": "Campinas",
+                "uf": "SP",
+                "status_imovel": "AT",
+                "feature_kind": "property_perimeter",
+                "source_file": "IBAMA test",
+                "declared_area_unit": "not_verified",
+            },
+        } for index in range(offset, offset + count)]
+        return {
+            "features": features,
+            "number_matched": total,
+            "has_more": offset + count < total,
+            "source": "IBAMA test",
+        }
+
+    monkeypatch.setattr(api, "_catalog", lambda: {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [
+            {"dataset_id": "campinas", "file_name": "SP_Campinas_CAR.csv"}
+        ]}},
+    })
+    monkeypatch.setattr(api, "connect", lambda: FakeConnection())
+    monkeypatch.setattr(api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(api, "fetch_arcgis_property_perimeters", fake_fetch)
+
+    result = api.execute_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+    payload = result["results"]
+
+    assert calls == [("SP", None, 2000, 0), ("SP", None, 2000, 2000)]
+    assert payload["property_perimeter_total_matched"] == 2001
+    assert payload["property_perimeter_returned_count"] == 2001
+    assert payload["property_perimeter_complete"] is True
+    assert payload["bi"]["complete"] is True
+    assert payload["bi"]["profiles_count"] == 2001
+    assert payload["bi"]["status_distribution"] == [
+        {"label": "AT", "count": 2001, "denominator": 2001}
+    ]
