@@ -10,7 +10,7 @@ Quando existe exatamente uma cobertura municipal identificável, perguntas sem l
 - se a paginação retornou o conjunto inteiro;
 - limite máximo operacional de 10.000 geometrias.
 
-A paginação usa lotes de 1.000. Se a fonte informar mais de 10.000 registros, ou a contagem não puder ser obtida, a resposta não afirma completude.
+A paginação usa lotes de 500, carregados progressivamente pelo navegador para evitar respostas GeoJSON excessivamente grandes. Se a fonte informar mais de 10.000 registros, ou a contagem não puder ser obtida, a resposta não afirma completude.
 
 ## Limitações que não podem ser mascaradas
 
