@@ -170,19 +170,19 @@ function applyBiFilter(kind,value){
 async function loadInitialCoverageMap(){
  try{
   if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
-  if(!smartMap){smartMap=L.map("smartMap").setView([-22.91,-47.06],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
-  status("intentStatus","Carregando a cobertura territorial disponível de Campinas…");
+  if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
+  status("intentStatus","Identificando a cobertura territorial disponível e carregando os perímetros…");
   const response=await fetch("/api/v1/coverage/map");
   const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Falha ao carregar o mapa");
   if(smartFeatureLayer)smartFeatureLayer.remove();
   smartFeatureLayer=L.geoJSON(payload,{style:{color:"#174ea6",weight:1,fillColor:"#3d85d8",fillOpacity:.10},onEachFeature:(feature,layer)=>{
    const p=feature.properties||{};
-   layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||"Campinas")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
-   layer.on("click",()=>{showPropertyDetail({cod_imovel:p.cod_imovel,municipio:p.municipio||"Campinas",uf:p.uf||"SP",declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"IBAMA · CAR_NACIONAL"],perimeter_available:true});$("propertyDetail").hidden=false;});
+   layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||payload.coverage?.municipality||"Município não informado")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
+   layer.on("click",()=>{showPropertyDetail({cod_imovel:p.cod_imovel,municipio:p.municipio||payload.coverage?.municipality,uf:p.uf||payload.coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"IBAMA · CAR_NACIONAL"],perimeter_available:true});$("propertyDetail").hidden=false;});
   }}).addTo(smartMap);
   const bounds=smartFeatureLayer.getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:12});
   const c=payload.coverage||{};
-  $("workspaceSummary").textContent="Cobertura inicial: Campinas/SP · "+Number(c.returned_count||0).toLocaleString("pt-BR")+" perímetros carregados de "+(c.matched_count==null?"total não informado":Number(c.matched_count).toLocaleString("pt-BR"))+" encontrados na fonte.";
+  $("workspaceSummary").textContent="Cobertura inicial: "+esc(c.municipality||"Localidade não informada")+"/"+esc(c.uf||"UF não informada")+" · "+Number(c.returned_count||0).toLocaleString("pt-BR")+" perímetros carregados de "+(c.matched_count==null?"total não informado":Number(c.matched_count).toLocaleString("pt-BR"))+" encontrados na fonte.";
   status("intentStatus",c.complete?"Mapa inicial carregado com a cobertura retornada pela fonte.":"Mapa inicial carregado com limite de consulta; a cobertura pode estar incompleta.");
   status("mapStatus",payload.notice||"Perímetros CAR disponíveis.");
  }catch(error){status("intentStatus","Não foi possível carregar o mapa inicial: "+error.message,true);}
