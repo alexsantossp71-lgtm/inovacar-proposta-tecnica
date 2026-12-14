@@ -30,24 +30,49 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 24px;color:#687870;font-siz
 textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;border-radius:10px;background:#fff;color:#172b25;font:inherit;line-height:1.5;resize:vertical}.smart-search{border:2px solid #b9d8ca}.smart-search textarea{margin-top:8px}.smart-examples{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.smart-examples button{font-size:12px;padding:7px 10px}.smart-result{margin-top:14px;padding:14px;border:1px solid #dce7e1;border-radius:10px;background:#f8fbf9}.smart-result ul{padding-left:20px;margin:8px 0}.smart-result li{margin:6px 0}.smart-result .unsupported{color:#8a4b13}.legacy-tools{margin-top:18px}.legacy-tools summary{cursor:pointer;font-weight:750;color:#31594b;padding:4px}.smart-search .status{white-space:pre-wrap}
 .workspace-head,.workspace-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.workspace-head{margin:24px 0 12px}.workspace-head h2,.workspace-title h3{margin:4px 0}.eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#28745a}.workspace-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px}.workspace-card{background:#fff;border:1px solid #dce7e1;border-radius:13px;padding:15px;min-width:0}.workspace-title{margin-bottom:12px}.workspace-title .muted{font-size:11px}.workspace-card #smartMap{height:500px;border-radius:9px;border:1px solid #dce7e1;background:#edf3ef}.map-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:#52665c}.map-legend span{display:flex;align-items:center;gap:6px}.legend-parcel,.legend-theme{width:12px;height:12px;border:2px solid #1858a5;border-radius:3px;display:inline-block}.legend-theme{border-color:#0a8a64;background:#0a8a6430}.detail-card{max-height:550px;overflow:auto}.detail-card h3{margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.detail-item{padding:9px;background:#f4f8f6;border-radius:8px;min-width:0}.detail-item span{display:block;color:#65766e;font-size:10px;margin-bottom:4px}.detail-item b{font-size:12px;overflow-wrap:anywhere}.detail-section{border-top:1px solid #e4ece7;margin-top:14px;padding-top:12px}.detail-section h4,.bi-charts h4{font-size:12px;margin:0 0 8px}.evidence-list{padding-left:18px;margin:6px 0;font-size:12px;line-height:1.55}.bi-card{margin-top:14px}.bi-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.bi-kpi{padding:13px;background:#f1f7f3;border:1px solid #e1ece5;border-radius:9px}.bi-kpi strong{display:block;font-size:22px;color:#174b3c}.bi-kpi span{font-size:11px;color:#63756b}.bi-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}.bar-chart{display:flex;flex-direction:column;gap:9px}.bar-row{display:grid;grid-template-columns:minmax(74px,1fr) 2fr 30px;align-items:center;gap:7px;font-size:11px;width:100%;border:0;background:transparent;color:#263b31;text-align:left;padding:3px 0;cursor:pointer}.bar-row:hover{background:#eef5f0;border-radius:5px}.bar-track{height:9px;background:#e8efeb;border-radius:20px;overflow:hidden}.bar-fill{height:100%;background:#28745a;border-radius:20px}.bar-value{text-align:right;font-variant-numeric:tabular-nums}.leaflet-tooltip.property-hover{border:1px solid #b7cfc1;border-radius:8px;box-shadow:0 4px 14px #102b1c25;font-size:12px;line-height:1.45}.leaflet-popup-content{font-size:12px;line-height:1.5}
 @media(max-width:850px){.workspace-grid{grid-template-columns:1fr}.detail-card{max-height:none}.bi-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-charts{grid-template-columns:1fr}.workspace-card #smartMap{height:390px}}
+
+/* Página inicial objetiva: busca e mapa em primeiro plano */
+body{background:#f5f8f6;color:#17352b}
+.hero{padding:30px max(20px,calc((100% - 1320px)/2)) 24px;background:#123c35}
+.hero .brand-mark{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#b8d9ca}
+.hero h1{font-size:clamp(28px,4vw,42px);margin:12px 0 6px}
+.hero p{font-size:16px;color:#d8e9e2;margin:0}
+.home{max-width:1440px;margin:18px auto 28px;padding:0 18px}
+.search-box{background:#fff;border:1px solid #dce7e1;border-radius:14px;padding:14px;box-shadow:0 5px 20px #163d3010;margin-bottom:14px}
+.search-box textarea{min-height:62px;height:62px;resize:vertical;border:0;padding:8px 10px;font-size:17px;outline:none}
+.search-box .actions{margin-top:8px;justify-content:flex-end}
+.search-box button{min-width:150px}
+#researchWorkspace{margin:0}
+.workspace-head{margin:0 0 12px}
+.workspace-head .eyebrow,.workspace-head h2{display:none}
+.workspace-head{justify-content:flex-end}
+.workspace-grid{grid-template-columns:minmax(0,1fr) minmax(260px,.34fr)}
+.workspace-card{padding:12px}
+.workspace-title h3{font-size:14px}
+.workspace-title .muted{font-size:11px}
+.workspace-card #smartMap{height:min(68vh,720px);min-height:480px}
+.information-footer{max-width:1440px;margin:0 auto;padding:0 18px 32px;color:#687870;font-size:12px}
+.information-footer>.notice{margin:18px 0;line-height:1.6}
+.information-footer .legacy-tools{margin-top:22px}
+.footer-brand{border-top:1px solid #dce7e1;padding-top:16px;margin-top:24px;color:#587064}
+#intentStatus{margin:10px 0}
+#intentResult .smart-result{margin-top:10px}
+@media(max-width:850px){.workspace-grid{grid-template-columns:1fr}.workspace-card #smartMap{height:58vh;min-height:400px}}
+@media(max-width:480px){.hero{padding:24px 16px}.home{padding:0 10px;margin-top:12px}.search-box{padding:10px}.information-footer{padding:0 12px 24px}.workspace-card #smartMap{height:55vh;min-height:360px}}
 </style>
 </head>
 <body>
-<header><div class="eyebrow">InovaCAR · Inteligência territorial</div><h1>Descubra o que existe no território</h1><p>Descreva o que deseja encontrar. O InovaCAR identifica as informações disponíveis, explica as limitações e prepara a pesquisa — sem exigir que você escolha bases ou camadas.</p></header>
-<main>
-<section class="panel smart-search" id="smartSearch">
-<h2>O que você deseja descobrir sobre os imóveis rurais?</h2>
-<p class="muted">Escreva sua pergunta como faria a um especialista. Você não precisa conhecer nomes de arquivos, tabelas ou camadas.</p>
-<textarea id="intentQuestion" maxlength="2000" placeholder="Ex.: Encontre imóveis com mais de 80 hectares em Campinas, próximos de cursos d'água."></textarea>
-<div class="smart-examples">
-<button type="button" class="secondary" data-example="Encontre imóveis com mais de 80 hectares em Campinas.">Área dos imóveis</button>
-<button type="button" class="secondary" data-example="Mostre imóveis a até 500 metros de cursos d'água.">Proximidade de rios</button>
-<button type="button" class="secondary" data-example="Localize imóveis com menos de 30% de vegetação nativa.">Vegetação nativa</button>
-</div>
-<div class="actions"><button id="interpretIntent">Analisar minha pesquisa</button></div>
-<div id="intentStatus" class="status" role="status" aria-live="polite">A interpretação inicial informa o que pode ser pesquisado e o que ainda depende de dados ou definições adicionais.</div>
-<div id="intentResult" aria-live="polite"></div>
-<section id="researchWorkspace">
+<header class="hero">
+  <div class="brand-mark">InovaCAR</div>
+  <h1>Encontre imóveis rurais</h1>
+  <p>Pesquise por localização e características. Veja os resultados no mapa.</p>
+</header>
+<main class="home">
+  <section class="search-box smart-search" id="smartSearch" aria-label="Pesquisa de imóveis">
+    <textarea id="intentQuestion" maxlength="2000" aria-label="Descreva o que procura" placeholder="Ex.: imóveis próximos de rios em Campinas"></textarea>
+    <div class="actions"><button id="interpretIntent">Buscar imóveis</button></div>
+  </section>
+  <section id="researchWorkspace">
  <div class="workspace-head"><div><span class="eyebrow">RESULTADOS DA PESQUISA</span><h2>Imóveis identificados no território</h2><p class="muted" id="workspaceSummary"></p></div><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div>
  <div class="workspace-grid">
   <section class="workspace-card"><div class="workspace-title"><h3>Mapa interativo dos imóveis</h3><span class="muted">Passe o mouse para visualizar · clique para abrir o perfil</span></div><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
@@ -55,9 +80,12 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
  </div>
  <section class="workspace-card bi-card" hidden><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
 </section>
-<p class="notice">O sistema consulta automaticamente o perímetro público do SICAR e cruza evidências temáticas locais. Os limites são declaratórios e podem conter sobreposições; confira sempre a origem e a situação de cada registro.</p>
-</section>
-<details class="panel legacy-tools">
+</main>
+<footer class="information-footer">
+  <div id="intentStatus" class="status" role="status" aria-live="polite">Pronto para pesquisar.</div>
+  <div id="intentResult" aria-live="polite"></div>
+  <p class="notice">O sistema consulta automaticamente as informações públicas disponíveis e apresenta os imóveis no mapa.</p>
+  <details class="panel legacy-tools">
 <summary>Ferramentas técnicas por camada (modo avançado)</summary>
 <p class="muted">Estas ferramentas antigas permanecem disponíveis para inspeção técnica e compatibilidade. Não são o fluxo principal de pesquisa do InovaCAR.</p>
 <section class="panel">
@@ -107,9 +135,9 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona registros que compartilham o mesmo código entre os conjuntos migrados para o banco geográfico.</div>
 </section>
 </details>
-<p class="notice">Aviso: os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p>
-</main>
-<footer>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</footer>
+  <p class="notice">Os dados do CAR têm natureza declaratória e não comprovam propriedade, posse ou regularidade ambiental. Não insira dados pessoais. Verifique a origem e as condições de uso de cada conjunto de dados.</p>
+  <p class="footer-brand">InovaCAR · Consulta territorial de imóveis rurais</p>
+</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (() => {
