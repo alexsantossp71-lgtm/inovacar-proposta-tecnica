@@ -88,7 +88,7 @@ def fetch_property_perimeters(
         raise ValueError("UF ainda não habilitada no adaptador ArcGIS.")
     if status is not None and status not in {"AT", "PE", "SU", "CA"}:
         raise ValueError("Situação CAR inválida.")
-    if not 1 <= limit <= 100 or offset < 0 or offset > 100000:
+    if not 1 <= limit <= 2000 or offset < 0 or offset > 100000:
         raise ValueError("Paginação ArcGIS fora dos limites permitidos.")
     if area_operator is not None:
         if area_operator not in {">", "<", ">=", "<="} or area_hectares is None or not 0 < area_hectares <= 1_000_000:
