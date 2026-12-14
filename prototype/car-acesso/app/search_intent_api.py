@@ -123,6 +123,38 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         else:
             unsupported.append({"concept": "declared_status", "requested_value": requested_status[1] if requested_status else "situação não especificada", "unit": "", "reason": "Informe ativo, pendente, suspenso ou cancelado; a situação é declaratória e não certifica regularidade."})
 
+    # Se a base geográfica local cobre um único município, use essa cobertura
+    # como contexto implícito quando a pessoa não informar uma localidade.
+    if not any(item["concept"] == "municipality" for item in criteria):
+        local_sources = concepts.get("municipality", {}).get("sources", [])
+        covered = set()
+        for source in local_sources:
+            filename = str(source.get("file_name") or "")
+            match = re.search(r"(?:^|[_-])([A-ZÀ-ÿ][A-Za-zÀ-ÿ .'-]{2,40})(?:[_-](?:AREA|APP|HIDRO|RESERVA|VEGETACAO|USO|SERVIDAO))", filename, re.IGNORECASE)
+            if match:
+                covered.add(match.group(1).replace("_", " ").strip())
+        if len(covered) == 1:
+            inferred = next(iter(covered))
+            criteria.append({
+                "concept": "municipality",
+                "value": inferred,
+                "field": "municipio",
+                "status": "inferred_scope",
+                "sources": local_sources,
+                "definition": "Abrangência geográfica inferida da única cobertura municipal encontrada na base local.",
+                "caution": "A busca sem localidade fica limitada à cobertura municipal atualmente disponível; não representa o Brasil.",
+            })
+    # Localidades menores não são confundidas com municípios. Sem polígono
+    # oficial de bairro/distrito cadastrado, a consulta é bloqueada explicitamente.
+    neighborhood = re.search(r"\\b(?:em|no|na|nos|nas)\\s+(Bar[aã]o\\s+Geraldo|Sousas|Joaquim\\s+Eg[ií]dio)\\b", question, re.IGNORECASE)
+    if neighborhood:
+        unsupported.append({
+            "concept": "neighborhood_scope",
+            "requested_value": neighborhood.group(1),
+            "unit": "",
+            "reason": "A base atual não contém limites geográficos oficiais de bairros/distritos de Campinas para recortar os imóveis com precisão. A localidade foi reconhecida, mas não será aproximada por texto ou ponto.",
+        })
+
     return {
         "question": question,
         "mode": "deterministic_preview",
