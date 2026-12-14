@@ -76,7 +76,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         if municipality_available and value > 0:
             criteria.append({"concept": "property_area", "value": value, "operator": operator, "unit": "ha", "field": "area", "status": "candidate", "sources": [{"source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": "Área total declarada do imóvel no CAR, em hectares.", "caution": "Área declarada no cadastro; não é medição independente nem certificação fundiária."})
         else:
-            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "A área total declarada pode ser filtrada no SICAR quando a pesquisa também delimita um município. Informe o município para evitar uma consulta estadual ampla."})
+            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "O filtro solicitado exige unidade de área oficialmente confirmada. A abrangência municipal foi inferida da cobertura local, mas isso não valida a unidade do campo de área."})
 
     distance = re.search(
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
