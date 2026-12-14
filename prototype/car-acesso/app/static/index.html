@@ -172,19 +172,26 @@ async function loadInitialCoverageMap(){
   if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
   if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
   status("intentStatus","Identificando a cobertura territorial disponível e carregando os perímetros…");
-  const response=await fetch("/api/v1/coverage/map");
-  const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Falha ao carregar o mapa");
+  const allFeatures=[];let coverage=null,offset=0,hasMore=true;const pageSize=500,maxFeatures=10000;
+  while(hasMore&&offset<maxFeatures){
+   const response=await fetch("/api/v1/coverage/map?offset="+offset+"&limit="+pageSize);
+   const page=await response.json();if(!response.ok)throw new Error(page.detail||"Falha ao carregar o mapa");
+   const batch=page.features||[];coverage=page.coverage||coverage;allFeatures.push(...batch);
+   if(!batch.length)break;
+   offset+=batch.length;hasMore=!!coverage?.has_more;
+   status("intentStatus","Carregando mapa: "+allFeatures.length.toLocaleString("pt-BR")+" perímetros recebidos…");
+  }
+  const payload={type:"FeatureCollection",features:allFeatures,coverage};
   if(smartFeatureLayer)smartFeatureLayer.remove();
   smartFeatureLayer=L.geoJSON(payload,{style:{color:"#174ea6",weight:1,fillColor:"#3d85d8",fillOpacity:.10},onEachFeature:(feature,layer)=>{
    const p=feature.properties||{};
-   layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||payload.coverage?.municipality||"Município não informado")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
-   layer.on("click",()=>{showPropertyDetail({cod_imovel:p.cod_imovel,municipio:p.municipio||payload.coverage?.municipality,uf:p.uf||payload.coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"IBAMA · CAR_NACIONAL"],perimeter_available:true});$("propertyDetail").hidden=false;});
+   layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||coverage?.municipality||"Município não informado")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
+   layer.on("click",()=>{showPropertyDetail({cod_imovel:p.cod_imovel,municipio:p.municipio||coverage?.municipality,uf:p.uf||coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"IBAMA · CAR_NACIONAL"],perimeter_available:true});$("propertyDetail").hidden=false;});
   }}).addTo(smartMap);
   const bounds=smartFeatureLayer.getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:12});
-  const c=payload.coverage||{};
-  $("workspaceSummary").textContent="Cobertura inicial: "+esc(c.municipality||"Localidade não informada")+"/"+esc(c.uf||"UF não informada")+" · "+Number(c.returned_count||0).toLocaleString("pt-BR")+" perímetros carregados de "+(c.matched_count==null?"total não informado":Number(c.matched_count).toLocaleString("pt-BR"))+" encontrados na fonte.";
-  status("intentStatus",c.complete?"Mapa inicial carregado com a cobertura retornada pela fonte.":"Mapa inicial carregado com limite de consulta; a cobertura pode estar incompleta.");
-  status("mapStatus",payload.notice||"Perímetros CAR disponíveis.");
+  $("workspaceSummary").textContent="Cobertura inicial: "+esc(coverage?.municipality||"Localidade não informada")+"/"+esc(coverage?.uf||"UF não informada")+" · "+allFeatures.length.toLocaleString("pt-BR")+" perímetros carregados de "+(coverage?.matched_count==null?"total não informado":Number(coverage.matched_count).toLocaleString("pt-BR"))+" encontrados na fonte.";
+  status("intentStatus",coverage?.truncated?"Mapa carregado até o limite operacional; a cobertura está truncada.":coverage?.complete?"Mapa inicial carregado com todos os perímetros informados pela fonte.":"Mapa carregado; a fonte não confirmou a completude do conjunto.");
+  status("mapStatus",coverage?.source||"Perímetros CAR disponíveis.");
  }catch(error){status("intentStatus","Não foi possível carregar o mapa inicial: "+error.message,true);}
 }
 function renderResearchMap(results){
