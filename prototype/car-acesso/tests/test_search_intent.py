@@ -119,3 +119,26 @@ def test_plural_status_terms_are_understood():
     result = interpret_question("Encontre imóveis ativos em Campinas", {"available": True, "concepts": {"declared_status": {"available": True, "sources": [{"dataset_id": "themes"}], "definition": "Situação declarada", "caution": "Declaratória"}}})
     assert any(item["concept"] == "declared_status" and item["value"] == "AT" for item in result["criteria"])
     assert any(item["concept"] == "municipality" and item["value"].casefold() == "campinas" for item in result["criteria"])
+
+
+def test_missing_location_uses_single_municipality_covered_by_local_data():
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+    result = interpret_question(
+        "Quantas propriedades existem?",
+        {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}},
+    )
+    municipality = next(item for item in result["criteria"] if item["concept"] == "municipality")
+    assert municipality["value"] == "Campinas"
+    assert municipality["status"] == "inferred_scope"
+    assert result["executable"] is True
+
+
+def test_neighborhood_is_not_mistaken_for_municipality_and_is_blocked_without_boundary():
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+    result = interpret_question(
+        "Propriedades próximas de rios em Sousas",
+        {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}},
+    )
+    assert any(item["concept"] == "municipality" and item["value"] == "Campinas" for item in result["criteria"])
+    assert any(item["concept"] == "neighborhood_scope" and item["requested_value"] == "Sousas" for item in result["unsupported_criteria"])
+    assert result["executable"] is False
