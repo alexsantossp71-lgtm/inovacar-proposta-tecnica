@@ -193,6 +193,55 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
     return interpret_question(request.question, catalog)
 
 
+
+def _build_research_bi(
+    profiles: list[dict[str, Any]],
+    *,
+    source_total: int | None,
+    perimeter_returned: int,
+    complete: bool,
+    truncated: bool,
+    source: str,
+) -> dict[str, Any]:
+    """Gera estatísticas no servidor e declara explicitamente o denominador."""
+    status_counts: dict[str, int] = {}
+    municipality_counts: dict[str, int] = {}
+    for profile in profiles:
+        status = str(profile.get("declared_status") or "Não informada")
+        municipality = str(profile.get("municipio") or "Não informado")
+        status_counts[status] = status_counts.get(status, 0) + 1
+        municipality_counts[municipality] = municipality_counts.get(municipality, 0) + 1
+
+    loaded = len(profiles)
+    return {
+        "scope": "complete_result_set" if complete else "returned_subset",
+        "source_total": source_total,
+        "perimeter_returned": perimeter_returned,
+        "profiles_count": loaded,
+        "complete": complete,
+        "truncated": truncated,
+        "denominator": loaded,
+        "denominator_label": "perfis com perímetro CAR efetivamente carregados",
+        "source": source,
+        "status_distribution": [
+            {"label": label, "count": count, "denominator": loaded}
+            for label, count in sorted(status_counts.items(), key=lambda item: (-item[1], item[0]))
+        ],
+        "municipality_distribution": [
+            {"label": label, "count": count, "denominator": loaded}
+            for label, count in sorted(municipality_counts.items(), key=lambda item: (-item[1], item[0]))
+        ],
+        "area": {
+            "available": False,
+            "unit": "not_verified",
+            "reason": "A unidade do atributo de área da fonte ainda não foi confirmada documentalmente; somas e faixas em hectares permanecem indisponíveis.",
+        },
+        "notice": (
+            "As distribuições descrevem somente os perfis efetivamente carregados. "
+            + ("O conjunto retornado está completo conforme a contagem da fonte." if complete else "A fonte contém ou pode conter imóveis além dos carregados; não extrapole as distribuições para o universo total.")
+        ),
+    }
+
 def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Agrupa perímetros e evidências temáticas pelo código CAR."""
     profiles: dict[str, dict[str, Any]] = {}
@@ -348,32 +397,50 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         area_criterion = next((item for item in plan["criteria"] if item["concept"] == "property_area"), None)
         perimeter_result = None
         perimeter_errors: list[str] = []
-        perimeter_kwargs = {
-            "status": status_code,
-            "area_operator": area_criterion.get("operator") if area_criterion else None,
-            "area_hectares": area_criterion.get("value") if area_criterion else None,
-            "limit": 100,
-            "offset": 0,
-        }
-        # IBAMA ArcGIS é tentado primeiro; SICAR WFS permanece como fallback.
+        page_size = 2000
+        max_perimeters = 10000
+        perimeter_features: list[dict[str, Any]] = []
+        source_total: int | None = None
+        perimeter_source = None
         municipality_uf = None
         try:
             municipality_uf = resolve_municipality_uf(municipality)
-            perimeter_result = fetch_arcgis_property_perimeters(
-                municipality, uf=municipality_uf, **perimeter_kwargs
-            )
+            offset = 0
+            while offset < max_perimeters:
+                page = fetch_arcgis_property_perimeters(
+                    municipality, uf=municipality_uf, status=status_code,
+                    limit=page_size, offset=offset, timeout=20,
+                )
+                if perimeter_source is None:
+                    perimeter_source = page.get("source")
+                    source_total = page.get("number_matched")
+                batch = page.get("features") or []
+                perimeter_features.extend(batch)
+                if not batch:
+                    break
+                offset += len(batch)
+                if not page.get("has_more"):
+                    break
+                if len(perimeter_features) >= max_perimeters:
+                    break
         except Exception as exc:
             perimeter_errors.append(type(exc).__name__)
-        # SICAR WFS é mantido como fallback legado apenas para o recorte SP.
-        # Nunca consultar a camada SP quando a UF é desconhecida ou diferente.
-        if not perimeter_result and municipality_uf == "SP":
+
+        # SICAR WFS permanece como fallback legado apenas para SP. A resposta
+        # também precisa ser paginada; não se mistura uma página parcial de uma
+        # fonte com outra fonte sem preservar a proveniência.
+        if not perimeter_features and municipality_uf == "SP":
             try:
-                perimeter_result = fetch_wfs_property_perimeters(municipality, **perimeter_kwargs)
+                perimeter_result = fetch_wfs_property_perimeters(
+                    municipality, status=status_code, limit=100, offset=0
+                )
+                perimeter_features = perimeter_result.get("features") or []
+                source_total = perimeter_result.get("number_matched")
+                perimeter_source = perimeter_result.get("source")
             except Exception as exc:
                 perimeter_errors.append(type(exc).__name__)
-        if not perimeter_result:
-            # Falha fechada: sem perímetro não existe conjunto confiável de imóveis
-            # para apresentar como resultado. Evidências temáticas isoladas não são imóveis.
+
+        if not perimeter_features:
             return {
                 **plan,
                 "execution_status": "perimeter_source_unavailable",
@@ -383,11 +450,18 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "map_notice": "Pesquisa não concluída: feições temáticas isoladas não permitem identificar com segurança os imóveis correspondentes.",
             }
 
-        perimeter_features = perimeter_result["features"]
         perimeter_codes = {feature["properties"]["cod_imovel"] for feature in perimeter_features}
         thematic_features = [feature for feature in thematic_features if feature["properties"].get("cod_imovel") in perimeter_codes]
         features = perimeter_features + thematic_features
-        profiles = _aggregate_property_profiles(features)
+        profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
+        perimeter_returned = len(perimeter_features)
+        perimeter_complete = source_total is not None and perimeter_returned >= source_total
+        perimeter_truncated = source_total is not None and perimeter_returned < source_total and perimeter_returned >= max_perimeters
+        bi = _build_research_bi(
+            profiles, source_total=source_total, perimeter_returned=perimeter_returned,
+            complete=perimeter_complete, truncated=perimeter_truncated,
+            source=perimeter_source or "Fonte não identificada",
+        )
         return {
             **plan,
             "execution_status": "completed_with_limits",
@@ -395,19 +469,23 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "type": "FeatureCollection",
                 "features": features,
                 "matched_feature_count": total_records,
-                "property_perimeter_total_matched": perimeter_result.get("number_matched"),
-                "property_perimeter_returned_count": len(perimeter_features),
+                "property_perimeter_total_matched": source_total,
+                "property_perimeter_returned_count": perimeter_returned,
+                "property_perimeter_complete": perimeter_complete,
+                "property_perimeter_truncated": perimeter_truncated,
                 "perimeter_source_error": None,
                 "returned_feature_count": len(features),
                 "distinct_property_codes": len(profiles),
-                "property_profiles": sorted(profiles.values(), key=lambda item: item["cod_imovel"]),
+                "property_profiles": profiles,
                 "eligible_dataset_count": len(eligible),
-                "perimeter_source": perimeter_result["source"],
+                "perimeter_source": perimeter_source,
                 "failed_datasets": errors,
+                "bi": bi,
             },
             "map_notice": (
                 "Perímetros CAR são geometrias declaradas e podem conter sobreposições ou inconsistências. "
-                "Feições temáticas são mostradas separadamente e não substituem o limite cadastral."
+                "Feições temáticas são mostradas separadamente e não substituem o limite cadastral. "
+                + ("O BI cobre o conjunto completo retornado pela fonte." if perimeter_complete else "O BI informa explicitamente o denominador carregado e não representa imóveis que não foram carregados.")
             ),
         }
     except Exception as exc:
