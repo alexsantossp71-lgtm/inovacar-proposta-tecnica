@@ -92,5 +92,7 @@ def test_execute_search_blocks_area_filter_until_source_unit_is_verified(monkeyp
     result = search_intent_api.execute_search(
         InterpretRequest(question="Encontre imóveis com mais de 80 hectares em Campinas")
     )
-    assert result["execution_status"] == "unsupported_filter"
-    assert "unidade documentalmente validada" in result["message"]
+    assert result["execution_status"] == "blocked_by_unavailable_criteria"
+    area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
+    assert "unidade" in area_criterion["reason"]
+    assert "não foi confirmada documentalmente" in area_criterion["reason"]
