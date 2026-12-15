@@ -15,6 +15,11 @@ class SourceCandidate(BaseModel):
     source_name: str | None = None
     layer: str | None = None
     file_name: str | None = None
+    dataset_type: str | None = None
+    row_count: int | None = None
+    has_geometry: bool | None = None
+    geometry_type: str | None = None
+    srid: int | None = None
     coverage: str | None = None
     source_version: str | None = None
     captured_at: str | None = None
@@ -111,6 +116,11 @@ def _source_candidates(items: Any) -> list[SourceCandidate]:
             source_name=item.get("source") or item.get("name"),
             layer=item.get("layer"),
             file_name=item.get("file_name"),
+            dataset_type=item.get("dataset_type"),
+            row_count=item.get("row_count"),
+            has_geometry=item.get("has_geometry"),
+            geometry_type=item.get("geometry_type"),
+            srid=item.get("srid") or item.get("srs_id"),
             coverage=item.get("coverage"),
             source_version=item.get("source_version"),
             captured_at=item.get("captured_at"),
