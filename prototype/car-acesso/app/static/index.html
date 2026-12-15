@@ -167,15 +167,18 @@ function showPropertyDetail(profile){
  root.innerHTML='<h3>Perfil territorial do imóvel</h3><div class="detail-grid">'+fields.map(([k,v])=>'<div class="detail-item"><span>'+esc(k)+'</span><b>'+esc(v??"Não informado")+'</b></div>').join("")+'</div><div class="detail-section"><h4>Temas e evidências</h4><ul class="evidence-list">'+((profile.themes||[]).length?(profile.themes||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Não há evidências temáticas vinculadas neste resultado.</li>')+'</ul></div><div class="detail-section"><h4>Fontes</h4><ul class="evidence-list">'+((profile.sources||[]).length?(profile.sources||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Fonte não identificada.</li>')+'</ul></div><div class="detail-section"><h4>Interpretação e limitações</h4><p class="muted">Área e situação são atributos declarados no cadastro. O perímetro CAR não comprova propriedade, posse ou regularidade ambiental. A ausência de uma evidência temática não significa ausência do fenômeno no imóvel.</p></div>';
 }
 function renderResearchBI(results){
- const profiles=results.property_profiles||[],areaValues=profiles.map(p=>Number(p.declared_area_ha)).filter(v=>Number.isFinite(v)&&v>=0),areaTotal=areaValues.reduce((a,b)=>a+b,0),statusCounts={},municipalityCounts={},areaBands={"Até 10 ha":0,"10–50 ha":0,"50–100 ha":0,"100–500 ha":0,"Acima de 500 ha":0};
- profiles.forEach(p=>{const s=p.declared_status||"Não informada";statusCounts[s]=(statusCounts[s]||0)+1;const m=p.municipio||"Não informado";municipalityCounts[m]=(municipalityCounts[m]||0)+1;const a=Number(p.declared_area_ha);if(Number.isFinite(a)){const band=a<=10?"Até 10 ha":a<=50?"10–50 ha":a<=100?"50–100 ha":a<=500?"100–500 ha":"Acima de 500 ha";areaBands[band]++;}});
- const sourceTotal=results.property_perimeter_total_matched;
- $("biKpis").innerHTML=[["Imóveis carregados",fmtNumber(profiles.length,0)],["Total informado pela fonte",sourceTotal==null?"Não informado":fmtNumber(sourceTotal,0)],["Área declarada somada",areaValues.length?fmtNumber(areaTotal,2)+" ha":"Indisponível"],["Média da área declarada",areaValues.length?fmtNumber(areaTotal/areaValues.length,2)+" ha":"Indisponível"]].map(([k,v])=>'<div class="bi-kpi"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join("");
- renderBarChart("statusChart",Object.entries(statusCounts).map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value),"status");
- renderBarChart("areaChart",Object.entries(areaBands).map(([label,value])=>({label,value})),"area");
- renderBarChart("municipalityChart",Object.entries(municipalityCounts).map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value).slice(0,8),"municipality");
- $("biScope").textContent="Escopo: imóveis carregados";
- $("biNotice").textContent="Indicadores calculados sobre os "+profiles.length+" perfis efetivamente carregados. "+(sourceTotal!=null?"A fonte informou "+sourceTotal+" registros no total; ":"A fonte não informou a contagem total; ")+"não extrapolamos médias, somas ou distribuições para imóveis não carregados. A área é a soma das áreas declaradas disponíveis, não uma medição independente dos polígonos.";
+ const bi=results.bi||{},sourceTotal=bi.source_total??results.property_perimeter_total_matched,loaded=Number(bi.profiles_count??(results.property_profiles||[]).length),statusEntries=(bi.status_distribution||[]).map(x=>({label:x.label,value:Number(x.count)})),municipalityEntries=(bi.municipality_distribution||[]).map(x=>({label:x.label,value:Number(x.count)}));
+ $("biKpis").innerHTML=[
+  ["Total informado pela fonte",sourceTotal==null?"Não informado":fmtNumber(sourceTotal,0)],
+  ["Imóveis com perfil carregado",fmtNumber(loaded,0)],
+  ["Cobertura das estatísticas",bi.complete?"Completa":"Parcial / não confirmada"],
+  ["Área em hectares","Indisponível"]
+ ].map(([k,v])=>'<div class="bi-kpi"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join("");
+ renderBarChart("statusChart",statusEntries,"status");
+ renderBarChart("areaChart",[],"area");
+ renderBarChart("municipalityChart",municipalityEntries.slice(0,8),"municipality");
+ $("biScope").textContent=bi.complete?"Escopo: conjunto completo informado pela fonte":"Escopo: "+loaded.toLocaleString("pt-BR")+" perfis carregados";
+ $("biNotice").textContent=(bi.notice||"Estatísticas agregadas no servidor.")+" Denominador: "+(bi.denominator_label||"perfis carregados")+". Fonte: "+(bi.source||results.perimeter_source||"não informada")+". A área não é somada nem distribuída em hectares enquanto a unidade do campo original não for confirmada.";
 }
 function applyBiFilter(kind,value){
  if(!smartFeatureLayer)return;

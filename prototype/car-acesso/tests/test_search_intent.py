@@ -152,3 +152,150 @@ def test_near_rivers_phrase_with_feminine_plural_is_recognized():
     )
     assert any(item["concept"] == "distance_to_hydrography" for item in result["unsupported_criteria"])
     assert any(item["concept"] == "municipality" and item["value"] == "Campinas" for item in result["criteria"])
+
+
+
+def test_server_bi_uses_loaded_profiles_as_explicit_denominator():
+    from app.search_intent_api import _build_research_bi
+
+    profiles = [
+        {"cod_imovel": "CAR-1", "municipio": "Campinas", "declared_status": "AT"},
+        {"cod_imovel": "CAR-2", "municipio": "Campinas", "declared_status": "PE"},
+        {"cod_imovel": "CAR-3", "municipio": "Valinhos", "declared_status": None},
+    ]
+    bi = _build_research_bi(
+        profiles,
+        source_total=120,
+        perimeter_returned=3,
+        complete=False,
+        truncated=False,
+        source="IBAMA test",
+    )
+
+    assert bi["scope"] == "returned_subset"
+    assert bi["complete"] is False
+    assert bi["source_total"] == 120
+    assert bi["profiles_count"] == 3
+    assert bi["denominator"] == 3
+    assert {item["label"]: item["count"] for item in bi["status_distribution"]} == {
+        "AT": 1, "PE": 1, "Não informada": 1
+    }
+    assert bi["area"]["available"] is False
+    assert bi["area"]["unit"] == "not_verified"
+
+
+def test_server_bi_marks_complete_only_when_source_set_is_complete():
+    from app.search_intent_api import _build_research_bi
+
+    bi = _build_research_bi(
+        [{"cod_imovel": "CAR-1", "municipio": "Campinas", "declared_status": "AT"}],
+        source_total=1,
+        perimeter_returned=1,
+        complete=True,
+        truncated=False,
+        source="IBAMA test",
+    )
+    assert bi["scope"] == "complete_result_set"
+    assert bi["complete"] is True
+    assert bi["denominator"] == 1
+
+
+def test_execute_search_paginates_all_perimeters_before_building_bi(monkeypatch):
+    from app import search_intent_api as api
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, *_args, **_kwargs):
+            return self
+
+        def fetchall(self):
+            return []
+
+    calls = []
+
+    def fake_fetch(_municipality, *, uf, status, limit, offset, timeout):
+        calls.append((uf, status, limit, offset))
+        total = 2001
+        count = min(limit, total - offset)
+        features = [{
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": []},
+            "properties": {
+                "cod_imovel": f"CAR-{index}",
+                "municipio": "Campinas",
+                "uf": "SP",
+                "status_imovel": "AT",
+                "feature_kind": "property_perimeter",
+                "source_file": "IBAMA test",
+                "declared_area_unit": "not_verified",
+            },
+        } for index in range(offset, offset + count)]
+        return {
+            "features": features,
+            "number_matched": total,
+            "has_more": offset + count < total,
+            "source": "IBAMA test",
+        }
+
+    monkeypatch.setattr(api, "_catalog", lambda: {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [
+            {"dataset_id": "campinas", "file_name": "SP_Campinas_CAR.csv"}
+        ]}},
+    })
+    monkeypatch.setattr(api, "connect", lambda: FakeConnection())
+    monkeypatch.setattr(api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(api, "fetch_arcgis_property_perimeters", fake_fetch)
+
+    result = api.execute_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+    payload = result["results"]
+
+    assert calls == [("SP", None, 2000, 0), ("SP", None, 2000, 2000)]
+    assert payload["property_perimeter_total_matched"] == 2001
+    assert payload["property_perimeter_returned_count"] == 2001
+    assert payload["property_perimeter_complete"] is True
+    assert payload["bi"]["complete"] is True
+    assert payload["bi"]["profiles_count"] == 2001
+    assert payload["bi"]["status_distribution"] == [
+        {"label": "AT", "count": 2001, "denominator": 2001}
+    ]
+
+
+def test_execute_search_returns_valid_empty_result_when_source_count_is_zero(monkeypatch):
+    from app import search_intent_api as api
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, *_args, **_kwargs):
+            return self
+
+        def fetchall(self):
+            return []
+
+    monkeypatch.setattr(api, "_catalog", lambda: {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [
+            {"dataset_id": "campinas", "file_name": "SP_Campinas_CAR.csv"}
+        ]}},
+    })
+    monkeypatch.setattr(api, "connect", lambda: FakeConnection())
+    monkeypatch.setattr(api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(api, "fetch_arcgis_property_perimeters", lambda *args, **kwargs: {
+        "features": [], "number_matched": 0, "has_more": False, "source": "IBAMA test"
+    })
+
+    result = api.execute_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+    assert result["execution_status"] == "completed_with_limits"
+    assert result["results"]["distinct_property_codes"] == 0
+    assert result["results"]["bi"]["complete"] is True
+    assert result["results"]["bi"]["denominator"] == 0
