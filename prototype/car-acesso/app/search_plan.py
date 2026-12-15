@@ -245,4 +245,4 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
         coverage=coverage,
         confidence=confidence,
         execution=SearchExecution(status=execution_status, executable=executable),
-    ).model_dump(mode="json", exclude_none=True)
+    ).model_dump(mode="json")
