@@ -41,7 +41,7 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
         }
 
     def fake_perimeters(municipality, **kwargs):
-        calls["wfs"] = {"municipality": municipality, **kwargs}
+        calls["arcgis"] = {"municipality": municipality, **kwargs}
         return {
             "features": [{
                 "type": "Feature",
@@ -63,6 +63,7 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     monkeypatch.setattr(search_intent_api, "connect", fake_connect)
     monkeypatch.setattr(search_intent_api, "query_features", fake_query_features)
     monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_perimeters)
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")))
 
     result = search_intent_api.execute_search(
@@ -70,8 +71,11 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     )
 
     assert result["execution_status"] == "completed_with_limits"
-    assert calls["wfs"]["municipality"] == "Campinas"
-    assert calls["wfs"]["status"] == "AT"
+    assert calls["arcgis"]["municipality"] == "Campinas"
+    assert calls["arcgis"]["uf"] == "SP"
+    assert calls["arcgis"]["status"] == "AT"
+    assert calls["arcgis"]["limit"] == 2000
+    assert calls["arcgis"]["offset"] == 0
     assert calls["filters"] == {"municipio": {"$ilike": "Campinas"}}
     assert result["results"]["property_perimeter_returned_count"] == 1
     assert result["results"]["distinct_property_codes"] == 1
