@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
 from app.search_plan import build_search_plan
+from app.source_orchestration import build_source_registry, select_sources_for_plan
 from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
 from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters, resolve_municipality_uf
 
@@ -32,16 +33,36 @@ def _normalize(value: str) -> str:
 
 def _catalog() -> dict[str, Any]:
     if not dsn_configured():
-        return {"available": False, "concepts": {}}
+        return {
+            "available": False,
+            "concepts": {},
+            "source_registry": build_source_registry([]),
+        }
     with connect() as conn:
         rows = conn.execute(
             "SELECT metadata FROM car_datasets ORDER BY dataset_id"
         ).fetchall()
-    payload = build_semantic_catalog([row[0] for row in rows])
+    datasets = [row[0] for row in rows]
+    payload = build_semantic_catalog(datasets)
     return {
         "available": True,
         "concepts": {item["concept_id"]: item for item in payload["concepts"]},
+        "source_registry": build_source_registry(datasets),
     }
+
+
+def _structured_plan(interpretation: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any]:
+    """Attach source decisions without claiming that any provider was called."""
+    structured = build_search_plan(interpretation)
+    registry = catalog.get("source_registry") or build_source_registry([])
+    selection = select_sources_for_plan(structured, registry)
+    if not catalog.get("available"):
+        selection["status"] = "blocked_by_catalog"
+        selection["decision_log"].append(
+            "A execução permanece bloqueada porque os metadados locais do catálogo não estão disponíveis."
+        )
+    structured["source_selection"] = selection
+    return structured
 
 
 def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]:
@@ -209,9 +230,9 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
             "message": f"Não foi possível consultar o catálogo semântico ({type(exc).__name__}).",
             "catalog_available": False,
         }
-        return {**unavailable, "structured_plan": build_search_plan(unavailable)}
+        return {**unavailable, "structured_plan": _structured_plan(unavailable, {"available": False, "source_registry": build_source_registry([])})}
     interpretation = interpret_question(request.question, catalog)
-    return {**interpretation, "structured_plan": build_search_plan(interpretation)}
+    return {**interpretation, "structured_plan": _structured_plan(interpretation, catalog)}
 
 
 
@@ -329,7 +350,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
     try:
         catalog = _catalog()
         plan = interpret_question(request.question, catalog)
-        plan["structured_plan"] = build_search_plan(plan)
+        plan["structured_plan"] = _structured_plan(plan, catalog)
         if not catalog.get("available"):
             return {**plan, "execution_status": "catalog_unavailable", "results": None}
         if plan["unsupported_criteria"]:
@@ -373,48 +394,123 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "SELECT metadata FROM car_datasets ORDER BY dataset_id"
             ).fetchall()
         datasets = [row[0] for row in rows]
+        execution_catalog = {
+            **catalog,
+            "source_registry": build_source_registry(datasets),
+        }
+        plan["structured_plan"] = _structured_plan(plan, execution_catalog)
+        source_selection = plan["structured_plan"]["source_selection"]
+        enrichment_ids = {
+            item["source_id"] for item in source_selection.get("enrichment_sources", [])
+        }
         eligible = [
             meta for meta in datasets
-            if meta.get("geometry_column")
+            if str(meta.get("dataset_id") or "") in enrichment_ids
+            and meta.get("geometry_column")
             and all(
                 field in {column.get("name") for column in (meta.get("columns") or [])}
                 for field in ("cod_imovel", "municipio", *filters.keys())
             )
         ]
         features: list[dict[str, Any]] = []
-        errors: list[dict[str, str]] = []
+        errors: list[dict[str, Any]] = []
         total_records = 0
+        thematic_rows_fetched = 0
+        thematic_page_size = 500
+        max_thematic_rows = 10000
+        thematic_source_stats: list[dict[str, Any]] = []
+        executed_enrichment_sources: list[str] = []
         for meta in eligible:
             dataset_id = str(meta["dataset_id"])
+            source_stats: dict[str, Any] = {
+                "dataset_id": dataset_id,
+                "source_total": None,
+                "rows_fetched": 0,
+                "geometries_returned": 0,
+                "complete": False,
+                "truncated": False,
+                "status": "pending",
+            }
+            offset = 0
             try:
-                result = query_features(
-                    dataset_id,
-                    filters=filters,
-                    limit=100,
-                    offset=0,
-                    include_geometry=True,
-                    target_srid=int(meta["srs_id"]) if meta.get("srs_id") else None,
-                )
-                total_records += result["total"]
-                for record in result["records"]:
-                    geometry = record.get("geometry")
-                    if geometry is None:
-                        continue
-                    props = record.get("properties") or {}
-                    features.append({
-                        "type": "Feature",
-                        "geometry": geometry,
-                        "properties": {
-                            "cod_imovel": props.get("cod_imovel"),
-                            "municipio": props.get("municipio"),
-                            "dataset_id": dataset_id,
-                            "source_file": meta.get("file_name"),
-                            "feature_kind": "thematic",
-                            "theme": props.get("nom_tema"),
-                        },
-                    })
+                while True:
+                    remaining = max_thematic_rows - thematic_rows_fetched
+                    if remaining <= 0:
+                        source_stats["status"] = (
+                            "truncated" if offset > 0 else "not_queried_global_limit"
+                        )
+                        source_stats["truncated"] = True
+                        break
+                    page_limit = min(thematic_page_size, remaining)
+                    result = query_features(
+                        dataset_id,
+                        filters=filters,
+                        limit=page_limit,
+                        offset=offset,
+                        include_geometry=True,
+                        target_srid=int(meta["srs_id"]) if meta.get("srs_id") else None,
+                    )
+                    if dataset_id not in executed_enrichment_sources:
+                        executed_enrichment_sources.append(dataset_id)
+                    if source_stats["source_total"] is None and result.get("total") is not None:
+                        source_stats["source_total"] = int(result["total"])
+                        total_records += source_stats["source_total"]
+                    records = result.get("records") or []
+                    rows_returned = len(records)
+                    source_stats["rows_fetched"] += rows_returned
+                    thematic_rows_fetched += rows_returned
+                    for record in records:
+                        geometry = record.get("geometry")
+                        if geometry is None:
+                            continue
+                        props = record.get("properties") or {}
+                        features.append({
+                            "type": "Feature",
+                            "geometry": geometry,
+                            "properties": {
+                                "cod_imovel": props.get("cod_imovel"),
+                                "municipio": props.get("municipio"),
+                                "dataset_id": dataset_id,
+                                "source_file": meta.get("file_name"),
+                                "feature_kind": "thematic",
+                                "theme": props.get("nom_tema"),
+                            },
+                        })
+                        source_stats["geometries_returned"] += 1
+                    offset += rows_returned
+
+                    source_total = source_stats["source_total"]
+                    if source_total is not None and offset >= source_total:
+                        source_stats["complete"] = True
+                        source_stats["status"] = "complete"
+                        break
+                    if rows_returned == 0:
+                        if source_total == 0 and offset == 0:
+                            source_stats["complete"] = True
+                            source_stats["status"] = "complete"
+                        else:
+                            source_stats["status"] = "incomplete_empty_page"
+                        break
+                    if rows_returned < page_limit:
+                        source_stats["status"] = (
+                            "incomplete_unknown_total"
+                            if source_total is None else "incomplete_short_page"
+                        )
+                        break
+                    if thematic_rows_fetched >= max_thematic_rows:
+                        source_stats["status"] = "truncated"
+                        source_stats["truncated"] = True
+                        break
             except Exception as exc:
-                errors.append({"dataset_id": dataset_id, "error": type(exc).__name__})
+                source_stats["status"] = "error"
+                source_stats["error"] = type(exc).__name__
+                errors.append({
+                    "dataset_id": dataset_id,
+                    "error": type(exc).__name__,
+                    "records_fetched": source_stats["rows_fetched"],
+                    "source_total": source_stats["source_total"],
+                })
+            thematic_source_stats.append(source_stats)
 
         thematic_features = features
         municipality = next((item["value"] for item in plan["criteria"] if item["concept"] == "municipality"), None)
@@ -429,14 +525,34 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         perimeter_source = None
         source_has_more = False
         municipality_uf = None
+        selected_primary_ids = {
+            item["source_id"] for item in source_selection.get("primary_sources", [])
+        }
+        selected_fallback_ids = {
+            item["source_id"] for item in source_selection.get("fallback_sources", [])
+        }
+        attempted_sources: list[str] = []
+        executed_sources: list[str] = []
+        failed_sources: list[dict[str, str]] = []
+        source_selection["execution_started"] = False
+        source_selection["attempted_sources"] = attempted_sources
+        source_selection["executed_sources"] = executed_sources
+        source_selection["failed_sources"] = failed_sources
+        source_selection["executed_enrichment_sources"] = executed_enrichment_sources
         try:
             municipality_uf = resolve_municipality_uf(municipality)
+            if "ibama_car_arcgis" not in selected_primary_ids:
+                raise RuntimeError("Nenhuma fonte primária de perímetros compatível foi selecionada.")
+            source_selection["execution_started"] = True
+            attempted_sources.append("ibama_car_arcgis")
             offset = 0
             while offset < max_perimeters:
                 page = fetch_arcgis_property_perimeters(
                     municipality, uf=municipality_uf, status=status_code,
                     limit=page_size, offset=offset, timeout=20,
                 )
+                if "ibama_car_arcgis" not in executed_sources:
+                    executed_sources.append("ibama_car_arcgis")
                 if perimeter_source is None:
                     perimeter_source = page.get("source")
                     source_total = page.get("number_matched")
@@ -452,19 +568,34 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     break
         except Exception as exc:
             perimeter_errors.append(type(exc).__name__)
+            if attempted_sources and attempted_sources[-1] == "ibama_car_arcgis":
+                failed_sources.append({"source_id": "ibama_car_arcgis", "error": type(exc).__name__})
 
         # SICAR WFS permanece como fallback legado apenas para SP. A resposta
         # também é paginada; não se mistura uma página parcial de uma
         # fonte com outra fonte sem preservar a proveniência.
-        if not perimeter_features and municipality_uf == "SP":
+        if not perimeter_features and source_total != 0 and municipality_uf == "SP" and "sicar_wfs_sp" in selected_fallback_ids:
+            # O fallback passa a ser a fonte efetiva da resposta. Não preserve
+            # contagem/fonte de uma consulta primária vazia como se descrevesse
+            # as geometrias que vierem do WFS.
+            perimeter_source = None
+            source_total = None
+            source_has_more = False
             try:
                 wfs_offset = 0
                 wfs_page_size = 100
                 while wfs_offset < max_perimeters:
+                    if "sicar_wfs_sp" not in selected_fallback_ids:
+                        break
+                    if "sicar_wfs_sp" not in attempted_sources:
+                        attempted_sources.append("sicar_wfs_sp")
+                        source_selection["execution_started"] = True
                     perimeter_result = fetch_wfs_property_perimeters(
                         municipality, status=status_code,
                         limit=wfs_page_size, offset=wfs_offset,
                     )
+                    if "sicar_wfs_sp" not in executed_sources:
+                        executed_sources.append("sicar_wfs_sp")
                     if perimeter_source is None:
                         perimeter_source = perimeter_result.get("source")
                         source_total = perimeter_result.get("number_matched")
@@ -481,6 +612,13 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                         break
             except Exception as exc:
                 perimeter_errors.append("SICAR WFS: " + type(exc).__name__)
+                if "sicar_wfs_sp" in attempted_sources:
+                    failed_sources.append({"source_id": "sicar_wfs_sp", "error": type(exc).__name__})
+
+        source_selection["attempted_sources"] = attempted_sources
+        source_selection["executed_sources"] = executed_sources
+        source_selection["failed_sources"] = failed_sources
+        source_selection["executed_enrichment_sources"] = executed_enrichment_sources
 
         if not perimeter_features and source_total != 0:
             return {
@@ -505,6 +643,11 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             source=perimeter_source or "Fonte não identificada",
             source_errors=perimeter_errors,
         )
+        thematic_complete = (
+            all(item["complete"] for item in thematic_source_stats)
+            if thematic_source_stats else None
+        )
+        thematic_truncated = any(item["truncated"] for item in thematic_source_stats)
         return {
             **plan,
             "execution_status": "completed_with_limits",
@@ -512,6 +655,10 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "type": "FeatureCollection",
                 "features": features,
                 "matched_feature_count": total_records,
+                "thematic_rows_fetched": thematic_rows_fetched,
+                "thematic_sources": thematic_source_stats,
+                "thematic_complete": thematic_complete,
+                "thematic_truncated": thematic_truncated,
                 "property_perimeter_total_matched": source_total,
                 "property_perimeter_returned_count": perimeter_returned,
                 "property_perimeter_complete": perimeter_complete,
@@ -522,6 +669,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "distinct_property_codes": len(profiles),
                 "property_profiles": profiles,
                 "eligible_dataset_count": len(eligible),
+                "thematic_source_count_selected": len(eligible),
+                "thematic_source_count_queried": len(executed_enrichment_sources),
                 "perimeter_source": perimeter_source,
                 "failed_datasets": errors,
                 "bi": bi,
@@ -530,6 +679,14 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "Perímetros CAR são geometrias declaradas e podem conter sobreposições ou inconsistências. "
                 "Feições temáticas são mostradas separadamente e não substituem o limite cadastral. "
                 + ("O BI cobre o conjunto completo retornado pela fonte." if perimeter_complete else "O BI informa explicitamente o denominador carregado e não representa imóveis que não foram carregados.")
+                + (
+                    " A consulta das camadas temáticas selecionadas foi completa."
+                    if thematic_complete is True else
+                    " A consulta das camadas temáticas foi parcial ou interrompida; consulte a proveniência por conjunto."
+                    if thematic_complete is False else
+                    " Nenhuma camada temática local foi selecionada para enriquecimento."
+                )
+                + (" O limite de linhas temáticas por pesquisa foi atingido." if thematic_truncated else "")
             ),
         }
     except Exception as exc:
@@ -548,4 +705,4 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             "results": None,
             "message": f"Não foi possível executar a pesquisa ({type(exc).__name__}).",
         }
-        return {**unavailable, "structured_plan": build_search_plan(unavailable)}
+        return {**unavailable, "structured_plan": _structured_plan(unavailable, {"available": False, "source_registry": build_source_registry([])})}

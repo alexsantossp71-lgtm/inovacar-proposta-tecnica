@@ -14,7 +14,7 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
                 "geometry_column": "geom",
                 "columns": [{"name": "cod_imovel"}, {"name": "municipio"}],
                 "srs_id": 4674,
-                "file_name": "campinas_app.gpkg",
+                "file_name": "SP_Campinas_APP.gpkg",
             },)]
 
     class FakeConnection:
@@ -77,6 +77,8 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     assert calls["arcgis"]["limit"] == 2000
     assert calls["arcgis"]["offset"] == 0
     assert calls["filters"] == {"municipio": {"$ilike": "Campinas"}}
+    assert result["structured_plan"]["source_selection"]["executed_sources"] == ["ibama_car_arcgis"]
+    assert result["structured_plan"]["source_selection"]["executed_enrichment_sources"] == ["campinas_app"]
     assert result["results"]["property_perimeter_returned_count"] == 1
     assert result["results"]["distinct_property_codes"] == 1
     assert [item["properties"]["cod_imovel"] for item in result["results"]["features"]] == ["CAR-1", "CAR-1"]
