@@ -194,17 +194,22 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
         catalog = _catalog()
     except Exception as exc:
         # Não vazar DSN, credenciais ou detalhes internos da conexão.
-        return {
+        unavailable = {
             "question": request.question,
             "mode": "deterministic_preview",
             "criteria": [],
-            "unsupported_criteria": [],
-            "needs_clarification": True,
+            "unsupported_criteria": [{
+                "concept": "source_catalog",
+                "requested_value": "unavailable",
+                "reason": "O catálogo semântico está indisponível; as fontes não podem ser confirmadas para esta pergunta.",
+            }],
+            "needs_clarification": False,
             "executable": False,
             "execution_status": "catalog_unavailable",
             "message": f"Não foi possível consultar o catálogo semântico ({type(exc).__name__}).",
             "catalog_available": False,
         }
+        return {**unavailable, "structured_plan": build_search_plan(unavailable)}
     interpretation = interpret_question(request.question, catalog)
     return {**interpretation, "structured_plan": build_search_plan(interpretation)}
 
@@ -528,14 +533,19 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             ),
         }
     except Exception as exc:
-        return {
+        unavailable = {
             "question": request.question,
             "mode": "deterministic_preview",
             "criteria": [],
-            "unsupported_criteria": [],
-            "needs_clarification": True,
+            "unsupported_criteria": [{
+                "concept": "search_execution",
+                "requested_value": "failed",
+                "reason": "A execução falhou antes de produzir resultados verificáveis; nenhuma geometria ou estatística deve ser apresentada como resultado.",
+            }],
+            "needs_clarification": False,
             "executable": False,
             "execution_status": "search_failed",
             "results": None,
             "message": f"Não foi possível executar a pesquisa ({type(exc).__name__}).",
         }
+        return {**unavailable, "structured_plan": build_search_plan(unavailable)}
