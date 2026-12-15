@@ -132,6 +132,7 @@ def build_semantic_catalog(datasets: list[dict[str, Any]]) -> dict[str, Any]:
             "source_version": dataset.get("source_version"),
             "captured_at": dataset.get("captured_at"),
             "source_license": dataset.get("source_license"),
+            "coverage_metadata": dataset.get("coverage_metadata"),
             "fields": names,
         })
 
@@ -150,6 +151,7 @@ def build_semantic_catalog(datasets: list[dict[str, Any]]) -> dict[str, Any]:
                     "source_version": item["source_version"],
                     "captured_at": item["captured_at"],
                     "source_license": item["source_license"],
+                    "coverage_metadata": item["coverage_metadata"],
                 }
                 for item in normalized
                 if "num_area" in item["fields"]
@@ -168,6 +170,7 @@ def build_semantic_catalog(datasets: list[dict[str, Any]]) -> dict[str, Any]:
                 "source_version": item["source_version"],
                 "captured_at": item["captured_at"],
                 "source_license": item["source_license"],
+                "coverage_metadata": item["coverage_metadata"],
             }
                 for item in normalized
                 if definition["field"] in item["fields"]

@@ -6,7 +6,6 @@ declared live, complete, current, or validated for every municipality.
 """
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from app.sicar_arcgis import LAYER_ID_BY_UF, SERVICE_ROOT
@@ -41,24 +40,49 @@ def _field_names(dataset: dict[str, Any]) -> set[str]:
     }
 
 
-def _infer_file_coverage(dataset: dict[str, Any]) -> dict[str, Any] | None:
-    """Extract a candidate municipality from conventional SP_<municipality>_ filenames.
-
-    This is a filename hint only. It does not prove the actual geographic extent
-    or that the layer is complete for the named municipality.
-    """
-    filename = str(dataset.get("file_name") or "")
-    match = re.match(r"^(?P<uf>[A-Z]{2})_(?P<municipality>.+?)_(?:APP|HIDRO|HIDROGRAFIA|RESERVA|VEGETACAO|USO|SERVIDAO|AREA|CAR)(?:_|\.|$)", filename, re.IGNORECASE)
-    if not match:
+def validated_coverage_metadata(value: Any) -> dict[str, Any] | None:
+    """Accept geographic scope only with explicit and auditable validation metadata."""
+    if not isinstance(value, dict) or value.get("schema_version") != "1.0.0":
         return None
-    municipality = match.group("municipality").replace("_", " ").strip()
+    municipality, boundary, validation = value.get("municipality"), value.get("boundary"), value.get("validation")
+    if not all(isinstance(v, dict) for v in (municipality, boundary, validation)):
+        return None
+    name = str(municipality.get("name") or "").strip()
+    uf = str(municipality.get("uf") or "").strip().upper()
+    ibge_code = str(municipality.get("ibge_code") or "").strip()
+    provider = str(boundary.get("provider") or "").strip()
+    boundary_id = str(boundary.get("source_id") or "").strip()
+    boundary_url = str(boundary.get("url") or "").strip()
+    reference_year = boundary.get("reference_year")
+    method = str(validation.get("method") or "").strip()
+    validated_at = str(validation.get("validated_at") or "").strip()
+    reviewer = str(validation.get("reviewed_by") or "").strip()
+    if value.get("scope") != "municipality" or value.get("completeness") != "complete":
+        return None
+    if not name or len(uf) != 2 or not uf.isalpha() or len(ibge_code) != 7 or not ibge_code.isdigit():
+        return None
+    if provider not in {"IBGE", "Prefeitura Municipal de Campinas"}:
+        return None
+    if not boundary_id or not boundary_url.startswith("https://") or not reference_year:
+        return None
+    if validation.get("status") != "validated" or method not in {
+        "spatial_overlay_review", "official_boundary_intersection_and_completeness_review"
+    } or not validated_at or not reviewer:
+        return None
     return {
-        "scope_candidate": "municipality",
-        "municipality": municipality,
-        "uf": match.group("uf").upper(),
-        "evidence": "filename_convention",
-        "warning": "Cobertura inferida do nome do arquivo; requer validação espacial e de completude.",
+        "scope_candidate": "municipality", "municipality": name, "uf": uf,
+        "ibge_municipality_code": ibge_code, "completeness": "complete",
+        "evidence": "explicit_official_boundary_validation",
+        "boundary_source": provider, "boundary_dataset_id": boundary_id,
+        "boundary_url": boundary_url, "boundary_reference_year": reference_year,
+        "validation_method": method, "validated_at": validated_at, "reviewed_by": reviewer,
     }
+
+
+def _coverage_metadata_status(dataset: dict[str, Any], coverage: dict[str, Any] | None) -> str:
+    if coverage:
+        return "validated"
+    return "provided_but_unverified" if dataset.get("coverage_metadata") else "missing"
 
 
 def _infer_themes(dataset: dict[str, Any]) -> list[str]:
@@ -137,7 +161,7 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
         fields = _field_names(dataset)
         has_geometry = bool(dataset.get("geometry_column"))
         themes = _infer_themes(dataset)
-        coverage = _infer_file_coverage(dataset)
+        coverage = validated_coverage_metadata(dataset.get("coverage_metadata"))
         capabilities: list[str] = []
         if "cod_imovel" in fields:
             capabilities.append("property_identifier")
@@ -171,24 +195,47 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
             "capabilities": capabilities,
             "themes": themes,
             "coverage_candidate": coverage,
+            "coverage_metadata": dataset.get("coverage_metadata"),
+            "coverage_metadata_status": _coverage_metadata_status(dataset, coverage),
             "availability": "registered",
             "validation_level": "metadata_registered; runtime and geographic completeness not implied",
             "notes": dataset.get("notes"),
         })
 
     adapters = _remote_adapters()
+    administrative_boundary_sources = [{
+        "source_id": "ibge_intramunicipal_boundaries_2022",
+        "name": "IBGE · Malha de Distritos, Subdistritos e Bairros · Censo 2022",
+        "provider": "IBGE",
+        "source_kind": "official_dataset_catalog_entry",
+        "service_type": "geopackage_download",
+        "source_url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+        "availability": "published_not_ingested",
+        "reference_year": 2022,
+        "coverage": {"scope": "state", "uf": "SP", "municipality_code": "3509502"},
+        "capabilities": ["district_boundary", "subdistrict_boundary", "census_neighborhood_reference"],
+        "limitations": [
+            "A publicação do arquivo não significa que os polígonos estejam carregados no PostGIS.",
+            "A malha do Censo 2022 precisa ser confrontada com a divisão administrativa e a legislação municipal vigente antes de ser usada como limite atual.",
+            "Bairros estatísticos, distritos, subdistritos, subprefeituras e regiões administrativas não são conceitos intercambiáveis.",
+            "Não recortar automaticamente Sousas, Joaquim Egídio ou Barão Geraldo até importar, inspecionar e validar a feição específica.",
+        ],
+    }]
     return {
-        "version": "1.0.0",
+        "version": "1.1.0",
         "selection_mode": "deterministic_metadata_and_capability_match",
-        "source_count": len(adapters) + len(local_sources),
+        "source_count": len(adapters) + len(local_sources) + len(administrative_boundary_sources),
         "remote_adapter_count": len(adapters),
         "registered_dataset_count": len(local_sources),
+        "administrative_boundary_source_count": len(administrative_boundary_sources),
         "remote_adapters": adapters,
         "registered_datasets": local_sources,
+        "administrative_boundary_sources": administrative_boundary_sources,
         "notices": [
-            "O catálogo registra fontes e capacidades declaradas; não executa consultas nem atesta disponibilidade em tempo real.",
-            "Cobertura inferida do nome do arquivo é apenas uma pista e não prova completude geográfica.",
+            "Fontes configuradas ou registradas não comprovam disponibilidade, atualidade ou cobertura integral.",
+            "Município só pode ser inferido de metadados explícitos, completos e validados; nome de arquivo e ID não provam cobertura.",
             "Uma fonte só pode ser selecionada para execução quando localidade, atributos, geometria e método forem compatíveis.",
+            "A malha intramunicipal do IBGE está catalogada como publicada, mas permanece fora da execução até ser ingerida e validada.",
         ],
     }
 
@@ -254,9 +301,11 @@ def select_sources_for_plan(
                 "source_id": dataset["source_id"],
                 "name": dataset.get("name") or dataset["source_id"],
                 "role": "thematic_enrichment_candidate",
-                "selection_reason": "Camada local com geometria, código CAR e município compatível com a localidade inferida do arquivo.",
+                "selection_reason": "Camada local com geometria, código CAR e cobertura municipal explicitamente validada contra limite oficial.",
                 "theme_tags": dataset.get("themes") or [],
                 "coverage_evidence": (dataset.get("coverage_candidate") or {}).get("evidence"),
+                "coverage_boundary_source": (dataset.get("coverage_candidate") or {}).get("boundary_source"),
+                "coverage_boundary_reference_year": (dataset.get("coverage_candidate") or {}).get("boundary_reference_year"),
             })
 
     for criterion in plan.get("criteria") or []:

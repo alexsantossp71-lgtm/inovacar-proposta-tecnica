@@ -38,7 +38,8 @@ def initialize() -> None:
                 sha256 VARCHAR,
                 geometry_column VARCHAR,
                 geometry_type VARCHAR,
-                srs_id INTEGER
+                srs_id INTEGER,
+                coverage_json JSON
             )
         """)
         existing = {row[1] for row in con.execute("PRAGMA table_info('dataset_metadata')").fetchall()}
@@ -51,6 +52,7 @@ def initialize() -> None:
             "geometry_column": "VARCHAR",
             "geometry_type": "VARCHAR",
             "srs_id": "INTEGER",
+            "coverage_json": "JSON",
         }
         for name, sql_type in migrations.items():
             if name not in existing:
@@ -74,7 +76,7 @@ def list_metadata() -> list[dict[str, Any]]:
             SELECT dataset_id, table_name, dataset_type, source_name, source_url,
                    source_license, source_version, captured_at, row_count,
                    columns_json, notes, file_name, file_size_bytes, sha256,
-                   geometry_column, geometry_type, srs_id
+                   geometry_column, geometry_type, srs_id, coverage_json
             FROM dataset_metadata ORDER BY captured_at DESC, dataset_id
         """).fetchall()
     import json
@@ -88,6 +90,7 @@ def list_metadata() -> list[dict[str, Any]]:
             "notes": row[10], "file_name": row[11], "file_size_bytes": row[12],
             "sha256": row[13], "geometry_column": row[14],
             "geometry_type": row[15], "srs_id": row[16],
+            "coverage_metadata": (json.loads(row[17]) if isinstance(row[17], str) and row[17] else row[17]),
         })
     return result
 

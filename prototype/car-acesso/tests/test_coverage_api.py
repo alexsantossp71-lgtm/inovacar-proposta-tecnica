@@ -2,7 +2,18 @@ from app import coverage_api
 
 
 def _catalog():
-    return {"available": True, "concepts": {"municipality": {"sources": [{"file_name": "SP_Campinas_HIDROGRAFIA.csv"}]}}}
+    return {"available": True, "concepts": {"municipality": {"sources": [{
+        "file_name": "SP_Campinas_HIDROGRAFIA.csv",
+        "coverage_metadata": {
+            "schema_version": "1.0.0", "scope": "municipality", "completeness": "complete",
+            "municipality": {"name": "Campinas", "uf": "SP", "ibge_code": "3509502"},
+            "boundary": {"provider": "IBGE", "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+                "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+                "reference_year": 2022},
+            "validation": {"status": "validated", "method": "spatial_overlay_review",
+                "validated_at": "2026-12-15", "reviewed_by": "equipe-tecnica"},
+        },
+    }]}}}
 
 
 def test_initial_coverage_map_returns_a_bounded_page(monkeypatch):

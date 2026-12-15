@@ -1,13 +1,13 @@
 """Mapa inicial e escopo geográfico inferido pela cobertura local disponível."""
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
 from app.search_intent_api import _catalog
 from app.sicar_arcgis import fetch_property_perimeters, resolve_municipality_uf
+from app.source_orchestration import validated_coverage_metadata
 
 router = APIRouter(prefix="/api/v1/coverage", tags=["Cobertura territorial"])
 
@@ -20,23 +20,19 @@ def _infer_single_municipality() -> tuple[str, str]:
     if not catalog.get("available"):
         raise HTTPException(status_code=503, detail="Catálogo territorial indisponível; não é seguro inferir a abrangência do mapa.")
     sources = catalog.get("concepts", {}).get("municipality", {}).get("sources", [])
-    covered: dict[str, str] = {}
+    covered: dict[tuple[str, str, str], tuple[str, str]] = {}
     for source in sources:
-        filename = str(source.get("file_name") or "")
-        match = re.search(
-            r"(?:^|[_-])([A-ZÀ-ÿ][A-Za-zÀ-ÿ .'-]{2,40})(?:[_-](?:AREA|APP|HIDRO|RESERVA|VEGETACAO|USO|SERVIDAO))",
-            filename,
-            re.IGNORECASE,
-        )
-        state = re.match(r"^([A-Z]{2})[_-]", filename)
-        if match and state:
-            covered[match.group(1).replace("_", " ").strip()] = state.group(1)
+        metadata = validated_coverage_metadata(source.get("coverage_metadata"))
+        if not metadata:
+            continue
+        key = (metadata["municipality"].casefold(), metadata["uf"], metadata["ibge_municipality_code"])
+        covered[key] = (metadata["municipality"], metadata["uf"])
     if len(covered) != 1:
         raise HTTPException(
             status_code=409,
-            detail="A cobertura atual não identifica um único município padrão. Informe uma localidade ou configure a cobertura nacional validada.",
+            detail="Não há cobertura municipal única com metadados explícitos, limite oficial identificado e completude validada. Informe o município ou registre a evidência territorial do conjunto.",
         )
-    return next(iter(covered.items()))
+    return next(iter(covered.values()))
 
 
 @router.get("/map")

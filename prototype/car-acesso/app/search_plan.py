@@ -21,6 +21,7 @@ class SourceCandidate(BaseModel):
     geometry_type: str | None = None
     srid: int | None = None
     coverage: str | None = None
+    coverage_metadata: dict[str, Any] | None = None
     source_version: str | None = None
     captured_at: str | None = None
     source_license: str | None = None
@@ -123,6 +124,7 @@ def _source_candidates(items: Any) -> list[SourceCandidate]:
             geometry_type=item.get("geometry_type"),
             srid=item.get("srid") or item.get("srs_id"),
             coverage=item.get("coverage"),
+            coverage_metadata=item.get("coverage_metadata"),
             source_version=item.get("source_version"),
             captured_at=item.get("captured_at"),
             source_license=item.get("source_license"),
@@ -232,7 +234,7 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
         coverage = SearchCoverage(
             scope="inferred_single_municipality",
             municipality=location.name,
-            note="A localidade foi inferida pela única cobertura municipal identificada no catálogo disponível; isso não representa cobertura nacional.",
+            note="A localidade foi inferida a partir de metadados explícitos, completos e validados contra limite oficial; isso não representa cobertura nacional.",
         )
     elif location.kind == "submunicipal_area" and location.parent_name:
         coverage = SearchCoverage(

@@ -9,6 +9,7 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
             "dataset_type": "gpkg",
             "row_count": 100,
             "geometry_column": "the_geom",
+            "coverage_metadata": {"schema_version": "1.0.0", "scope": "municipality"},
             "geometry_type": "MULTIPOLYGON",
             "srs_id": 4326,
             "columns": [
@@ -48,6 +49,7 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
     assert area_source["srid"] == 4326
     assert area_source["has_geometry"] is True
     assert area_source["row_count"] == 100
+    assert area_source["coverage_metadata"]["scope"] == "municipality"
 
     unconfirmed = {item["field"]: item for item in result["unconfirmed_fields"]}
     assert "num_area" not in unconfirmed

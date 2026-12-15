@@ -397,7 +397,7 @@ def _load_duckdb_datasets(dataset_filter: str | None = None) -> list[dict[str, A
             SELECT dataset_id, table_name, dataset_type, source_name, source_url,
                    source_license, source_version, captured_at, row_count,
                    columns_json, notes, file_name, file_size_bytes, sha256,
-                   geometry_column, geometry_type, srs_id
+                   geometry_column, geometry_type, srs_id, coverage_json
             FROM dataset_metadata ORDER BY dataset_id
             """
         ).fetchall()
@@ -423,6 +423,7 @@ def _load_duckdb_datasets(dataset_filter: str | None = None) -> list[dict[str, A
             "geometry_column": row[14],
             "geometry_type": row[15],
             "srs_id": row[16],
+            "coverage_metadata": (json.loads(row[17]) if isinstance(row[17], str) and row[17] else row[17]),
         })
     return result
 

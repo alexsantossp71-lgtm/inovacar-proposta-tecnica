@@ -2,10 +2,22 @@ from app.search_intent_api import interpret_question
 from app.search_plan import build_search_plan
 
 
+_coverage_metadata_for_fixture = {
+    "schema_version": "1.0.0", "scope": "municipality", "completeness": "complete",
+    "municipality": {"name": "Campinas", "uf": "SP", "ibge_code": "3509502"},
+    "boundary": {"provider": "IBGE", "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+        "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+        "reference_year": 2022},
+    "validation": {"status": "validated", "method": "spatial_overlay_review",
+        "validated_at": "2026-12-15", "reviewed_by": "equipe-tecnica"},
+}
+
+
 def _municipality_source():
     return {
         "dataset_id": "campinas_car",
         "file_name": "SP_Campinas_CAR.csv",
+        "coverage_metadata": _coverage_metadata_for_fixture,
         "source": "SICAR público",
         "layer": "sicar:sicar_imoveis_sp",
         "dataset_type": "vector",

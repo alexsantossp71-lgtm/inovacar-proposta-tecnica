@@ -1,6 +1,23 @@
 from app.search_intent_api import interpret_question
 
 
+def _coverage(municipality="Campinas", ibge_code="3509502"):
+    return {
+        "schema_version": "1.0.0", "scope": "municipality", "completeness": "complete",
+        "municipality": {"name": municipality, "uf": "SP", "ibge_code": ibge_code},
+        "boundary": {
+            "provider": "IBGE",
+            "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+            "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+            "reference_year": 2022,
+        },
+        "validation": {
+            "status": "validated", "method": "spatial_overlay_review",
+            "validated_at": "2026-12-15", "reviewed_by": "equipe-tecnica",
+        },
+    }
+
+
 def test_property_area_is_not_confused_with_theme_area():
     result = interpret_question(
         "Encontre imóveis com mais de 80 hectares em Campinas",
@@ -123,8 +140,16 @@ def test_plural_status_terms_are_understood():
     assert any(item["concept"] == "municipality" and item["value"].casefold() == "campinas" for item in result["criteria"])
 
 
-def test_missing_location_uses_single_municipality_covered_by_local_data():
+def test_missing_location_does_not_infer_municipality_from_filename_only():
     source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+    result = interpret_question("Quantas propriedades existem?", {
+        "available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}
+    })
+    assert not any(item["concept"] == "municipality" for item in result["criteria"])
+
+
+def test_missing_location_uses_single_municipality_covered_by_local_data():
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv", "coverage_metadata": _coverage()}
     result = interpret_question(
         "Quantas propriedades existem?",
         {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}},
@@ -136,7 +161,7 @@ def test_missing_location_uses_single_municipality_covered_by_local_data():
 
 
 def test_neighborhood_is_not_mistaken_for_municipality_and_is_blocked_without_boundary():
-    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv", "coverage_metadata": _coverage()}
     result = interpret_question(
         "Propriedades próximas de rios em Sousas",
         {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}},
@@ -147,7 +172,7 @@ def test_neighborhood_is_not_mistaken_for_municipality_and_is_blocked_without_bo
 
 
 def test_near_rivers_phrase_with_feminine_plural_is_recognized():
-    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv", "coverage_metadata": _coverage()}
     result = interpret_question(
         "Propriedades próximas de rios",
         {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}},

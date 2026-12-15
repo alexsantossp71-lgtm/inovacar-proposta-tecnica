@@ -14,7 +14,7 @@ A primeira fatia da Fase 2 cria um catálogo único para duas classes de fonte:
    - SICAR público via WFS, selecionado como fallback condicional e restrito à UF de São Paulo.
 2. **Conjuntos já registrados no PostGIS**
    - Metadados do conjunto, campos disponíveis, quantidade de registros, tipo de geometria, SRID/EPSG, versão, captura, licença, URL, arquivo e hash quando presentes.
-   - Tema e município candidatos extraídos dos identificadores/nomes dos arquivos.
+   - Tema candidato extraído dos identificadores/nomes dos arquivos; cobertura municipal exige metadado territorial explícito e validado.
    - Capacidades derivadas da presença efetiva de campos e geometria.
 
 O catálogo é disponibilizado em `GET /api/v1/semantic/sources`. A resposta distingue adaptadores configurados de conjuntos carregados no banco.
@@ -38,7 +38,7 @@ A seleção segue regras conservadoras:
 - SICAR WFS só é acionado quando a UF resolvida é SP e a fonte primária falha, ou não devolve geometria sem uma contagem oficial igual a zero.
 - Uma resposta do IBAMA com contagem confirmada igual a zero é tratada como resultado vazio válido; não dispara fallback.
 - Camadas locais só são usadas no enriquecimento quando possuem geometria, código CAR, município e cobertura municipal candidata compatível com o município pesquisado.
-- A localidade inferida do nome do arquivo é tratada como pista de cobertura, não como comprovação de completude espacial.
+- Metadado de cobertura ausente ou não validado não libera camadas locais para enriquecimento municipal.
 
 ## 3. O que ainda fica bloqueado
 
@@ -95,3 +95,57 @@ A CI do commit `10d874b5ae275bac66766abdde3dbfdb68290453` passou em Python 3.12 
 7. Acrescentar testes de integração com respostas versionadas das fontes reais e validação ponta a ponta da pesquisa.
 
 **Conclusão:** esta entrega estabelece o primeiro mecanismo operacional de seleção automática, mas ainda não representa um orquestrador geral para todas as fontes territoriais. A expansão só deve ocorrer quando cada nova fonte tiver cobertura, atributos, semântica e método de uso documentados e testados.
+
+
+## 7. Cadastro explícito de cobertura territorial
+
+A inferência automática de município por nome de arquivo ou ID de conjunto foi removida. O nome `SP_Campinas_APP.gpkg`, por exemplo, não prova que a camada represente todo o município nem que seus limites tenham sido conferidos.
+
+A ingestão aceita `--coverage-json caminho.json`. O objeto é armazenado com os metadados do conjunto e segue o esquema `1.0.0`:
+
+```json
+{
+  "schema_version": "1.0.0",
+  "scope": "municipality",
+  "completeness": "complete",
+  "municipality": {"name": "Campinas", "uf": "SP", "ibge_code": "3509502"},
+  "boundary": {
+    "provider": "IBGE",
+    "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+    "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+    "reference_year": 2022
+  },
+  "validation": {
+    "status": "validated",
+    "method": "spatial_overlay_review",
+    "validated_at": "AAAA-MM-DD",
+    "reviewed_by": "identificador-da-equipe-responsavel"
+  }
+}
+```
+
+O exemplo define o formato; não afirma que a validação dos dados atualmente carregados já tenha sido executada. Só é aceito como cobertura municipal quando há identificação IBGE, limite oficial identificável por URL e versão, completude declarada, método de revisão reconhecido, data e responsável. Metadados ausentes, incompletos ou não validados permanecem como `missing` ou `provided_but_unverified` e não liberam a camada para enriquecimento ou inferência automática.
+
+Exemplo de ingestão:
+
+```powershell
+python -m app.ingest .\\dados\\camada.gpkg --fonte "Fonte oficial" --url "https://exemplo.gov.br/metadados" --licenca "Conforme origem" --versao "2022" --coverage-json .\\metadados\\campinas.json
+```
+
+### Referência oficial intramunicipal catalogada
+
+O IBGE publica a Malha de Distritos, Subdistritos e Bairros do Censo 2022; o diretório oficial de downloads de distritos em São Paulo contém GeoPackage. Essa fonte está cadastrada como `published_not_ingested`: ainda não está carregada nem habilitada como recorte espacial.
+
+- Downloads GeoPackage — distritos de SP: https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/
+- Consulta de metadados espaciais da Prefeitura de Campinas: https://portal-adm.campinas.sp.gov.br/servico/consultar-metadados-espaciais
+- Catálogo municipal de metadados: https://campinas.sp.gov.br/sites/metadadosgeoespaciais
+
+A malha do Censo 2022 é uma referência oficial da base territorial estatística, não uma autorização para presumir que todo bairro, subprefeitura ou região administrativa tenha o mesmo polígono. Antes de habilitar Sousas, Joaquim Egídio ou Barão Geraldo, é necessário importar o produto, identificar códigos/feições, confrontar a divisão administrativa e a legislação municipal vigente, registrar a referência e testar as geometrias. A Prefeitura informa que os metadados permitem verificar origem, datas, projeção e construção das camadas e que a disponibilização para download é gradual; cada camada precisa ser inspecionada individualmente.
+
+### Efeito funcional
+
+- Pesquisa com município digitado continua possível sem metadados locais de cobertura.
+- Pesquisa sem localidade só assume um município quando exatamente uma cobertura explícita, completa e validada está registrada.
+- O mapa sem município deixa de deduzir escopo pelo nome do arquivo; sem cobertura validada, retorna HTTP 409 e exige localidade informada.
+- Camadas locais para enriquecimento exigem cobertura validada, geometria, código CAR e município compatível.
+- Dados carregados não são apagados nem regravados; deixam apenas de receber uma afirmação territorial não comprovada.
