@@ -192,7 +192,7 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
         ))
         criteria.append(SearchCriterion(
             concept=concept,
-            operator="unknown",
+            operator=_OPERATOR_MAP.get(str(item.get("operator") or ""), "unknown"),
             value=requested_value,
             unit=item.get("unit"),
             method=None,
