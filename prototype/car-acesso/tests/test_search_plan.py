@@ -88,6 +88,9 @@ def test_submunicipal_location_and_hydrography_do_not_become_executable_filters(
     assert plan["location"]["name"] == "Sousas"
     assert plan["location"]["resolution"] == "unresolved"
     assert plan["location"]["parent_name"] == "Campinas"
+    assert plan["coverage"]["scope"] == "inferred_single_municipality"
+    assert plan["coverage"]["municipality"] == "Campinas"
+    assert "Sousas" in plan["coverage"]["note"]
     assert plan["execution"]["executable"] is False
     assert any(item["code"] == "unresolved_location" for item in plan["ambiguities"])
     hydro = next(item for item in plan["criteria"] if item["concept"] == "distance_to_hydrography")
