@@ -15,6 +15,24 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
                 "columns": [{"name": "cod_imovel"}, {"name": "municipio"}],
                 "srs_id": 4674,
                 "file_name": "SP_Campinas_APP.gpkg",
+                "coverage_metadata": {
+                    "schema_version": "1.0.0",
+                    "scope": "municipality",
+                    "completeness": "complete",
+                    "municipality": {"name": "Campinas", "uf": "SP", "ibge_code": "3509502"},
+                    "boundary": {
+                        "provider": "IBGE",
+                        "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+                        "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+                        "reference_year": 2022,
+                    },
+                    "validation": {
+                        "status": "validated",
+                        "method": "spatial_overlay_review",
+                        "validated_at": "2026-12-15",
+                        "reviewed_by": "equipe-tecnica",
+                    },
+                }
             },)]
 
     class FakeConnection:

@@ -60,6 +60,7 @@ def _record_metadata(
     source_name: str, source_url: str, source_license: str,
     source_version: str | None, row_count: int, columns: list[dict[str, str]],
     notes: str, layer_info: dict[str, Any] | None = None,
+    coverage_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     captured_at = datetime.now(timezone.utc)
     size = path.stat().st_size
@@ -69,14 +70,15 @@ def _record_metadata(
             INSERT OR REPLACE INTO dataset_metadata
             (dataset_id, table_name, dataset_type, source_name, source_url,
              source_license, source_version, captured_at, row_count, columns_json,
-             notes, file_name, file_size_bytes, sha256, geometry_column, geometry_type, srs_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             notes, file_name, file_size_bytes, sha256, geometry_column, geometry_type, srs_id, coverage_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, [
             dataset_id, table_name, dataset_type, source_name, source_url,
             source_license, source_version, captured_at, row_count,
             json.dumps(columns, ensure_ascii=False), notes, path.name, size, digest,
             (layer_info or {}).get("geometry_column"), (layer_info or {}).get("geometry_type"),
             (layer_info or {}).get("geometry_srs_id") or (layer_info or {}).get("contents_srs_id"),
+            json.dumps(coverage_metadata, ensure_ascii=False) if coverage_metadata else None,
         ])
     return {
         "dataset_id": dataset_id, "table_name": table_name,
@@ -88,6 +90,7 @@ def _record_metadata(
         "geometry_column": (layer_info or {}).get("geometry_column"),
         "geometry_type": (layer_info or {}).get("geometry_type"),
         "srs_id": (layer_info or {}).get("geometry_srs_id") or (layer_info or {}).get("contents_srs_id"),
+        "coverage_metadata": coverage_metadata,
     }
 
 
@@ -96,6 +99,7 @@ def ingest_csv(
     source_url: str = DEFAULT_SOURCE_URL,
     source_license: str = "Pendente de confirmação",
     source_version: str | None = None, notes: str = DEFAULT_NOTES,
+    coverage_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     path = Path(file_path).expanduser().resolve()
     if not path.is_file():
@@ -133,6 +137,7 @@ def ingest_csv(
         path=path, source_name=source_name, source_url=source_url,
         source_license=source_license, source_version=source_version,
         row_count=count, columns=columns, notes=notes,
+        coverage_metadata=coverage_metadata,
     )
 
 
@@ -201,6 +206,7 @@ def ingest_gpkg(
     source_url: str = DEFAULT_SOURCE_URL,
     source_license: str = "Pendente de confirmação",
     source_version: str | None = None, notes: str = DEFAULT_NOTES,
+    coverage_metadata: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     path = Path(file_path).expanduser().resolve()
     layers = inspect_gpkg(path)
@@ -312,6 +318,7 @@ def ingest_gpkg(
             columns=item["columns"],
             notes=notes + " Geometrias GeoPackage mantidas como BLOB binário; envelope XY extraído quando disponível para pré-seleção espacial por caixa delimitadora.",
             layer_info=item["layer"],
+            coverage_metadata=coverage_metadata,
         )
         result["layer"] = item["layer"]
         results.append(result)
@@ -334,10 +341,18 @@ def main() -> None:
     parser.add_argument("--url", default=DEFAULT_SOURCE_URL)
     parser.add_argument("--licenca", default="Pendente de confirmação")
     parser.add_argument("--versao", default=None)
+    parser.add_argument("--coverage-json", default=None, help="JSON com metadados explícitos de cobertura e validação territorial.")
     args = parser.parse_args()
+    coverage_metadata = None
+    if args.coverage_json:
+        with Path(args.coverage_json).expanduser().open("r", encoding="utf-8") as stream:
+            coverage_metadata = json.load(stream)
+        if not isinstance(coverage_metadata, dict):
+            raise ValueError("--coverage-json deve conter um objeto JSON.")
     result = ingest_file(
         args.arquivo, source_name=args.fonte, source_url=args.url,
         source_license=args.licenca, source_version=args.versao,
+        coverage_metadata=coverage_metadata,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

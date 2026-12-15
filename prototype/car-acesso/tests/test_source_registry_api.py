@@ -40,6 +40,15 @@ def test_semantic_sources_endpoint_combines_configured_adapters_and_registered_l
         "geometry_column": "geom",
         "geometry_type": "MULTILINESTRING",
         "srs_id": 4674,
+        "coverage_metadata": {
+            "schema_version": "1.0.0", "scope": "municipality", "completeness": "complete",
+            "municipality": {"name": "Campinas", "uf": "SP", "ibge_code": "3509502"},
+            "boundary": {"provider": "IBGE", "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+                "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+                "reference_year": 2022},
+            "validation": {"status": "validated", "method": "spatial_overlay_review",
+                "validated_at": "2026-12-15", "reviewed_by": "equipe-tecnica"},
+        },
         "columns": [
             {"name": "cod_imovel", "type": "VARCHAR"},
             {"name": "municipio", "type": "VARCHAR"},
@@ -58,4 +67,6 @@ def test_semantic_sources_endpoint_combines_configured_adapters_and_registered_l
     assert adapters["sicar_wfs_sp"]["coverage"]["published_ufs"] == ["SP"]
     assert datasets["sp_campinas_hidrografia"]["themes"] == ["hydrography"]
     assert datasets["sp_campinas_hidrografia"]["coverage_candidate"]["municipality"] == "Campinas"
-    assert payload["source_count"] == 3
+    assert datasets["sp_campinas_hidrografia"]["coverage_metadata_status"] == "validated"
+    assert payload["administrative_boundary_sources"][0]["source_id"] == "ibge_intramunicipal_boundaries_2022"
+    assert payload["source_count"] == 4

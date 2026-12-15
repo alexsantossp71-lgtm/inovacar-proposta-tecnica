@@ -1,7 +1,7 @@
 from app.source_orchestration import build_source_registry, select_sources_for_plan
 
 
-def _dataset(dataset_id, file_name, *, fields=None, geometry=True):
+def _dataset(dataset_id, file_name, *, fields=None, geometry=True, coverage_metadata=None):
     return {
         "dataset_id": dataset_id,
         "file_name": file_name,
@@ -16,6 +16,24 @@ def _dataset(dataset_id, file_name, *, fields=None, geometry=True):
         "geometry_type": "MULTIPOLYGON" if geometry else None,
         "srs_id": 4674 if geometry else None,
         "columns": [{"name": field, "type": "VARCHAR"} for field in (fields or ["cod_imovel", "municipio"])],
+        "coverage_metadata": coverage_metadata,
+    }
+
+
+def _coverage(municipality="Campinas", ibge_code="3509502"):
+    return {
+        "schema_version": "1.0.0", "scope": "municipality", "completeness": "complete",
+        "municipality": {"name": municipality, "uf": "SP", "ibge_code": ibge_code},
+        "boundary": {
+            "provider": "IBGE",
+            "source_id": "ibge_intramunicipal_boundaries_2022_sp",
+            "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
+            "reference_year": 2022,
+        },
+        "validation": {
+            "status": "validated", "method": "spatial_overlay_review",
+            "validated_at": "2026-12-15", "reviewed_by": "equipe-tecnica",
+        },
     }
 
 
@@ -30,26 +48,47 @@ def test_registry_contains_configured_primary_and_conditional_fallback_adapters(
     assert adapters["sicar_wfs_sp"]["fallback_for"] == "ibama_car_arcgis"
 
 
-def test_registry_uses_registered_metadata_and_only_infers_filename_coverage_as_a_hint():
+def test_registry_never_uses_filename_as_coverage_evidence():
     registry = build_source_registry([
         _dataset("sp_campinas_hidrografia", "SP_Campinas_HIDROGRAFIA.gpkg"),
         _dataset("opaque_layer", "layer_without_coverage.gpkg"),
     ])
     datasets = {item["source_id"]: item for item in registry["registered_datasets"]}
-
-    hydro = datasets["sp_campinas_hidrografia"]
-    assert hydro["themes"] == ["hydrography"]
-    assert hydro["coverage_candidate"]["municipality"] == "Campinas"
-    assert hydro["coverage_candidate"]["evidence"] == "filename_convention"
-    assert "não prova completude geográfica" in registry["notices"][1]
+    assert datasets["sp_campinas_hidrografia"]["themes"] == ["hydrography"]
+    assert datasets["sp_campinas_hidrografia"]["coverage_candidate"] is None
+    assert datasets["sp_campinas_hidrografia"]["coverage_metadata_status"] == "missing"
     assert datasets["opaque_layer"]["coverage_candidate"] is None
+    assert registry["administrative_boundary_sources"][0]["availability"] == "published_not_ingested"
+    assert registry["source_count"] == 5
+
+
+def test_registry_accepts_explicit_validated_official_coverage():
+    registry = build_source_registry([
+        _dataset("sp_campinas_hidrografia", "SP_Campinas_HIDROGRAFIA.gpkg", coverage_metadata=_coverage()),
+    ])
+    item = registry["registered_datasets"][0]
+    assert item["coverage_metadata_status"] == "validated"
+    assert item["coverage_candidate"]["municipality"] == "Campinas"
+    assert item["coverage_candidate"]["evidence"] == "explicit_official_boundary_validation"
+    assert item["coverage_candidate"]["boundary_reference_year"] == 2022
+
+
+def test_registry_rejects_incomplete_coverage_metadata():
+    metadata = _coverage()
+    metadata["completeness"] = "unknown"
+    registry = build_source_registry([
+        _dataset("sp_campinas_hidrografia", "SP_Campinas_HIDROGRAFIA.gpkg", coverage_metadata=metadata),
+    ])
+    item = registry["registered_datasets"][0]
+    assert item["coverage_candidate"] is None
+    assert item["coverage_metadata_status"] == "provided_but_unverified"
 
 
 def test_municipal_search_selects_primary_perimeter_and_conditional_fallback():
     registry = build_source_registry([
-        _dataset("sp_campinas_app", "SP_Campinas_APP.gpkg"),
-        _dataset("sp_campinas_reserva_legal", "SP_Campinas_RESERVA_LEGAL.gpkg"),
-        _dataset("sp_santos_app", "SP_Santos_APP.gpkg"),
+        _dataset("sp_campinas_app", "SP_Campinas_APP.gpkg", coverage_metadata=_coverage()),
+        _dataset("sp_campinas_reserva_legal", "SP_Campinas_RESERVA_LEGAL.gpkg", coverage_metadata=_coverage()),
+        _dataset("sp_santos_app", "SP_Santos_APP.gpkg", coverage_metadata=_coverage("Santos", "3548500")),
     ])
     plan = {
         "location": {"kind": "municipality", "name": "Campinas", "resolution": "explicit"},
@@ -72,7 +111,7 @@ def test_municipal_search_selects_primary_perimeter_and_conditional_fallback():
 
 def test_blocked_hydrography_criterion_finds_layer_but_does_not_enable_the_method():
     registry = build_source_registry([
-        _dataset("sp_campinas_hidrografia", "SP_Campinas_HIDROGRAFIA.gpkg"),
+        _dataset("sp_campinas_hidrografia", "SP_Campinas_HIDROGRAFIA.gpkg", coverage_metadata=_coverage()),
     ])
     plan = {
         "location": {"kind": "municipality", "name": "Campinas", "resolution": "explicit"},

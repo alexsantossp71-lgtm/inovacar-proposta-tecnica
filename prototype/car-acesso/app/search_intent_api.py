@@ -15,7 +15,11 @@ from pydantic import BaseModel, Field
 from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
 from app.search_plan import build_search_plan
-from app.source_orchestration import build_source_registry, select_sources_for_plan
+from app.source_orchestration import (
+    build_source_registry,
+    select_sources_for_plan,
+    validated_coverage_metadata,
+)
 from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
 from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters, resolve_municipality_uf
 
@@ -160,27 +164,33 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         else:
             unsupported.append({"concept": "declared_status", "requested_value": requested_status[1] if requested_status else "situação não especificada", "unit": "", "reason": "Informe ativo, pendente, suspenso ou cancelado; a situação é declaratória e não certifica regularidade."})
 
-    # Se a base geográfica local cobre um único município, use essa cobertura
-    # como contexto implícito quando a pessoa não informar uma localidade.
+    # Inferência implícita somente com cobertura explícita, completa e validada.
     if not any(item["concept"] == "municipality" for item in criteria):
         local_sources = concepts.get("municipality", {}).get("sources", [])
-        covered = set()
-        for source in local_sources:
-            filename = str(source.get("file_name") or "")
-            match = re.search(r"(?:^|[_-])([A-ZÀ-ÿ][A-Za-zÀ-ÿ .'-]{2,40})(?:[_-](?:AREA|APP|HIDRO|RESERVA|VEGETACAO|USO|SERVIDAO))", filename, re.IGNORECASE)
-            if match:
-                covered.add(match.group(1).replace("_", " ").strip())
+        validated_sources = [
+            (source, validated_coverage_metadata(source.get("coverage_metadata")))
+            for source in local_sources
+        ]
+        validated_sources = [(source, metadata) for source, metadata in validated_sources if metadata]
+        covered = {
+            (meta["municipality"].casefold(), meta["uf"], meta["ibge_municipality_code"])
+            for _, meta in validated_sources
+        }
         if len(covered) == 1:
-            inferred = next(iter(covered))
+            key = next(iter(covered))
+            inferred = next(meta["municipality"] for _, meta in validated_sources
+                if (meta["municipality"].casefold(), meta["uf"], meta["ibge_municipality_code"]) == key)
+            evidence_sources = [
+                source for source, meta in validated_sources
+                if (meta["municipality"].casefold(), meta["uf"], meta["ibge_municipality_code"]) == key
+            ]
             criteria.append({
-                "concept": "municipality",
-                "value": inferred,
-                "field": "municipio",
-                "status": "inferred_scope",
-                "sources": local_sources,
-                "definition": "Abrangência geográfica inferida da única cobertura municipal encontrada na base local.",
-                "caution": "A busca sem localidade fica limitada à cobertura municipal atualmente disponível; não representa o Brasil.",
+                "concept": "municipality", "value": inferred, "field": "municipio",
+                "status": "inferred_scope", "sources": evidence_sources,
+                "definition": "Abrangência municipal identificada por metadados explícitos e validados contra limite oficial.",
+                "caution": "A inferência depende da evidência oficial registrada, da versão do limite e da completude declarada; não representa cobertura nacional.",
             })
+
     # Localidades menores não são confundidas com municípios. Sem polígono
     # oficial de bairro/distrito cadastrado, a consulta é bloqueada explicitamente.
     neighborhood = neighborhood_match
