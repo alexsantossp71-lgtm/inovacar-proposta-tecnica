@@ -8,6 +8,14 @@ def _municipality_source():
         "file_name": "SP_Campinas_CAR.csv",
         "source": "SICAR público",
         "layer": "sicar:sicar_imoveis_sp",
+        "dataset_type": "vector",
+        "row_count": 1200,
+        "has_geometry": True,
+        "geometry_type": "MULTIPOLYGON",
+        "srs_id": 4674,
+        "source_version": "2026-12",
+        "captured_at": "2026-12-15",
+        "source_license": "Dados públicos",
     }
 
 
@@ -38,7 +46,16 @@ def test_explicit_municipality_and_declared_status_become_typed_candidates():
     assert plan["location"]["resolution"] == "explicit"
     assert {item["concept"] for item in plan["criteria"]} == {"municipality", "declared_status"}
     assert plan["execution"] == {"status": "ready", "executable": True}
-    assert plan["source_candidates"][0]["dataset_id"] == "campinas_car"
+    candidate = plan["source_candidates"][0]
+    assert candidate["dataset_id"] == "campinas_car"
+    assert candidate["dataset_type"] == "vector"
+    assert candidate["row_count"] == 1200
+    assert candidate["has_geometry"] is True
+    assert candidate["geometry_type"] == "MULTIPOLYGON"
+    assert candidate["srid"] == 4674
+    assert candidate["source_version"] == "2026-12"
+    assert candidate["captured_at"] == "2026-12-15"
+    assert candidate["source_license"] == "Dados públicos"
 
 
 def test_single_municipality_coverage_is_explicitly_marked_as_inferred():
