@@ -8,10 +8,12 @@ def test_property_area_is_not_confused_with_theme_area():
     )
 
     assert result["criteria"][0]["concept"] == "municipality"
-    area_criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
-    assert area_criterion["value"] == 80.0
-    assert area_criterion["operator"] == ">"
-    assert result["executable"] is True
+    assert not any(item["concept"] == "property_area" for item in result["criteria"])
+    area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
+    assert area_criterion["requested_value"] == 80.0
+    assert area_criterion["unit"] == "ha"
+    assert "não foi confirmada documentalmente" in area_criterion["reason"]
+    assert result["executable"] is False
 
 
 def test_hydrography_distance_requires_property_perimeter():

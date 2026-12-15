@@ -42,7 +42,12 @@ def test_semantic_catalog_maps_only_fields_present_in_real_metadata():
     assert concepts["municipality"]["queryable"] is True
     assert concepts["theme_area_hectares"]["unit"] == "ha"
     assert concepts["theme_area_hectares"]["queryable"] is True
-    assert concepts["theme_area_hectares"]["sources"][0]["dataset_id"] == "sp_campinas_app_app"
+    area_source = concepts["theme_area_hectares"]["sources"][0]
+    assert area_source["dataset_id"] == "sp_campinas_app_app"
+    assert area_source["geometry_type"] == "MULTIPOLYGON"
+    assert area_source["srid"] == 4326
+    assert area_source["has_geometry"] is True
+    assert area_source["row_count"] == 100
 
     unconfirmed = {item["field"]: item for item in result["unconfirmed_fields"]}
     assert "num_area" not in unconfirmed

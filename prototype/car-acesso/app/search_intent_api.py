@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.postgis import connect, dsn_configured, query_features
 from app.semantic_catalog import build_semantic_catalog
+from app.search_plan import build_search_plan
 from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
 from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters, resolve_municipality_uf
 
@@ -72,11 +73,21 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     if area:
         operator = ">" if area.group(1) in {"mais de", "acima de", "maior que", "superior a"} else "<"
         value = float(area.group(2).replace(",", "."))
-        municipality_available = any(item["concept"] == "municipality" for item in criteria)
-        if municipality_available and value > 0:
-            criteria.append({"concept": "property_area", "value": value, "operator": operator, "unit": "ha", "field": "area", "status": "candidate", "sources": [{"source": "SICAR público GeoServer WFS", "layer": "sicar:sicar_imoveis_sp"}], "definition": "Área total declarada do imóvel no CAR, em hectares.", "caution": "Área declarada no cadastro; não é medição independente nem certificação fundiária."})
-        else:
-            unsupported.append({"concept": "property_area", "requested_value": value, "unit": "ha", "reason": "O filtro solicitado exige unidade de área oficialmente confirmada. A abrangência municipal foi inferida da cobertura local, mas isso não valida a unidade do campo de área."})
+        unsupported.append({
+            "concept": "property_area",
+            "requested_value": value,
+            "operator": operator,
+            "unit": "ha",
+            "reason": (
+                "O critério de área foi reconhecido, mas a unidade do atributo "
+                "de área da fonte não foi confirmada documentalmente. O filtro "
+                "em hectares permanece bloqueado até existir cálculo geométrico "
+                "validado ou atributo oficial com unidade comprovada."
+                if value > 0 else
+                "O limiar de área precisa ser maior que zero; além disso, a unidade "
+                "do atributo ainda não foi confirmada documentalmente."
+            ),
+        })
 
     distance = re.search(
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
@@ -84,9 +95,12 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     )
     if distance or any(term in text for term in ("perto de rios", "proximo de rios", "proximos de rios", "proximas de rios", "proximidade de rios", "perto de cursos d'agua", "cursos d'agua", "cursos dagua")):
         requested = float(distance.group(1).replace(",", ".")) if distance else None
+        distance_phrase = distance.group(0) if distance else ""
+        distance_operator = "lte" if distance and distance_phrase.startswith(("ate", "num raio de")) else "near"
         unsupported.append({
             "concept": "distance_to_hydrography",
             "requested_value": str(requested) if requested is not None else "não especificado",
+            "operator": distance_operator,
             "unit": "m",
             "reason": (
                 "Há conjuntos temáticos de hidrografia, mas ainda não foi validado "
@@ -102,6 +116,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         unsupported.append({
             "concept": "native_vegetation_percentage",
             "requested_value": vegetation.group(1).replace(",", "."),
+            "operator": "lt",
             "unit": "%",
             "reason": (
                 "A presença de uma camada de vegetação não define, por si só, "
@@ -179,18 +194,24 @@ def interpret_search(request: InterpretRequest) -> dict[str, Any]:
         catalog = _catalog()
     except Exception as exc:
         # Não vazar DSN, credenciais ou detalhes internos da conexão.
-        return {
+        unavailable = {
             "question": request.question,
             "mode": "deterministic_preview",
             "criteria": [],
-            "unsupported_criteria": [],
-            "needs_clarification": True,
+            "unsupported_criteria": [{
+                "concept": "source_catalog",
+                "requested_value": "unavailable",
+                "reason": "O catálogo semântico está indisponível; as fontes não podem ser confirmadas para esta pergunta.",
+            }],
+            "needs_clarification": False,
             "executable": False,
             "execution_status": "catalog_unavailable",
             "message": f"Não foi possível consultar o catálogo semântico ({type(exc).__name__}).",
             "catalog_available": False,
         }
-    return interpret_question(request.question, catalog)
+        return {**unavailable, "structured_plan": build_search_plan(unavailable)}
+    interpretation = interpret_question(request.question, catalog)
+    return {**interpretation, "structured_plan": build_search_plan(interpretation)}
 
 
 
@@ -308,6 +329,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
     try:
         catalog = _catalog()
         plan = interpret_question(request.question, catalog)
+        plan["structured_plan"] = build_search_plan(plan)
         if not catalog.get("available"):
             return {**plan, "execution_status": "catalog_unavailable", "results": None}
         if plan["unsupported_criteria"]:
@@ -511,14 +533,19 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             ),
         }
     except Exception as exc:
-        return {
+        unavailable = {
             "question": request.question,
             "mode": "deterministic_preview",
             "criteria": [],
-            "unsupported_criteria": [],
-            "needs_clarification": True,
+            "unsupported_criteria": [{
+                "concept": "search_execution",
+                "requested_value": "failed",
+                "reason": "A execução falhou antes de produzir resultados verificáveis; nenhuma geometria ou estatística deve ser apresentada como resultado.",
+            }],
+            "needs_clarification": False,
             "executable": False,
             "execution_status": "search_failed",
             "results": None,
             "message": f"Não foi possível executar a pesquisa ({type(exc).__name__}).",
         }
+        return {**unavailable, "structured_plan": build_search_plan(unavailable)}

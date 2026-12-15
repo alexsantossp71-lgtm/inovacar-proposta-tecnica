@@ -254,10 +254,46 @@ async function interpretIntent(){
   const response=await fetch("/api/v1/search/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.detail||"Não foi possível interpretar a pergunta.");
-  const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results;
+  const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results,plan=payload.structured_plan||{};
   let content='<div class="smart-result"><b>Resultado da pesquisa</b>';
-  if(supported.length){content+='<h3>Critérios aplicados</h3><ul>'+supported.map(item=>'<li><b>'+esc(item.concept)+'</b> — '+esc(item.value||item.definition||"Critério reconhecido")+'</li>').join("")+'</ul>';}
-  if(unsupported.length){content+='<h3>Critérios não avaliáveis</h3><ul>'+unsupported.map(item=>'<li class="unsupported"><b>'+esc(item.concept)+'</b>: '+esc(item.reason)+'</li>').join("")+'</ul>';}
+  if(plan.location){
+   const resolutionLabel=plan.location.resolution==="inferred"?" (inferida pela cobertura disponível)":plan.location.resolution==="unresolved"?" (limite geográfico não resolvido)":"";
+   content+='<h3>Localidade interpretada</h3><p><b>'+esc(plan.location.name)+'</b>'+resolutionLabel+'</p>';
+   if(plan.location.parent_name)content+='<p class="muted">Município de referência: '+esc(plan.location.parent_name)+'; a localidade menor ainda não possui limite oficial validado.</p>';
+   if(plan.location.note)content+='<p class="muted">'+esc(plan.location.note)+'</p>';
+  }
+  if(plan.criteria&&plan.criteria.length){
+   const operatorLabels={eq:"igual a",gt:"maior que",gte:"pelo menos",lt:"menor que",lte:"no máximo",within:"dentro de",outside:"fora de",near:"próximo de",far:"distante de",intersects:"intersecta",overlaps:"sobrepõe",contains:"contém",unknown:"operador não definido"};
+   const statusLabels={candidate:"reconhecido",inferred:"inferido",blocked:"bloqueado — não executável"};
+   content+='<h3>Plano interpretado</h3><ul>'+plan.criteria.map(item=>{
+    const value=item.value==null?"não especificado":String(item.value);
+    const summary=[operatorLabels[item.operator]||"critério",value,item.unit||""].filter(Boolean).join(" ");
+    return '<li class="'+(item.status==="blocked"?"unsupported":"")+'"><b>'+esc(item.concept)+'</b> — '+esc(summary)+' <span class="muted">('+esc(statusLabels[item.status]||item.status)+')</span>'+(item.explanation?'<br><span class="muted">'+esc(item.explanation)+'</span>':"")+'</li>';
+   }).join("")+'</ul>';
+  }else if(supported.length){
+   content+='<h3>Critérios reconhecidos</h3><ul>'+supported.map(item=>'<li><b>'+esc(item.concept)+'</b> — '+esc(item.value||item.definition||"Critério reconhecido")+'</li>').join("")+'</ul>';
+  }
+  if(plan.ambiguities&&plan.ambiguities.length){
+   content+='<h3>Pendências que impedem a execução</h3><ul>'+plan.ambiguities.map(item=>'<li class="unsupported"><b>'+esc(item.concept)+'</b>: '+esc(item.explanation)+'</li>').join("")+'</ul>';
+  }else if(unsupported.length){
+   content+='<h3>Critérios não avaliáveis</h3><ul>'+unsupported.map(item=>'<li class="unsupported"><b>'+esc(item.concept)+'</b>: '+esc(item.reason)+'</li>').join("")+'</ul>';
+  }
+  if(plan.coverage&&plan.coverage.note)content+='<p class="muted">Cobertura: '+esc(plan.coverage.note)+'</p>';
+  if(plan.source_candidates&&plan.source_candidates.length){
+   content+='<details><summary>Fontes candidatas (não necessariamente consultadas)</summary><ul>'+plan.source_candidates.map(source=>{
+    const name=source.source_name||source.file_name||source.dataset_id||"Fonte não identificada";
+    const metadata=[
+     source.dataset_type?("Tipo: "+source.dataset_type):"",
+     source.row_count!=null?("Registros na origem: "+Number(source.row_count).toLocaleString("pt-BR")):"",
+     source.has_geometry===true?("Geometria: "+(source.geometry_type||"sim")):source.has_geometry===false?"Sem geometria":"",
+     source.srid!=null?("Referência espacial: EPSG:"+source.srid):"",
+     source.source_version?("Versão: "+source.source_version):"",
+     source.captured_at?("Captura: "+source.captured_at):"",
+     source.source_license?("Licença: "+source.source_license):""
+    ].filter(Boolean);
+    return '<li><b>'+esc(name)+'</b>'+(metadata.length?'<br><span class="muted">'+metadata.map(esc).join(" · ")+'</span>':"")+'</li>';
+   }).join("")+'</ul></details>';
+  }
   if(results){
    content+='<h3>'+Number(results.distinct_property_codes||0)+' imóveis carregados</h3><p>'+Number(results.property_perimeter_returned_count||0)+' perímetros CAR exibidos; total informado pela fonte: '+(results.property_perimeter_total_matched==null?'não informado':Number(results.property_perimeter_total_matched).toLocaleString('pt-BR'))+'. '+Number(results.returned_feature_count||0)+' geometrias no mapa. '+Number(results.matched_feature_count||0)+' registros temáticos encontrados em '+Number(results.eligible_dataset_count||0)+' conjuntos.</p>';
    const profiles=results.property_profiles||[];
