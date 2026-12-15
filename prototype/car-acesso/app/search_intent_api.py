@@ -475,7 +475,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         features = perimeter_features + thematic_features
         profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
         perimeter_returned = len(perimeter_features)
-        perimeter_complete = source_total is not None and perimeter_returned >= source_total and not source_has_more and not perimeter_errors
+        perimeter_complete = source_total is not None and perimeter_returned >= source_total and not source_has_more
         perimeter_truncated = perimeter_returned >= max_perimeters and source_has_more and (source_total is None or perimeter_returned < source_total)
         bi = _build_research_bi(
             profiles, source_total=source_total, perimeter_returned=perimeter_returned,
