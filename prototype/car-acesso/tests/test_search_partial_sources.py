@@ -85,6 +85,10 @@ def test_wfs_fallback_paginates_until_source_total(monkeypatch):
     assert payload["perimeter_source_errors"] == ["RuntimeError"]
     assert payload["bi"]["complete"] is True
     assert payload["bi"]["profiles_count"] == 101
+    source_selection = result["structured_plan"]["source_selection"]
+    assert source_selection["attempted_sources"] == ["ibama_car_arcgis", "sicar_wfs_sp"]
+    assert source_selection["executed_sources"] == ["sicar_wfs_sp"]
+    assert source_selection["failed_sources"] == [{"source_id": "ibama_car_arcgis", "error": "RuntimeError"}]
 
 
 def test_arcgis_mid_pagination_failure_is_exposed_as_partial_result(monkeypatch):
@@ -122,3 +126,7 @@ def test_arcgis_mid_pagination_failure_is_exposed_as_partial_result(monkeypatch)
     assert payload["bi"]["complete"] is False
     assert payload["bi"]["source_errors"] == ["TimeoutError"]
     assert "completude final está indicada separadamente" in payload["bi"]["notice"]
+    source_selection = result["structured_plan"]["source_selection"]
+    assert source_selection["attempted_sources"] == ["ibama_car_arcgis"]
+    assert source_selection["executed_sources"] == ["ibama_car_arcgis"]
+    assert source_selection["failed_sources"] == [{"source_id": "ibama_car_arcgis", "error": "TimeoutError"}]

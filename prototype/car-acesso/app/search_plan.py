@@ -81,6 +81,7 @@ class SearchPlan(BaseModel):
     confidence: float = Field(ge=0, le=1)
     confidence_basis: str = "Correspondência determinística por regras; não representa probabilidade estatística."
     execution: SearchExecution
+    source_selection: dict[str, Any] | None = None
 
 
 _OPERATOR_MAP = {

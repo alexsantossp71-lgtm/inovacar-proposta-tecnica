@@ -1,0 +1,320 @@
+"""Conservative source registry and deterministic source-selection policy.
+
+This module only describes and ranks sources. It never calls remote services.
+A source marked "configured" has an adapter in the codebase; it is not thereby
+declared live, complete, current, or validated for every municipality.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from app.sicar_arcgis import LAYER_ID_BY_UF, SERVICE_ROOT
+from app.sicar_wfs import WFS_ENDPOINT, WFS_LAYER
+
+
+THEME_TOKENS: dict[str, tuple[str, ...]] = {
+    "hydrography": ("hidrografia", "hidro"),
+    "native_vegetation": ("vegetacao_nativa", "vegetacao nativa"),
+    "app": ("_app", "app_"),
+    "legal_reserve": ("reserva_legal", "reserva legal"),
+    "restricted_use": ("uso_restrito", "uso restrito"),
+    "administrative_easement": ("servidao_administrativa", "servidão administrativa"),
+    "fallow_area": ("area_pousio", "área de pousio"),
+    "consolidated_area": ("area_consolidada", "área consolidada"),
+}
+
+CRITERION_THEME_MAP = {
+    "distance_to_hydrography": "hydrography",
+    "native_vegetation_percentage": "native_vegetation",
+    "area_protected": "app",
+    "legal_reserve": "legal_reserve",
+    "restricted_use": "restricted_use",
+}
+
+
+def _field_names(dataset: dict[str, Any]) -> set[str]:
+    return {
+        str(column.get("name"))
+        for column in (dataset.get("columns") or [])
+        if isinstance(column, dict) and column.get("name")
+    }
+
+
+def _infer_file_coverage(dataset: dict[str, Any]) -> dict[str, Any] | None:
+    """Extract a candidate municipality from conventional SP_<municipality>_ filenames.
+
+    This is a filename hint only. It does not prove the actual geographic extent
+    or that the layer is complete for the named municipality.
+    """
+    filename = str(dataset.get("file_name") or "")
+    match = re.match(r"^(?P<uf>[A-Z]{2})_(?P<municipality>.+?)_(?:APP|HIDRO|HIDROGRAFIA|RESERVA|VEGETACAO|USO|SERVIDAO|AREA|CAR)(?:_|\.|$)", filename, re.IGNORECASE)
+    if not match:
+        return None
+    municipality = match.group("municipality").replace("_", " ").strip()
+    return {
+        "scope_candidate": "municipality",
+        "municipality": municipality,
+        "uf": match.group("uf").upper(),
+        "evidence": "filename_convention",
+        "warning": "Cobertura inferida do nome do arquivo; requer validação espacial e de completude.",
+    }
+
+
+def _infer_themes(dataset: dict[str, Any]) -> list[str]:
+    searchable = " ".join((
+        str(dataset.get("dataset_id") or ""),
+        str(dataset.get("file_name") or ""),
+    )).casefold()
+    return [
+        theme
+        for theme, tokens in THEME_TOKENS.items()
+        if any(token in searchable for token in tokens)
+    ]
+
+
+def _remote_adapters() -> list[dict[str, Any]]:
+    return [
+        {
+            "source_id": "ibama_car_arcgis",
+            "name": "IBAMA · CAR_NACIONAL · Área do Imóvel",
+            "provider": "IBAMA",
+            "source_kind": "remote_adapter",
+            "service_type": "arcgis_feature_service",
+            "service_url": SERVICE_ROOT,
+            "role": "property_perimeter",
+            "availability": "configured",
+            "validation_level": "adapter_configured; availability must be checked at query time",
+            "coverage": {
+                "scope": "federation_unit",
+                "published_ufs": sorted(LAYER_ID_BY_UF),
+                "all_ufs_individually_validated": False,
+                "layer_ids": {uf: layer_id for uf, layer_id in LAYER_ID_BY_UF.items()},
+            },
+            "capabilities": ["property_perimeter", "municipality", "declared_status"],
+            "requires": ["municipality", "uf_resolution"],
+            "priority": 100,
+            "selection_rule": "Fonte primária de perímetros; resolver município/UF pelo IBGE antes da consulta.",
+            "limitations": [
+                "A lista de camadas publicadas não significa que cada UF foi validada em produção.",
+                "Área declarada da camada não é habilitada como hectares sem confirmação documental.",
+                "O CAR é declaratório e não comprova propriedade, posse ou regularidade ambiental.",
+            ],
+        },
+        {
+            "source_id": "sicar_wfs_sp",
+            "name": "SICAR público · GeoServer · perímetros declarados de SP",
+            "provider": "SICAR",
+            "source_kind": "remote_adapter",
+            "service_type": "ogc_wfs",
+            "service_url": WFS_ENDPOINT,
+            "layer": WFS_LAYER,
+            "role": "property_perimeter_fallback",
+            "availability": "configured",
+            "validation_level": "fallback adapter configured; selected only after UF resolution",
+            "coverage": {
+                "scope": "federation_unit",
+                "published_ufs": ["SP"],
+                "all_municipalities_individually_validated": False,
+            },
+            "capabilities": ["property_perimeter", "municipality", "declared_status"],
+            "requires": ["municipality", "uf=SP"],
+            "priority": 50,
+            "fallback_for": "ibama_car_arcgis",
+            "selection_rule": "Fallback somente se o IBGE resolver a localidade como SP e a fonte primária falhar ou não retornar geometrias.",
+            "limitations": [
+                "Cobertura estadual de SP; não usar para outras UFs.",
+                "Atributo de área não será usado como hectares até validação documental.",
+            ],
+        },
+    ]
+
+
+def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build registry entries from persisted metadata plus configured adapters."""
+    local_sources: list[dict[str, Any]] = []
+    for dataset in datasets:
+        fields = _field_names(dataset)
+        has_geometry = bool(dataset.get("geometry_column"))
+        themes = _infer_themes(dataset)
+        coverage = _infer_file_coverage(dataset)
+        capabilities: list[str] = []
+        if "cod_imovel" in fields:
+            capabilities.append("property_identifier")
+        if "municipio" in fields:
+            capabilities.append("municipality")
+        if {"cod_imovel", "municipio"}.issubset(fields):
+            capabilities.append("property_join_key")
+        if "ind_status" in fields or "status_imovel" in fields:
+            capabilities.append("declared_status")
+        if has_geometry:
+            capabilities.append("geometry")
+        local_sources.append({
+            "source_id": str(dataset.get("dataset_id") or ""),
+            "name": dataset.get("source_name") or dataset.get("file_name") or dataset.get("dataset_id"),
+            "provider": dataset.get("source_name"),
+            "source_kind": "registered_dataset",
+            "dataset_type": dataset.get("dataset_type"),
+            "table_name": dataset.get("table_name"),
+            "source_url": dataset.get("source_url"),
+            "source_license": dataset.get("source_license"),
+            "source_version": dataset.get("source_version"),
+            "captured_at": dataset.get("captured_at"),
+            "row_count": dataset.get("row_count"),
+            "file_name": dataset.get("file_name"),
+            "sha256": dataset.get("sha256"),
+            "geometry_column": dataset.get("geometry_column"),
+            "geometry_type": dataset.get("geometry_type"),
+            "srid": dataset.get("srs_id"),
+            "has_geometry": has_geometry,
+            "fields": sorted(fields),
+            "capabilities": capabilities,
+            "themes": themes,
+            "coverage_candidate": coverage,
+            "availability": "registered",
+            "validation_level": "metadata_registered; runtime and geographic completeness not implied",
+            "notes": dataset.get("notes"),
+        })
+
+    adapters = _remote_adapters()
+    return {
+        "version": "1.0.0",
+        "selection_mode": "deterministic_metadata_and_capability_match",
+        "source_count": len(adapters) + len(local_sources),
+        "remote_adapter_count": len(adapters),
+        "registered_dataset_count": len(local_sources),
+        "remote_adapters": adapters,
+        "registered_datasets": local_sources,
+        "notices": [
+            "O catálogo registra fontes e capacidades declaradas; não executa consultas nem atesta disponibilidade em tempo real.",
+            "Cobertura inferida do nome do arquivo é apenas uma pista e não prova completude geográfica.",
+            "Uma fonte só pode ser selecionada para execução quando localidade, atributos, geometria e método forem compatíveis.",
+        ],
+    }
+
+
+def _matches_municipality(source: dict[str, Any], municipality: str) -> bool:
+    coverage = source.get("coverage_candidate") or {}
+    covered = str(coverage.get("municipality") or "").casefold()
+    return bool(covered and covered == municipality.casefold())
+
+
+def select_sources_for_plan(
+    plan: dict[str, Any],
+    registry: dict[str, Any],
+) -> dict[str, Any]:
+    """Rank source candidates and explain why each is or is not executable."""
+    location = plan.get("location") or {}
+    municipality = location.get("name") if location.get("kind") == "municipality" else location.get("parent_name")
+    location_resolved = location.get("kind") == "municipality" and location.get("resolution") in {"explicit", "inferred"}
+    location_unresolved = location.get("resolution") == "unresolved" or not municipality
+    adapters = registry.get("remote_adapters") or []
+    datasets = registry.get("registered_datasets") or []
+
+    primary_sources: list[dict[str, Any]] = []
+    fallback_sources: list[dict[str, Any]] = []
+    enrichment_sources: list[dict[str, Any]] = []
+    supporting_candidates: list[dict[str, Any]] = []
+    blocked_criteria: list[dict[str, Any]] = []
+    decisions: list[str] = []
+
+    if location_unresolved:
+        decisions.append("Nenhuma fonte de perímetro foi liberada porque a localidade não foi resolvida em nível municipal.")
+    else:
+        primary = next((item for item in adapters if item.get("source_id") == "ibama_car_arcgis"), None)
+        fallback = next((item for item in adapters if item.get("source_id") == "sicar_wfs_sp"), None)
+        if primary:
+            primary_sources.append({
+                "source_id": primary["source_id"],
+                "name": primary["name"],
+                "role": "primary",
+                "priority": primary["priority"],
+                "selection_reason": "Consulta de perímetros CAR por município; a UF será resolvida pela API oficial do IBGE antes da chamada.",
+                "prerequisites": primary["requires"],
+            })
+        if fallback:
+            fallback_sources.append({
+                "source_id": fallback["source_id"],
+                "name": fallback["name"],
+                "role": "conditional_fallback",
+                "priority": fallback["priority"],
+                "selection_reason": "Só pode ser acionada se a UF resolvida for SP e a fonte primária não produzir perímetros utilizáveis.",
+                "condition": "resolved_uf == 'SP' and primary_source_failed_or_empty",
+            })
+        decisions.append("IBAMA ArcGIS foi priorizado como fonte de perímetros; SICAR WFS/SP foi mantido como fallback condicional.")
+
+        for dataset in datasets:
+            if not dataset.get("has_geometry"):
+                continue
+            if not {"cod_imovel", "municipio"}.issubset(set(dataset.get("fields") or [])):
+                continue
+            if not _matches_municipality(dataset, str(municipality)):
+                continue
+            enrichment_sources.append({
+                "source_id": dataset["source_id"],
+                "name": dataset.get("name") or dataset["source_id"],
+                "role": "thematic_enrichment_candidate",
+                "selection_reason": "Camada local com geometria, código CAR e município compatível com a localidade inferida do arquivo.",
+                "theme_tags": dataset.get("themes") or [],
+                "coverage_evidence": (dataset.get("coverage_candidate") or {}).get("evidence"),
+            })
+
+    for criterion in plan.get("criteria") or []:
+        if criterion.get("status") != "blocked":
+            continue
+        concept = criterion.get("concept")
+        theme = CRITERION_THEME_MAP.get(str(concept))
+        candidates = [
+            dataset for dataset in datasets
+            if theme and theme in (dataset.get("themes") or [])
+            and dataset.get("has_geometry")
+            and (not municipality or _matches_municipality(dataset, str(municipality)))
+        ]
+        for dataset in candidates:
+            supporting_candidates.append({
+                "source_id": dataset["source_id"],
+                "name": dataset.get("name") or dataset["source_id"],
+                "for_criterion": concept,
+                "role": "supporting_layer_candidate",
+                "selection_status": "method_pending",
+                "selection_reason": "A camada temática existe no catálogo, mas o método de cruzamento ou cálculo necessário ainda não foi validado.",
+            })
+        blocked_criteria.append({
+            "concept": concept,
+            "requested_value": criterion.get("value"),
+            "unit": criterion.get("unit"),
+            "reason": criterion.get("explanation") or "Critério bloqueado pelo plano de pesquisa.",
+            "candidate_sources": [item["source_id"] for item in candidates],
+        })
+
+    all_sources = primary_sources + fallback_sources + enrichment_sources + supporting_candidates
+    if location_unresolved:
+        status = "blocked"
+    elif blocked_criteria:
+        status = "partial"
+    elif primary_sources:
+        status = "ready_for_source_execution"
+    else:
+        status = "no_compatible_source"
+
+    return {
+        "status": status,
+        "execution_started": False,
+        "location": {
+            "municipality": municipality,
+            "resolution": location.get("resolution"),
+            "scope_note": (plan.get("coverage") or {}).get("note"),
+        },
+        "primary_sources": primary_sources,
+        "fallback_sources": fallback_sources,
+        "enrichment_sources": enrichment_sources,
+        "supporting_candidates": supporting_candidates,
+        "blocked_criteria": blocked_criteria,
+        "decision_log": decisions,
+        "selected_source_count": len(all_sources),
+        "notices": [
+            "Esta etapa seleciona candidatos; não consulta serviços externos.",
+            "Fontes candidatas não são tratadas como dados já consultados.",
+            "O fallback WFS só poderá ser usado após resolver a UF como SP.",
+        ],
+    }
