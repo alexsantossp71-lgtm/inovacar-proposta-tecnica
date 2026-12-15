@@ -98,6 +98,21 @@ def test_submunicipal_location_and_hydrography_do_not_become_executable_filters(
     assert hydro["operator"] == "near"
 
 
+
+def test_explicit_hydrography_distance_keeps_less_than_or_equal_operator():
+    interpretation = interpret_question(
+        "Encontre imóveis a até 500 metros dos rios",
+        {"available": True, "concepts": {}},
+    )
+    plan = build_search_plan(interpretation)
+    hydro = next(item for item in plan["criteria"] if item["concept"] == "distance_to_hydrography")
+
+    assert hydro["value"] == "500.0"
+    assert hydro["unit"] == "m"
+    assert hydro["operator"] == "lte"
+    assert hydro["status"] == "blocked"
+    assert plan["execution"]["executable"] is False
+
 def test_unrecognized_question_requests_clarification():
     interpretation = interpret_question(
         "Quero ver imóveis rurais",
