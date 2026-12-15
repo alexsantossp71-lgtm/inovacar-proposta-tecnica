@@ -241,7 +241,7 @@ def _build_research_bi(
         "notice": (
             "As distribuições descrevem somente os perfis efetivamente carregados. "
             + ("O conjunto retornado está completo conforme a contagem da fonte." if complete else "A fonte contém ou pode conter imóveis além dos carregados; não extrapole as distribuições para o universo total.")
-            + ((" Houve falha durante a paginação da fonte: " + ", ".join(source_errors) + ". Os resultados são parciais.") if source_errors else "")
+            + ((" Foram registradas falhas em fontes consultadas: " + ", ".join(source_errors) + ". A completude final está indicada separadamente.") if source_errors else "")
         ),
     }
 
