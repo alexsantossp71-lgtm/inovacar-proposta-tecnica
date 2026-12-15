@@ -85,3 +85,40 @@ def test_wfs_fallback_paginates_until_source_total(monkeypatch):
     assert payload["perimeter_source_errors"] == ["RuntimeError"]
     assert payload["bi"]["complete"] is True
     assert payload["bi"]["profiles_count"] == 101
+
+
+def test_arcgis_mid_pagination_failure_is_exposed_as_partial_result(monkeypatch):
+    calls = []
+
+    def fake_arcgis(_municipality, *, uf, status, limit, offset, timeout):
+        calls.append(offset)
+        if offset:
+            raise TimeoutError("timeout após a primeira página")
+        return {
+            "features": [_perimeter(f"CAR-{index}") for index in range(limit)],
+            "number_matched": 2001,
+            "has_more": True,
+            "source": "IBAMA ArcGIS test",
+        }
+
+    monkeypatch.setattr(api, "_catalog", lambda: {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [
+            {"dataset_id": "campinas", "file_name": "SP_Campinas_CAR.csv"}
+        ]}},
+    })
+    monkeypatch.setattr(api, "connect", lambda: FakeConnection())
+    monkeypatch.setattr(api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(api, "fetch_arcgis_property_perimeters", fake_arcgis)
+
+    result = api.execute_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+    payload = result["results"]
+
+    assert calls == [0, 2000]
+    assert payload["property_perimeter_returned_count"] == 2000
+    assert payload["property_perimeter_total_matched"] == 2001
+    assert payload["property_perimeter_complete"] is False
+    assert payload["perimeter_source_error"] == "TimeoutError"
+    assert payload["bi"]["complete"] is False
+    assert payload["bi"]["source_errors"] == ["TimeoutError"]
+    assert "completude final está indicada separadamente" in payload["bi"]["notice"]
