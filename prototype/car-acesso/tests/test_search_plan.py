@@ -67,6 +67,7 @@ def test_area_in_hectares_is_recognized_but_blocked_without_verified_unit():
     area = next(item for item in plan["criteria"] if item["concept"] == "property_area")
 
     assert area["value"] == 80.0
+    assert area["operator"] == "gt"
     assert area["unit"] == "ha"
     assert area["status"] == "blocked"
     assert plan["execution"] == {"status": "blocked", "executable": False}
@@ -89,7 +90,9 @@ def test_submunicipal_location_and_hydrography_do_not_become_executable_filters(
     assert plan["location"]["parent_name"] == "Campinas"
     assert plan["execution"]["executable"] is False
     assert any(item["code"] == "unresolved_location" for item in plan["ambiguities"])
-    assert any(item["concept"] == "distance_to_hydrography" and item["status"] == "blocked" for item in plan["criteria"])
+    hydro = next(item for item in plan["criteria"] if item["concept"] == "distance_to_hydrography")
+    assert hydro["status"] == "blocked"
+    assert hydro["operator"] == "near"
 
 
 def test_unrecognized_question_requests_clarification():
