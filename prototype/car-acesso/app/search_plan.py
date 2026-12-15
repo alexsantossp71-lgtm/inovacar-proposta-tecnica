@@ -218,6 +218,15 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
             municipality=location.name,
             note="A localidade foi inferida pela única cobertura municipal identificada no catálogo disponível; isso não representa cobertura nacional.",
         )
+    elif location.kind == "submunicipal_area" and location.parent_name:
+        coverage = SearchCoverage(
+            scope="inferred_single_municipality",
+            municipality=location.parent_name,
+            note=(
+                f"O município de referência ({location.parent_name}) foi inferido pela única cobertura municipal identificada no catálogo. "
+                f"A localidade menor ({location.name}) permanece sem limite oficial validado; a busca não será recortada por aproximação."
+            ),
+        )
     else:
         coverage = SearchCoverage(
             scope="requested_location",
