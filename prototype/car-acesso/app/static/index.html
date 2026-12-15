@@ -252,7 +252,19 @@ async function interpretIntent(){
   }
   if(plan.coverage&&plan.coverage.note)content+='<p class="muted">Cobertura: '+esc(plan.coverage.note)+'</p>';
   if(plan.source_candidates&&plan.source_candidates.length){
-   content+='<details><summary>Fontes candidatas (não necessariamente consultadas)</summary><ul>'+plan.source_candidates.map(source=>'<li>'+esc(source.source_name||source.file_name||source.dataset_id||"Fonte não identificada")+'</li>').join("")+'</ul></details>';
+   content+='<details><summary>Fontes candidatas (não necessariamente consultadas)</summary><ul>'+plan.source_candidates.map(source=>{
+    const name=source.source_name||source.file_name||source.dataset_id||"Fonte não identificada";
+    const metadata=[
+     source.dataset_type?("Tipo: "+source.dataset_type):"",
+     source.row_count!=null?("Registros na origem: "+Number(source.row_count).toLocaleString("pt-BR")):"",
+     source.has_geometry===true?("Geometria: "+(source.geometry_type||"sim")):source.has_geometry===false?"Sem geometria":"",
+     source.srid!=null?("Referência espacial: EPSG:"+source.srid):"",
+     source.source_version?("Versão: "+source.source_version):"",
+     source.captured_at?("Captura: "+source.captured_at):"",
+     source.source_license?("Licença: "+source.source_license):""
+    ].filter(Boolean);
+    return '<li><b>'+esc(name)+'</b>'+(metadata.length?'<br><span class="muted">'+metadata.map(esc).join(" · ")+'</span>':"")+'</li>';
+   }).join("")+'</ul></details>';
   }
   if(results){
    content+='<h3>'+Number(results.distinct_property_codes||0)+' imóveis carregados</h3><p>'+Number(results.property_perimeter_returned_count||0)+' perímetros CAR exibidos; total informado pela fonte: '+(results.property_perimeter_total_matched==null?'não informado':Number(results.property_perimeter_total_matched).toLocaleString('pt-BR'))+'. '+Number(results.returned_feature_count||0)+' geometrias no mapa. '+Number(results.matched_feature_count||0)+' registros temáticos encontrados em '+Number(results.eligible_dataset_count||0)+' conjuntos.</p>';
