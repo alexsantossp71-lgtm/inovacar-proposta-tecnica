@@ -1,0 +1,117 @@
+from app.search_intent_api import interpret_question
+from app.search_plan import build_search_plan
+
+
+def _municipality_source():
+    return {
+        "dataset_id": "campinas_car",
+        "file_name": "SP_Campinas_CAR.csv",
+        "source": "SICAR público",
+        "layer": "sicar:sicar_imoveis_sp",
+    }
+
+
+def test_explicit_municipality_and_declared_status_become_typed_candidates():
+    catalog = {
+        "available": True,
+        "concepts": {
+            "municipality": {
+                "available": True,
+                "sources": [_municipality_source()],
+                "definition": "Município",
+                "caution": "Cobertura depende da fonte.",
+            },
+            "declared_status": {
+                "available": True,
+                "sources": [_municipality_source()],
+                "definition": "Situação declarada no CAR",
+                "caution": "Não certifica regularidade.",
+            },
+        },
+    }
+    interpretation = interpret_question("Encontre imóveis ativos em Campinas", catalog)
+    plan = build_search_plan(interpretation)
+
+    assert plan["schema_version"] == "1.0.0"
+    assert plan["location"]["kind"] == "municipality"
+    assert plan["location"]["name"] == "Campinas"
+    assert plan["location"]["resolution"] == "explicit"
+    assert {item["concept"] for item in plan["criteria"]} == {"municipality", "declared_status"}
+    assert plan["execution"] == {"status": "ready", "executable": True}
+    assert plan["source_candidates"][0]["dataset_id"] == "campinas_car"
+
+
+def test_single_municipality_coverage_is_explicitly_marked_as_inferred():
+    catalog = {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [
+            {**_municipality_source(), "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+        ]}},
+    }
+    interpretation = interpret_question("Quantas propriedades existem?", catalog)
+    plan = build_search_plan(interpretation)
+
+    assert plan["location"]["resolution"] == "inferred"
+    assert plan["coverage"]["scope"] == "inferred_single_municipality"
+    assert "não representa cobertura nacional" in plan["coverage"]["note"]
+    assert plan["execution"]["executable"] is True
+
+
+def test_area_in_hectares_is_recognized_but_blocked_without_verified_unit():
+    catalog = {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [_municipality_source()]}},
+    }
+    interpretation = interpret_question("Encontre imóveis com mais de 80 hectares em Campinas", catalog)
+    plan = build_search_plan(interpretation)
+    area = next(item for item in plan["criteria"] if item["concept"] == "property_area")
+
+    assert area["value"] == 80.0
+    assert area["unit"] == "ha"
+    assert area["status"] == "blocked"
+    assert plan["execution"] == {"status": "blocked", "executable": False}
+    assert any(item["concept"] == "property_area" for item in plan["ambiguities"])
+
+
+def test_submunicipal_location_and_hydrography_do_not_become_executable_filters():
+    catalog = {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [
+            {**_municipality_source(), "file_name": "SP_Campinas_HIDROGRAFIA.csv"}
+        ]}},
+    }
+    interpretation = interpret_question("Propriedades próximas de rios em Sousas", catalog)
+    plan = build_search_plan(interpretation)
+
+    assert plan["location"]["kind"] == "submunicipal_area"
+    assert plan["location"]["name"] == "Sousas"
+    assert plan["location"]["resolution"] == "unresolved"
+    assert plan["location"]["parent_name"] == "Campinas"
+    assert plan["execution"]["executable"] is False
+    assert any(item["code"] == "unresolved_location" for item in plan["ambiguities"])
+    assert any(item["concept"] == "distance_to_hydrography" and item["status"] == "blocked" for item in plan["criteria"])
+
+
+def test_unrecognized_question_requests_clarification():
+    interpretation = interpret_question(
+        "Quero ver imóveis rurais",
+        {"available": True, "concepts": {}},
+    )
+    plan = build_search_plan(interpretation)
+
+    assert plan["location"] is None
+    assert plan["execution"] == {"status": "needs_clarification", "executable": False}
+    assert plan["confidence"] == 0.0
+
+
+def test_interpret_endpoint_returns_structured_plan(monkeypatch):
+    from app import search_intent_api as api
+
+    monkeypatch.setattr(api, "_catalog", lambda: {
+        "available": True,
+        "concepts": {"municipality": {"available": True, "sources": [_municipality_source()]}},
+    })
+    response = api.interpret_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+
+    assert response["structured_plan"]["location"]["name"] == "Campinas"
+    assert response["structured_plan"]["execution"]["executable"] is True
