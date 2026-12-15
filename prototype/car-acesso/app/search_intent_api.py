@@ -73,18 +73,21 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     if area:
         operator = ">" if area.group(1) in {"mais de", "acima de", "maior que", "superior a"} else "<"
         value = float(area.group(2).replace(",", "."))
-        if value > 0:
-            unsupported.append({
-                "concept": "property_area",
-                "requested_value": value,
-                "unit": "ha",
-                "reason": (
-                    "O critério de área foi reconhecido, mas a unidade do atributo "
-                    "de área da fonte não foi confirmada documentalmente. O filtro "
-                    "em hectares permanece bloqueado até existir cálculo geométrico "
-                    "validado ou atributo oficial com unidade comprovada."
-                ),
-            })
+        unsupported.append({
+            "concept": "property_area",
+            "requested_value": value,
+            "operator": operator,
+            "unit": "ha",
+            "reason": (
+                "O critério de área foi reconhecido, mas a unidade do atributo "
+                "de área da fonte não foi confirmada documentalmente. O filtro "
+                "em hectares permanece bloqueado até existir cálculo geométrico "
+                "validado ou atributo oficial com unidade comprovada."
+                if value > 0 else
+                "O limiar de área precisa ser maior que zero; além disso, a unidade "
+                "do atributo ainda não foi confirmada documentalmente."
+            ),
+        })
 
     distance = re.search(
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
@@ -92,9 +95,12 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     )
     if distance or any(term in text for term in ("perto de rios", "proximo de rios", "proximos de rios", "proximas de rios", "proximidade de rios", "perto de cursos d'agua", "cursos d'agua", "cursos dagua")):
         requested = float(distance.group(1).replace(",", ".")) if distance else None
+        distance_phrase = distance.group(0) if distance else ""
+        distance_operator = "lte" if distance and distance_phrase.startswith(("ate", "num raio de")) else "near"
         unsupported.append({
             "concept": "distance_to_hydrography",
             "requested_value": str(requested) if requested is not None else "não especificado",
+            "operator": distance_operator,
             "unit": "m",
             "reason": (
                 "Há conjuntos temáticos de hidrografia, mas ainda não foi validado "
@@ -110,6 +116,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         unsupported.append({
             "concept": "native_vegetation_percentage",
             "requested_value": vegetation.group(1).replace(",", "."),
+            "operator": "lt",
             "unit": "%",
             "reason": (
                 "A presença de uma camada de vegetação não define, por si só, "
