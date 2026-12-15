@@ -228,7 +228,7 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
     executable = bool(interpretation.get("executable")) and not ambiguities
     if executable:
         execution_status = "ready"
-    elif ambiguities or criteria:
+    elif ambiguities:
         execution_status = "blocked"
     else:
         execution_status = "needs_clarification"
