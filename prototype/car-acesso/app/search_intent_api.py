@@ -202,6 +202,7 @@ def _build_research_bi(
     complete: bool,
     truncated: bool,
     source: str,
+    source_errors: list[str] | None = None,
 ) -> dict[str, Any]:
     """Gera estatísticas no servidor e declara explicitamente o denominador."""
     status_counts: dict[str, int] = {}
@@ -223,6 +224,7 @@ def _build_research_bi(
         "denominator": loaded,
         "denominator_label": "perfis com perímetro CAR efetivamente carregados",
         "source": source,
+        "source_errors": source_errors or [],
         "status_distribution": [
             {"label": label, "count": count, "denominator": loaded}
             for label, count in sorted(status_counts.items(), key=lambda item: (-item[1], item[0]))
@@ -239,6 +241,7 @@ def _build_research_bi(
         "notice": (
             "As distribuições descrevem somente os perfis efetivamente carregados. "
             + ("O conjunto retornado está completo conforme a contagem da fonte." if complete else "A fonte contém ou pode conter imóveis além dos carregados; não extrapole as distribuições para o universo total.")
+            + ((" Houve falha durante a paginação da fonte: " + ", ".join(source_errors) + ". Os resultados são parciais.") if source_errors else "")
         ),
     }
 
@@ -429,18 +432,33 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             perimeter_errors.append(type(exc).__name__)
 
         # SICAR WFS permanece como fallback legado apenas para SP. A resposta
-        # também precisa ser paginada; não se mistura uma página parcial de uma
+        # também é paginada; não se mistura uma página parcial de uma
         # fonte com outra fonte sem preservar a proveniência.
         if not perimeter_features and municipality_uf == "SP":
             try:
-                perimeter_result = fetch_wfs_property_perimeters(
-                    municipality, status=status_code, limit=100, offset=0
-                )
-                perimeter_features = perimeter_result.get("features") or []
-                source_total = perimeter_result.get("number_matched")
-                perimeter_source = perimeter_result.get("source")
+                wfs_offset = 0
+                wfs_page_size = 100
+                while wfs_offset < max_perimeters:
+                    perimeter_result = fetch_wfs_property_perimeters(
+                        municipality, status=status_code,
+                        limit=wfs_page_size, offset=wfs_offset,
+                    )
+                    if perimeter_source is None:
+                        perimeter_source = perimeter_result.get("source")
+                        source_total = perimeter_result.get("number_matched")
+                    batch = perimeter_result.get("features") or []
+                    perimeter_features.extend(batch)
+                    if not batch:
+                        break
+                    wfs_offset += len(batch)
+                    source_has_more = (
+                        wfs_offset < source_total if source_total is not None
+                        else len(batch) == wfs_page_size
+                    )
+                    if not source_has_more or len(perimeter_features) >= max_perimeters:
+                        break
             except Exception as exc:
-                perimeter_errors.append(type(exc).__name__)
+                perimeter_errors.append("SICAR WFS: " + type(exc).__name__)
 
         if not perimeter_features and source_total != 0:
             return {
@@ -457,12 +475,13 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         features = perimeter_features + thematic_features
         profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
         perimeter_returned = len(perimeter_features)
-        perimeter_complete = source_total is not None and perimeter_returned >= source_total
+        perimeter_complete = source_total is not None and perimeter_returned >= source_total and not source_has_more and not perimeter_errors
         perimeter_truncated = perimeter_returned >= max_perimeters and source_has_more and (source_total is None or perimeter_returned < source_total)
         bi = _build_research_bi(
             profiles, source_total=source_total, perimeter_returned=perimeter_returned,
             complete=perimeter_complete, truncated=perimeter_truncated,
             source=perimeter_source or "Fonte não identificada",
+            source_errors=perimeter_errors,
         )
         return {
             **plan,
@@ -475,7 +494,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "property_perimeter_returned_count": perimeter_returned,
                 "property_perimeter_complete": perimeter_complete,
                 "property_perimeter_truncated": perimeter_truncated,
-                "perimeter_source_error": None,
+                "perimeter_source_error": "; ".join(perimeter_errors) if perimeter_errors else None,
+                "perimeter_source_errors": perimeter_errors,
                 "returned_feature_count": len(features),
                 "distinct_property_codes": len(profiles),
                 "property_profiles": profiles,
