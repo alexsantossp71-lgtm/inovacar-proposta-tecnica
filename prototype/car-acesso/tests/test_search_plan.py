@@ -136,3 +136,32 @@ def test_interpret_endpoint_returns_structured_plan(monkeypatch):
 
     assert response["structured_plan"]["location"]["name"] == "Campinas"
     assert response["structured_plan"]["execution"]["executable"] is True
+
+def test_interpret_endpoint_keeps_structured_contract_when_catalog_is_unavailable(monkeypatch):
+    from app import search_intent_api as api
+
+    def unavailable_catalog():
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(api, "_catalog", unavailable_catalog)
+    response = api.interpret_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+
+    assert response["execution_status"] == "catalog_unavailable"
+    assert response["structured_plan"]["location"] is None
+    assert response["structured_plan"]["execution"]["executable"] is False
+    assert any(item["concept"] == "source_catalog" for item in response["structured_plan"]["ambiguities"])
+
+
+def test_execute_endpoint_keeps_structured_contract_when_catalog_lookup_raises(monkeypatch):
+    from app import search_intent_api as api
+
+    def unavailable_catalog():
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(api, "_catalog", unavailable_catalog)
+    response = api.execute_search(api.InterpretRequest(question="Encontre imóveis em Campinas"))
+
+    assert response["execution_status"] == "search_failed"
+    assert response["results"] is None
+    assert response["structured_plan"]["execution"]["executable"] is False
+    assert any(item["concept"] == "search_execution" for item in response["structured_plan"]["ambiguities"])
