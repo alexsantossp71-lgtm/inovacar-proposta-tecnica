@@ -1,0 +1,213 @@
+name: Importar distritos IBGE Campinas para PostGIS
+
+on:
+  push:
+    branches:
+      - feat/limites-distritais-ibge-campinas
+    paths:
+      - ".github/workflows/car-acesso-import-ibge-districts.yml"
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Digite IMPORTAR_DISTRITOS_CAMPINAS para autorizar a carga isolada"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ibge-districts-campinas-postgis
+  cancel-in-progress: false
+
+jobs:
+  import-districts:
+    if: >-
+      ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[migrate-ibge-districts]'))
+          || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'IMPORTAR_DISTRITOS_CAMPINAS') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: prototype/car-acesso
+    env:
+      CAR_ACESSO_DB_PATH: /tmp/car-acesso-ibge-districts.duckdb
+      CAR_ACESSO_MIGRATION_STATE_PATH: /tmp/ibge-districts-migration-state.json
+      CAR_ACESSO_POSTGRES_DSN: ${{ secrets.CAR_ACESSO_POSTGRES_DSN || secrets.POSTGRES_URL_NON_POOLING }}
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v5
+
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: prototype/car-acesso/pyproject.toml
+
+      - name: Verificar conexão configurada
+        run: |
+          if [ -z "$CAR_ACESSO_POSTGRES_DSN" ]; then
+            echo "::error::Configure CAR_ACESSO_POSTGRES_DSN ou POSTGRES_URL_NON_POOLING em Settings > Secrets and variables > Actions. Nenhum dado foi alterado."
+            exit 1
+          fi
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[postgres]"
+
+      - name: Baixar e verificar GeoPackage do Release
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/car-fixtures
+          curl --fail --location --retry 3 \
+            "https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/download/ibge-distritos-sp-censo-2022-v1/SP_distritos_CD2022.gpkg" \
+            --output /tmp/car-fixtures/SP_distritos_CD2022.gpkg
+          echo "128ebbe89dee6252a9366e49e40680a7e858c9cbd795b4a0ea79b8bca7ed867b  /tmp/car-fixtures/SP_distritos_CD2022.gpkg" | sha256sum --check
+          python -m app.import_ibge_districts \
+            --skip-download \
+            --check-only \
+            --arquivo /tmp/car-fixtures/SP_distritos_CD2022.gpkg
+
+      - name: Importar somente o conjunto distrital e publicar no PostGIS
+        env:
+          CAR_ACESSO_POSTGRES_DSN: ${{ secrets.CAR_ACESSO_POSTGRES_DSN || secrets.POSTGRES_URL_NON_POOLING }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from app.import_ibge_districts import (
+              SOURCE_NAME,
+              SOURCE_URL_GITHUB_RELEASE,
+              SOURCE_VERSION,
+              import_ibge_districts,
+          )
+          from app.migrate_postgis import run_migration
+          from app.postgis import get_remote_dataset_state, initialize
+
+          gpkg = Path("/tmp/car-fixtures/SP_distritos_CD2022.gpkg")
+          imported = import_ibge_districts(
+              gpkg,
+              source_url=SOURCE_URL_GITHUB_RELEASE,
+          )
+          metadata = imported["dataset"]
+          dataset_id = metadata["dataset_id"]
+          expected_sha = "128ebbe89dee6252a9366e49e40680a7e858c9cbd795b4a0ea79b8bca7ed867b"
+          assert metadata["sha256"] == expected_sha, "SHA-256 registrado no DuckDB diverge do Release."
+          assert metadata["source_name"] == SOURCE_NAME
+          assert metadata["source_version"] == SOURCE_VERSION
+          assert metadata["row_count"] == 1160
+
+          dsn = __import__("os").environ["CAR_ACESSO_POSTGRES_DSN"]
+          initialize(dsn)
+          remote = get_remote_dataset_state(dataset_id, dsn=dsn)
+
+          if remote["exists_in_catalog"]:
+              remote_meta = remote.get("metadata") or {}
+              compatible = (
+                  remote_meta.get("sha256") == expected_sha
+                  and remote_meta.get("source_name") == SOURCE_NAME
+                  and remote_meta.get("source_version") == SOURCE_VERSION
+                  and int(remote_meta.get("row_count", -1)) == metadata["row_count"]
+                  and remote["feature_count"] == metadata["row_count"]
+              )
+              if not compatible:
+                  raise RuntimeError(
+                      "O dataset_id distrital já existe com conteúdo ou contagem diferente. "
+                      "Carga interrompida para não sobrescrever dados existentes."
+                  )
+              print(json.dumps({
+                  "event": "existing_dataset_matches_exact_release",
+                  "dataset_id": dataset_id,
+                  "rows": remote["feature_count"],
+                  "sha256": expected_sha,
+                  "action": "skip_write",
+              }, ensure_ascii=False))
+          else:
+              result = run_migration(
+                  project_root=Path.cwd(),
+                  dsn=dsn,
+                  dataset=dataset_id,
+                  migration_id="ibge-districts-censo-2022-v1",
+                  state_path=Path("/tmp/ibge-districts-migration-state.json"),
+                  batch_size=250,
+                  prepare=False,
+                  force_migrate=False,
+                  verify=True,
+              )
+              if result.get("status") != "Concluída":
+                  raise RuntimeError(f"Migração distrital não concluída: {result.get('status')}")
+              verification = result.get("verification") or {}
+              if not verification.get("passed"):
+                  raise RuntimeError(f"Verificação PostGIS falhou: {verification.get('failures')}")
+
+              print(json.dumps({
+                  "event": "district_dataset_published",
+                  "dataset_id": dataset_id,
+                  "rows": metadata["row_count"],
+                  "sha256": expected_sha,
+                  "migration_id": result["migration_id"],
+                  "verification_passed": verification["passed"],
+              }, ensure_ascii=False))
+          PY
+
+      - name: Validar integridade PostGIS e resposta da API
+        env:
+          CAR_ACESSO_POSTGRES_DSN: ${{ secrets.CAR_ACESSO_POSTGRES_DSN || secrets.POSTGRES_URL_NON_POOLING }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from app.ibge_districts_api import campinas_ibge_districts
+          from app.migrate_postgis import _load_duckdb_datasets
+          from app.postgis import verify_dataset_integrity
+
+          dataset_id = "sp_distritos_cd2022_sp_distritos_cd2022"
+          metadata = next(
+              (item for item in _load_duckdb_datasets(dataset_filter=dataset_id)),
+              None,
+          )
+          if metadata is None:
+              raise RuntimeError(f"Dataset não encontrado no DuckDB: {dataset_id}")
+
+          integrity = verify_dataset_integrity(
+              metadata,
+              dsn=__import__("os").environ["CAR_ACESSO_POSTGRES_DSN"],
+          )
+          if not integrity["passed"]:
+              raise RuntimeError(f"Integridade PostGIS falhou: {integrity['issues']}")
+
+          result = campinas_ibge_districts()
+          codes = sorted(feature["properties"]["district_code"] for feature in result["features"])
+          expected = ["05", "10", "15", "20", "25", "30", "35"]
+          if codes != expected:
+              raise RuntimeError(f"Códigos distritais retornados incorretamente: {codes}")
+          if not result["coverage"]["complete_for_requested_districts"]:
+              raise RuntimeError("A API informou cobertura distrital incompleta.")
+          if result["coverage"]["usable_as_property_search_filter"]:
+              raise RuntimeError("A referência de 2022 foi habilitada indevidamente como filtro legal.")
+          if not all(feature.get("geometry") for feature in result["features"]):
+              raise RuntimeError("A API retornou feição distrital sem geometria.")
+
+          print(json.dumps({
+              "event": "persistent_postgis_validation_passed",
+              "dataset_id": dataset_id,
+              "rows": integrity["imported_rows"],
+              "geom_non_null": integrity["geom_non_null"],
+              "geom_invalid": integrity["geom_invalid"],
+              "srid": integrity["geom_srid_range"],
+              "gist_index_present": integrity["gist_index_present"],
+              "districts": [
+                  {
+                      "code": feature["properties"]["district_code"],
+                      "name": feature["properties"]["district_name"],
+                  }
+                  for feature in result["features"]
+              ],
+              "reference_only": True,
+          }, ensure_ascii=False))
+          PY

@@ -71,6 +71,80 @@ jobs:
           echo "3ada9602c0d949ee81c17ef0202738eb170756c5236781a09807b1a832a7aee9  /tmp/car-fixtures/SP_Campinas_APP.gpkg" | sha256sum --check
           mkdir -p prototype/car-acesso/data/originais/cpkg
           cp /tmp/car-fixtures/SP_Campinas_APP.gpkg prototype/car-acesso/data/originais/cpkg/
+      - name: Download and validate published IBGE district GeoPackage
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica/releases/download/ibge-distritos-sp-censo-2022-v1/SP_distritos_CD2022.gpkg" \
+            --output /tmp/car-fixtures/SP_distritos_CD2022.gpkg
+          echo "128ebbe89dee6252a9366e49e40680a7e858c9cbd795b4a0ea79b8bca7ed867b  /tmp/car-fixtures/SP_distritos_CD2022.gpkg" | sha256sum --check
+          python -m app.import_ibge_districts --skip-download --check-only --arquivo /tmp/car-fixtures/SP_distritos_CD2022.gpkg
+      - name: Import IBGE districts and verify PostGIS API with real data
+        env:
+          CAR_ACESSO_POSTGRES_DSN: postgresql://car_acesso@localhost:5432/car_acesso_test
+          CAR_ACESSO_DB_PATH: /tmp/car-acesso-ibge.duckdb
+          CAR_ACESSO_MIGRATION_STATE_PATH: /tmp/ibge-districts-migration-state.json
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          from app.import_ibge_districts import (
+              SOURCE_URL_GITHUB_RELEASE,
+              import_ibge_districts,
+          )
+
+          gpkg = Path("/tmp/car-fixtures/SP_distritos_CD2022.gpkg")
+          imported = import_ibge_districts(
+              gpkg,
+              source_url=SOURCE_URL_GITHUB_RELEASE,
+          )
+          dataset_id = imported["dataset"]["dataset_id"]
+          print(json.dumps({
+              "event": "duckdb_imported",
+              "dataset_id": dataset_id,
+              "rows": imported["dataset"]["row_count"],
+              "layer": imported["validation"]["layer"],
+              "srid": imported["validation"]["srid"],
+          }, ensure_ascii=False))
+
+          subprocess.run([
+              sys.executable,
+              "-m",
+              "app.migrate_postgis",
+              "--dataset", dataset_id,
+              "--skip-prepare",
+              "--state-file", "/tmp/ibge-districts-migration-state.json",
+              "--report-json", "/tmp/ibge-districts-migration-report.json",
+          ], check=True, env=os.environ.copy())
+
+          from app.ibge_districts_api import campinas_ibge_districts
+
+          result = campinas_ibge_districts()
+          codes = sorted(
+              feature["properties"]["district_code"]
+              for feature in result["features"]
+          )
+          assert codes == ["05", "10", "15", "20", "25", "30", "35"], f"Códigos distritais retornados: {codes}"
+          assert result["coverage"]["complete_for_requested_districts"] is True
+          assert result["coverage"]["usable_as_property_search_filter"] is False
+          assert all(feature["geometry"] for feature in result["features"])
+          print(json.dumps({
+              "event": "postgis_api_verified",
+              "dataset_id": result["dataset"]["dataset_id"],
+              "srid": result["dataset"]["srid"],
+              "district_codes": codes,
+              "district_names": [
+                  feature["properties"]["district_name"]
+                  for feature in result["features"]
+              ],
+              "complete": result["coverage"]["complete_for_requested_districts"],
+              "reference_only": True,
+          }, ensure_ascii=False))
+          PY
       - name: Test
         env:
           CAR_ACESSO_POSTGRES_DSN: postgresql://car_acesso@localhost:5432/car_acesso_test
