@@ -114,7 +114,7 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb";
+let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,smartThemeLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb";
 const pageSize=()=>Number($("pageSize").value);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className=error?"status error":"status";};
@@ -136,7 +136,24 @@ function renderBarChart(id,entries,kind){
 function showPropertyDetail(profile){
  const root=$("propertyDetail");if(!profile){root.innerHTML='<div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div>';return;}
  const fields=[["Código CAR",profile.cod_imovel],["Município",profile.municipio],["UF",profile.uf],["Área declarada",profile.declared_area_ha==null?"Não informada":fmtNumber(profile.declared_area_ha,2)+" ha"],["Situação declarada",profile.declared_status||"Não informada"],["Tipo",profile.tipo_imovel||"Não informado"],["Feições temáticas",profile.thematic_feature_count??0],["Perímetro",profile.perimeter_available?"Disponível":"Não disponível"]];
- root.innerHTML='<h3>Perfil territorial do imóvel</h3><div class="detail-grid">'+fields.map(([k,v])=>'<div class="detail-item"><span>'+esc(k)+'</span><b>'+esc(v??"Não informado")+'</b></div>').join("")+'</div><div class="detail-section"><h4>Temas e evidências</h4><ul class="evidence-list">'+((profile.themes||[]).length?(profile.themes||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Não há evidências temáticas vinculadas neste resultado.</li>')+'</ul></div><div class="detail-section"><h4>Fontes</h4><ul class="evidence-list">'+((profile.sources||[]).length?(profile.sources||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Fonte não identificada.</li>')+'</ul></div><div class="detail-section"><h4>Interpretação e limitações</h4><p class="muted">Área, situação e temas ambientais são informações declaradas no cadastro. A presença de APP nesta tela significa apenas que há feição declarada no CAR vinculada ao código do imóvel; não comprova APP legal integral, validação do órgão ambiental ou regularidade. A ausência de feição no conjunto consultado não prova ausência do fenômeno no imóvel. O perímetro CAR não comprova propriedade ou posse.</p></div>';
+ const canLoadApp=!!(lastSearchResults?.declared_app_filter?.applied&&profile.perimeter_available&&Number(profile.thematic_feature_count||0)>0);
+ root.innerHTML='<h3>Perfil territorial do imóvel</h3><div class="detail-grid">'+fields.map(([k,v])=>'<div class="detail-item"><span>'+esc(k)+'</span><b>'+esc(v??"Não informado")+'</b></div>').join("")+'</div><div class="detail-section"><h4>Temas e evidências</h4><ul class="evidence-list">'+((profile.themes||[]).length?(profile.themes||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Não há evidências temáticas vinculadas neste resultado.</li>')+'</ul>'+(canLoadApp?'<button type="button" class="secondary" id="loadAppEvidence">Mostrar geometrias APP no mapa</button><p class="muted" id="appEvidenceStatus">As geometrias serão carregadas somente quando solicitadas.</p>':'')+'</div><div class="detail-section"><h4>Fontes</h4><ul class="evidence-list">'+((profile.sources||[]).length?(profile.sources||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Fonte não identificada.</li>')+'</ul></div><div class="detail-section"><h4>Interpretação e limitações</h4><p class="muted">Área, situação e temas ambientais são informações declaradas no cadastro. A presença de APP nesta tela significa apenas que há feição declarada no CAR vinculada ao código do imóvel; não comprova APP legal integral, validação do órgão ambiental ou regularidade. A ausência de feição no conjunto consultado não prova ausência do fenômeno no imóvel. O perímetro CAR não comprova propriedade ou posse.</p></div>';
+ const loadButton=root.querySelector("#loadAppEvidence");
+ if(loadButton)loadButton.addEventListener("click",async()=>{
+  const statusNode=root.querySelector("#appEvidenceStatus");
+  loadButton.disabled=true;statusNode.textContent="Carregando geometrias públicas da APP…";
+  try{
+   const response=await fetch("/api/v1/search/property-themes?cod_imovel="+encodeURIComponent(profile.cod_imovel)+"&limit=200");
+   const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Falha ao consultar as feições APP.");
+   if(smartThemeLayer)smartThemeLayer.remove();
+   smartThemeLayer=L.geoJSON({type:"FeatureCollection",features:payload.features||[]},{style:{color:"#07845f",weight:2,fillColor:"#07845f",fillOpacity:.28},onEachFeature:(feature,layer)=>{
+    const p=feature.properties||{};
+    layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel)+"<br><b>Tema:</b> "+esc(p.theme||"APP")+"<br><b>Área temática declarada:</b> "+esc(p.declared_theme_area_ha??"Não informada")+" ha",{sticky:true,className:"property-hover"});
+   }}).addTo(smartMap);
+   const bounds=smartThemeLayer.getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:15});
+   statusNode.textContent=Number(payload.returned_count||0).toLocaleString("pt-BR")+" de "+Number(payload.source_total||0).toLocaleString("pt-BR")+" feições APP exibidas. "+(payload.has_more?"Há mais feições; a visualização está limitada a 200.":"Consulta completa para este código CAR.")+" Área e condição são declaradas na fonte.";
+  }catch(error){statusNode.textContent=error.message;loadButton.disabled=false;}
+ });
 }
 function renderResearchBI(results){
  const bi=results.bi||{},sourceTotal=bi.source_total??results.property_perimeter_total_matched,loaded=Number(bi.profiles_count??(results.property_profiles||[]).length),appFilter=results.declared_app_filter||{},rawPerimeterFeatures=Number(results.property_perimeter_returned_count??0),perimeterFeatures=appFilter.applied?Number(results.property_perimeter_filtered_count??0):rawPerimeterFeatures,distinctCodes=appFilter.applied?loaded:Number(results.property_perimeter_distinct_codes??results.distinct_property_codes??loaded),withoutCode=Number(results.property_perimeter_records_without_code??0),extraFeatures=Number(results.property_perimeter_extra_features_for_existing_codes??Math.max(0,rawPerimeterFeatures-Number(results.property_perimeter_distinct_codes??distinctCodes)-withoutCode)),statusEntries=(bi.status_distribution||[]).map(x=>({label:x.label,value:Number(x.count)})),municipalityEntries=(bi.municipality_distribution||[]).map(x=>({label:x.label,value:Number(x.count)}));
@@ -204,6 +221,7 @@ function renderResearchMap(results){
  if(!window.L){status("intentStatus","A biblioteca cartográfica não carregou; dados e BI continuam disponíveis.",true);return;}
  if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
  if(smartFeatureLayer)smartFeatureLayer.remove();
+ if(smartThemeLayer){smartThemeLayer.remove();smartThemeLayer=null;}
  const profileByCode=new Map(profiles.map(p=>[String(p.cod_imovel),p]));
  smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
   filter:f=>!!(f.geometry&&f.properties),
