@@ -207,9 +207,17 @@ def ingest_gpkg(
     source_license: str = "Pendente de confirmação",
     source_version: str | None = None, notes: str = DEFAULT_NOTES,
     coverage_metadata: dict[str, Any] | None = None,
+    include_layers: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     path = Path(file_path).expanduser().resolve()
     layers = inspect_gpkg(path)
+    if include_layers is not None:
+        requested = set(include_layers)
+        available = {item["table_name"] for item in layers}
+        missing = requested - available
+        if missing:
+            raise ValueError(f"Camadas não encontradas no GeoPackage: {', '.join(sorted(missing))}")
+        layers = [item for item in layers if item["table_name"] in requested]
     initialize()
     pending: list[dict[str, Any]] = []
     uri = f"file:{path.as_posix()}?mode=ro"
