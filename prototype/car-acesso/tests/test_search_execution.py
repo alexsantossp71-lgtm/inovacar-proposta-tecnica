@@ -225,6 +225,9 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
     assert result["results"]["property_perimeter_total_matched"] == 2
     assert result["results"]["property_perimeter_returned_count"] == 2
     assert result["results"]["property_perimeter_filtered_count"] == 1
+    assert result["results"]["thematic_geometry_deferred"] is True
+    assert result["results"]["thematic_sources"][0]["geometry_deferred"] is True
+    assert result["results"]["thematic_sources"][0]["geometries_returned"] == 0
     assert result["results"]["declared_app_filter"]["applied"] is True
     assert result["results"]["declared_app_filter"]["matched_car_codes_in_theme_layer"] == 1
     assert result["results"]["declared_app_filter"]["matched_car_codes_with_perimeter"] == 1
