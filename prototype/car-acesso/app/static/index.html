@@ -319,7 +319,8 @@ async function interpretIntent(){
      const state=source.complete?"completa":source.truncated?"truncada":source.status==="error"?"falha":source.status==="not_queried_global_limit"?"não consultada por limite":"parcial";
      const total=source.source_total==null?"total da fonte desconhecido":Number(source.source_total).toLocaleString("pt-BR")+" registros na fonte";
      const geometryInfo=source.geometry_deferred?"geometrias carregadas sob demanda":Number(source.geometries_returned||0).toLocaleString("pt-BR")+" geometrias carregadas";
-     return '<li><b>'+esc(source.dataset_id)+'</b> — '+esc(state)+'<br><span class="muted">'+Number(source.rows_fetched||0).toLocaleString("pt-BR")+' linhas carregadas · '+esc(geometryInfo)+' · '+esc(total)+(source.error?' · Erro: '+esc(source.error):"")+'</span></li>';
+     const rowsInfo=Number(source.rows_fetched||0).toLocaleString("pt-BR")+(source.aggregation_mode?" registros indexados":" linhas carregadas");
+     return '<li><b>'+esc(source.dataset_id)+'</b> — '+esc(state)+'<br><span class="muted">'+esc(rowsInfo)+' · '+esc(geometryInfo)+' · '+esc(total)+(source.error?' · Erro: '+esc(source.error):"")+'</span></li>';
     }).join("")+'</ul><p class="muted">Camadas temáticas podem ter mais registros do que os carregados. A API informa paginação, completude e eventuais limites por conjunto.</p></details>';
    }
    if(results.failed_datasets&&results.failed_datasets.length)content+='<p class="unsupported">Falhas em '+results.failed_datasets.length+' conjunto(s); confira a disponibilidade das fontes.</p>';
