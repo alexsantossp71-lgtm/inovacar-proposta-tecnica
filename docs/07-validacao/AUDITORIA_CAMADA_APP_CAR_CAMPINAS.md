@@ -77,17 +77,17 @@ A divergência deve permanecer registrada. O importador deve respeitar o CRS dec
 A busca “imóveis com APP declarada em Campinas” usa um método de associação por identificador:
 
 1. Consulta a camada APP pelo atributo `municipio = Campinas`.
-2. Lê todos os registros da camada APP, com paginação e conferência do total informado pelo banco.
-3. Extrai os códigos CAR distintos de `cod_imovel`.
+2. Executa no PostGIS um índice agregado por `cod_imovel`, contando feições e preservando os nomes temáticos distintos sem serializar as geometrias.
+3. Confere a quantidade total de registros e de códigos CAR distintos; se o índice for truncado ou incompleto, interrompe a pesquisa.
 4. Consulta os perímetros CAR na fonte pública de perímetros.
 5. Mantém os perímetros cujo código CAR aparece na camada APP.
-6. Mostra as feições temáticas APP correspondentes ao mesmo código CAR.
+6. Mostra os perímetros no mapa e mantém as categorias APP no perfil. As geometrias APP são carregadas sob demanda quando o usuário seleciona um imóvel.
 
 O método não usa interseção geométrica para decidir se a APP está dentro do perímetro. A relação é pelo código CAR declarado nas duas fontes.
 
 ### 4.1 Regra de falha segura
 
-Se a camada APP não for consultada integralmente, o sistema interrompe a pesquisa específica e não apresenta os imóveis restantes como “sem APP”. O resultado deve informar:
+Se o índice agregado da camada APP não confirmar a leitura integral do conjunto, o sistema interrompe a pesquisa específica e não apresenta os imóveis restantes como “sem APP”. O resultado deve informar:
 
 - total de feições APP consultadas;
 - quantidade de códigos CAR distintos na camada;
