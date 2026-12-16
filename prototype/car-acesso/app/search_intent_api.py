@@ -402,6 +402,7 @@ def property_themes(cod_imovel: str, limit: int = 100, offset: int = 0) -> dict[
         }
         features: list[dict[str, Any]] = []
         source_total = 0
+        source_rows_returned = 0
         source_ids: list[str] = []
         for meta in datasets:
             dataset_id = str(meta.get("dataset_id") or "")
@@ -416,6 +417,7 @@ def property_themes(cod_imovel: str, limit: int = 100, offset: int = 0) -> dict[
                 target_srid=4326,
             )
             source_total += int(result.get("total") or 0)
+            source_rows_returned += len(result.get("records") or [])
             source_ids.append(dataset_id)
             for record in result.get("records") or []:
                 props = record.get("properties") or {}
@@ -448,7 +450,7 @@ def property_themes(cod_imovel: str, limit: int = 100, offset: int = 0) -> dict[
             "returned_count": len(features),
             "limit": limit,
             "offset": offset,
-            "has_more": offset + len(features) < source_total,
+            "has_more": offset + source_rows_returned < source_total,
             "crs": "EPSG:4326",
             "notice": "Feições declaradas na camada APP do CAR. A geometria e os atributos não certificam regularidade ambiental.",
         }
@@ -537,7 +539,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         ]
         features: list[dict[str, Any]] = []
         profile_thematic_features: list[dict[str, Any]] = []
-        errors: list[dict[str, Any]] =
+        errors: list[dict[str, Any]] = []
         total_records = 0
         thematic_rows_fetched = 0
         thematic_page_size = 500
