@@ -184,6 +184,7 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
             method=(
                 "municipality_attribute_filter" if concept == "municipality"
                 else "declared_status_filter" if concept == "declared_status"
+                else "car_declared_theme_join" if concept == "declared_app_presence"
                 else None
             ),
             status="inferred" if inferred else "candidate",
