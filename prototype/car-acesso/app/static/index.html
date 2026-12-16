@@ -139,18 +139,20 @@ function showPropertyDetail(profile){
  root.innerHTML='<h3>Perfil territorial do imóvel</h3><div class="detail-grid">'+fields.map(([k,v])=>'<div class="detail-item"><span>'+esc(k)+'</span><b>'+esc(v??"Não informado")+'</b></div>').join("")+'</div><div class="detail-section"><h4>Temas e evidências</h4><ul class="evidence-list">'+((profile.themes||[]).length?(profile.themes||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Não há evidências temáticas vinculadas neste resultado.</li>')+'</ul></div><div class="detail-section"><h4>Fontes</h4><ul class="evidence-list">'+((profile.sources||[]).length?(profile.sources||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Fonte não identificada.</li>')+'</ul></div><div class="detail-section"><h4>Interpretação e limitações</h4><p class="muted">Área e situação são atributos declarados no cadastro. O perímetro CAR não comprova propriedade, posse ou regularidade ambiental. A ausência de uma evidência temática não significa ausência do fenômeno no imóvel.</p></div>';
 }
 function renderResearchBI(results){
- const bi=results.bi||{},sourceTotal=bi.source_total??results.property_perimeter_total_matched,loaded=Number(bi.profiles_count??(results.property_profiles||[]).length),statusEntries=(bi.status_distribution||[]).map(x=>({label:x.label,value:Number(x.count)})),municipalityEntries=(bi.municipality_distribution||[]).map(x=>({label:x.label,value:Number(x.count)}));
+ const bi=results.bi||{},sourceTotal=bi.source_total??results.property_perimeter_total_matched,loaded=Number(bi.profiles_count??(results.property_profiles||[]).length),perimeterFeatures=Number(results.property_perimeter_returned_count??0),distinctCodes=Number(results.property_perimeter_distinct_codes??results.distinct_property_codes??loaded),withoutCode=Number(results.property_perimeter_records_without_code??0),extraFeatures=Number(results.property_perimeter_extra_features_for_existing_codes??Math.max(0,perimeterFeatures-distinctCodes-withoutCode)),statusEntries=(bi.status_distribution||[]).map(x=>({label:x.label,value:Number(x.count)})),municipalityEntries=(bi.municipality_distribution||[]).map(x=>({label:x.label,value:Number(x.count)}));
  $("biKpis").innerHTML=[
-  ["Total informado pela fonte",sourceTotal==null?"Não informado":fmtNumber(sourceTotal,0)],
-  ["Imóveis com perfil carregado",fmtNumber(loaded,0)],
+  ["Feições de perímetro recebidas",fmtNumber(perimeterFeatures,0)],
+  ["Códigos CAR distintos",fmtNumber(distinctCodes,0)],
   ["Cobertura das estatísticas",bi.complete?"Completa":"Parcial / não confirmada"],
   ["Área em hectares","Indisponível"]
  ].map(([k,v])=>'<div class="bi-kpi"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join("");
  renderBarChart("statusChart",statusEntries,"status");
  renderBarChart("areaChart",[],"area");
  renderBarChart("municipalityChart",municipalityEntries.slice(0,8),"municipality");
- $("biScope").textContent=bi.complete?"Escopo: conjunto completo informado pela fonte":"Escopo: "+loaded.toLocaleString("pt-BR")+" perfis carregados";
- $("biNotice").textContent=(bi.notice||"Estatísticas agregadas no servidor.")+" Denominador: "+(bi.denominator_label||"perfis carregados")+". Fonte: "+(bi.source||results.perimeter_source||"não informada")+". A área não é somada nem distribuída em hectares enquanto a unidade do campo original não for confirmada.";
+ $("biScope").textContent=bi.complete?"Escopo: "+loaded.toLocaleString("pt-BR")+" códigos CAR com perfil; conjunto completo":"Escopo: "+loaded.toLocaleString("pt-BR")+" códigos CAR com perfil carregado";
+ const sourceCount=sourceTotal==null?"A fonte não informou a contagem total.":"A fonte informou "+fmtNumber(sourceTotal,0)+" registros correspondentes.";
+ const quality=" Entre as feições recebidas: "+fmtNumber(withoutCode,0)+" sem código CAR e "+fmtNumber(extraFeatures,0)+" feições adicionais para códigos já contabilizados. Esses números não devem ser confundidos com imóveis distintos.";
+ $("biNotice").textContent=(bi.notice||"Estatísticas agregadas no servidor.")+" Denominador das distribuições: "+(bi.denominator_label||"códigos CAR com perfil carregado")+". "+sourceCount+quality+" Fonte: "+(bi.source||results.perimeter_source||"não informada")+". A área não é somada nem distribuída em hectares enquanto a unidade do campo original não for confirmada.";
 }
 function applyBiFilter(kind,value){
  if(!smartFeatureLayer)return;
