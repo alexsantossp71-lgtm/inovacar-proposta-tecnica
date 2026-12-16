@@ -103,7 +103,7 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
 
     monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
     monkeypatch.setattr(search_intent_api, "connect", fake_connect)
-    monkeypatch.setattr(search_intent_api, "query_app_theme_index", lambda *args, **kwargs: {"total_rows": 1, "distinct_codes": 1, "complete": True, "truncated": False, "profiles": [{"cod_imovel": "CAR-APP-1", "municipio": "Campinas", "feature_count": 1, "themes": ["APP"]}]})
+    monkeypatch.setattr(search_intent_api, "query_features", fake_query_features)
     monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_perimeters)
     monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")))
@@ -150,7 +150,7 @@ def test_execute_search_blocks_area_filter_until_source_unit_is_verified(monkeyp
 def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monkeypatch):
     from contextlib import contextmanager
 
-    calls = []
+    index_calls = []
     app_metadata = {
         "dataset_id": "sp_campinas_app_app",
         "file_name": "SP_Campinas_APP.gpkg",
@@ -185,13 +185,18 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
     def fake_connect():
         yield FakeConnection()
 
-    def fake_query_features(dataset_id, **kwargs):
-        calls.append((dataset_id, kwargs["filters"], kwargs["limit"], kwargs["offset"]))
+    def fake_query_index(dataset_id, municipality, **kwargs):
+        index_calls.append((dataset_id, municipality, kwargs["max_codes"]))
         return {
-            "total": 1,
-            "records": [{
-                "geometry": {"type": "Polygon", "coordinates": []},
-                "properties": {"cod_imovel": "CAR-APP-1", "municipio": "Campinas", "nom_tema": "APP"},
+            "total_rows": 1,
+            "distinct_codes": 1,
+            "complete": True,
+            "truncated": False,
+            "profiles": [{
+                "cod_imovel": "CAR-APP-1",
+                "municipio": "Campinas",
+                "feature_count": 1,
+                "themes": ["APP"],
             }],
         }
 
@@ -212,7 +217,7 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
 
     monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
     monkeypatch.setattr(search_intent_api, "connect", fake_connect)
-    monkeypatch.setattr(search_intent_api, "query_features", fake_query_features)
+    monkeypatch.setattr(search_intent_api, "query_app_theme_index", fake_query_index)
     monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_perimeters)
     monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")))
@@ -221,7 +226,7 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
         InterpretRequest(question="Encontre imóveis com APP declarada em Campinas")
     )
     assert result["execution_status"] == "completed_with_limits"
-    assert calls == []
+    assert index_calls == [("sp_campinas_app_app", "Campinas", 10000)]
     assert result["results"]["property_perimeter_total_matched"] == 2
     assert result["results"]["property_perimeter_returned_count"] == 2
     assert result["results"]["property_perimeter_filtered_count"] == 1
