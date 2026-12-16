@@ -9,7 +9,7 @@ import re
 import unicodedata
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.postgis import connect, dsn_configured, query_features
@@ -233,9 +233,11 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
+            "A consulta identificou registros na camada temática APP do CAR e relaciona esses registros aos perímetros pelo código CAR. "
+            "O resultado indica somente APP declarada; não certifica APP legal integral, validação ambiental ou regularidade."
+            if app_match else
             "Município, área declarada e situação cadastral podem ser consultados no WFS público do SICAR/SP. "
-            "A cobertura deste conector é estadual (São Paulo); critérios ambientais permanecem bloqueados "
-            "até que exista método espacial validado."
+            "A cobertura deste conector é estadual (São Paulo); critérios ambientais que dependem de cálculo ou cruzamento espacial permanecem bloqueados até validação do método."
         ),
         "catalog_available": catalog.get("available", False),
     }
@@ -377,6 +379,85 @@ def source_health(municipality: str = "Campinas") -> dict[str, Any]:
         }
 
 
+@router.get("/property-themes")
+def property_themes(cod_imovel: str, limit: int = 100, offset: int = 0) -> dict[str, Any]:
+    """Carrega geometrias temáticas APP sob demanda para um código CAR selecionado."""
+    code = str(cod_imovel or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9.-]{8,80}", code):
+        raise HTTPException(status_code=400, detail="Código CAR inválido.")
+    if not 1 <= limit <= 200 or offset < 0 or offset > 10000:
+        raise HTTPException(status_code=400, detail="Paginação de feições temáticas inválida.")
+    if not dsn_configured():
+        raise HTTPException(status_code=503, detail="Catálogo geográfico indisponível.")
+    try:
+        with connect() as conn:
+            rows = conn.execute("SELECT metadata FROM car_datasets ORDER BY dataset_id").fetchall()
+        datasets = [row[0] for row in rows]
+        registry = build_source_registry(datasets)
+        app_ids = {
+            item["source_id"] for item in registry.get("registered_datasets", [])
+            if "app" in (item.get("themes") or [])
+            and item.get("has_geometry")
+            and {"cod_imovel", "municipio"}.issubset(set(item.get("fields") or []))
+        }
+        features: list[dict[str, Any]] = []
+        source_total = 0
+        source_ids: list[str] = []
+        for meta in datasets:
+            dataset_id = str(meta.get("dataset_id") or "")
+            if dataset_id not in app_ids:
+                continue
+            result = query_features(
+                dataset_id,
+                filters={"cod_imovel": code},
+                limit=limit,
+                offset=offset,
+                include_geometry=True,
+                target_srid=4326,
+            )
+            source_total += int(result.get("total") or 0)
+            source_ids.append(dataset_id)
+            for record in result.get("records") or []:
+                props = record.get("properties") or {}
+                geometry = record.get("geometry")
+                if geometry is None:
+                    continue
+                features.append({
+                    "type": "Feature",
+                    "geometry": geometry,
+                    "properties": {
+                        "cod_imovel": code,
+                        "municipio": props.get("municipio"),
+                        "theme": props.get("nom_tema"),
+                        "declared_theme_area_ha": props.get("num_area"),
+                        "declared_theme_condition": props.get("des_condic"),
+                        "declared_theme_status": props.get("ind_status"),
+                        "source_file": meta.get("file_name"),
+                        "dataset_id": dataset_id,
+                        "feature_kind": "thematic",
+                    },
+                })
+        if not source_ids:
+            raise HTTPException(status_code=404, detail="Camada pública de APP não encontrada no catálogo.")
+        return {
+            "type": "FeatureCollection",
+            "features": features,
+            "cod_imovel": code,
+            "source_dataset_ids": source_ids,
+            "source_total": source_total,
+            "returned_count": len(features),
+            "limit": limit,
+            "offset": offset,
+            "has_more": offset + len(features) < source_total,
+            "crs": "EPSG:4326",
+            "notice": "Feições declaradas na camada APP do CAR. A geometria e os atributos não certificam regularidade ambiental.",
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Não foi possível carregar as feições temáticas ({type(exc).__name__}).") from exc
+
+
 @router.post("/execute")
 def execute_search(request: InterpretRequest) -> dict[str, Any]:
     """Cruza perímetros declarados do SICAR com evidências temáticas do PostGIS."""
@@ -455,7 +536,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             )
         ]
         features: list[dict[str, Any]] = []
-        errors: list[dict[str, Any]] = []
+        profile_thematic_features: list[dict[str, Any]] = []
+        errors: list[dict[str, Any]] =
         total_records = 0
         thematic_rows_fetched = 0
         thematic_page_size = 500
@@ -472,6 +554,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "complete": False,
                 "truncated": False,
                 "status": "pending",
+                "geometry_deferred": dataset_id in app_filter_source_ids,
             }
             offset = 0
             try:
@@ -489,7 +572,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                         filters=filters,
                         limit=page_limit,
                         offset=offset,
-                        include_geometry=True,
+                        include_geometry=dataset_id not in app_filter_source_ids,
                         target_srid=int(meta["srs_id"]) if meta.get("srs_id") else None,
                     )
                     if dataset_id not in executed_enrichment_sources:
@@ -503,10 +586,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     thematic_rows_fetched += rows_returned
                     for record in records:
                         geometry = record.get("geometry")
-                        if geometry is None:
-                            continue
                         props = record.get("properties") or {}
-                        features.append({
+                        thematic_feature = {
                             "type": "Feature",
                             "geometry": geometry,
                             "properties": {
@@ -516,8 +597,17 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                                 "source_file": meta.get("file_name"),
                                 "feature_kind": "thematic",
                                 "theme": props.get("nom_tema"),
+                                "declared_theme_area_ha": props.get("num_area"),
+                                "declared_theme_condition": props.get("des_condic"),
+                                "declared_theme_status": props.get("ind_status"),
                             },
-                        })
+                        }
+                        if dataset_id in app_filter_source_ids:
+                            profile_thematic_features.append(thematic_feature)
+                            continue
+                        if geometry is None:
+                            continue
+                        features.append(thematic_feature)
                         source_stats["geometries_returned"] += 1
                     offset += rows_returned
 
@@ -576,7 +666,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             }
         app_declared_codes = {
             str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
-            for feature in thematic_features
+            for feature in profile_thematic_features
             if (feature.get("properties") or {}).get("dataset_id") in app_filter_source_ids
             and str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
         }
@@ -725,8 +815,15 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             feature for feature in thematic_features
             if str((feature.get("properties") or {}).get("cod_imovel") or "").strip() in perimeter_codes
         ]
+        profile_thematic_features = [
+            feature for feature in profile_thematic_features
+            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip() in perimeter_codes
+        ]
         features = perimeter_features + thematic_features
-        profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
+        profiles = sorted(
+            _aggregate_property_profiles(features + profile_thematic_features).values(),
+            key=lambda item: item["cod_imovel"],
+        )
         perimeter_returned = len(perimeter_features)
         raw_perimeter_complete = (
             raw_perimeter_source_total is not None
@@ -764,6 +861,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "thematic_sources": thematic_source_stats,
                 "thematic_complete": thematic_complete,
                 "thematic_truncated": thematic_truncated,
+                "thematic_geometry_deferred": app_filter_requested,
                 "property_perimeter_total_matched": raw_perimeter_source_total,
                 "property_perimeter_returned_count": raw_perimeter_returned_count,
                 "property_perimeter_filtered_count": perimeter_returned,
@@ -775,6 +873,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     "app_codes_without_matching_perimeter": len(app_declared_codes.difference(raw_perimeter_codes)),
                     "matching_perimeter_features": perimeter_returned,
                     "source_complete": all(item.get("complete") for item in app_filter_source_stats),
+                    "theme_geometry_deferred": True,
                     "interpretation": "APP declarada no CAR; não é validação de APP legal nem de regularidade ambiental.",
                 } if app_filter_requested else {"applied": False}),
                 "property_perimeter_complete": perimeter_complete,
