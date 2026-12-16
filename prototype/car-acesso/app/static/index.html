@@ -134,6 +134,7 @@ function renderBarChart(id,entries,kind){
  root.innerHTML=entries.map(x=>'<button type="button" class="bar-row bi-filter" data-bi-kind="'+esc(kind)+'" data-bi-value="'+esc(x.label)+'" title="Filtrar imóveis no mapa por '+esc(x.label)+'"><span>'+esc(x.label)+'</span><span class="bar-track"><span class="bar-fill" style="width:'+Math.max(2,x.value/max*100)+'%"></span></span><b class="bar-value">'+fmtNumber(x.value,0)+'</b></button>').join("");
 }
 function showPropertyDetail(profile){
+ if(smartThemeLayer){smartThemeLayer.remove();smartThemeLayer=null;}
  const root=$("propertyDetail");if(!profile){root.innerHTML='<div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div>';return;}
  const fields=[["Código CAR",profile.cod_imovel],["Município",profile.municipio],["UF",profile.uf],["Área declarada",profile.declared_area_ha==null?"Não informada":fmtNumber(profile.declared_area_ha,2)+" ha"],["Situação declarada",profile.declared_status||"Não informada"],["Tipo",profile.tipo_imovel||"Não informado"],["Feições temáticas",profile.thematic_feature_count??0],["Perímetro",profile.perimeter_available?"Disponível":"Não disponível"]];
  const canLoadApp=!!(lastSearchResults?.declared_app_filter?.applied&&profile.perimeter_available&&Number(profile.thematic_feature_count||0)>0);
@@ -317,7 +318,8 @@ async function interpretIntent(){
     content+='<details><summary>'+esc(thematicLabel)+' — '+Number(results.thematic_rows_fetched||0).toLocaleString("pt-BR")+' registros consultados</summary><ul>'+results.thematic_sources.map(source=>{
      const state=source.complete?"completa":source.truncated?"truncada":source.status==="error"?"falha":source.status==="not_queried_global_limit"?"não consultada por limite":"parcial";
      const total=source.source_total==null?"total da fonte desconhecido":Number(source.source_total).toLocaleString("pt-BR")+" registros na fonte";
-     return '<li><b>'+esc(source.dataset_id)+'</b> — '+esc(state)+'<br><span class="muted">'+Number(source.rows_fetched||0).toLocaleString("pt-BR")+' linhas carregadas · '+Number(source.geometries_returned||0).toLocaleString("pt-BR")+' geometrias · '+esc(total)+(source.error?' · Erro: '+esc(source.error):"")+'</span></li>';
+     const geometryInfo=source.geometry_deferred?"geometrias carregadas sob demanda":Number(source.geometries_returned||0).toLocaleString("pt-BR")+" geometrias carregadas";
+     return '<li><b>'+esc(source.dataset_id)+'</b> — '+esc(state)+'<br><span class="muted">'+Number(source.rows_fetched||0).toLocaleString("pt-BR")+' linhas carregadas · '+esc(geometryInfo)+' · '+esc(total)+(source.error?' · Erro: '+esc(source.error):"")+'</span></li>';
     }).join("")+'</ul><p class="muted">Camadas temáticas podem ter mais registros do que os carregados. A API informa paginação, completude e eventuais limites por conjunto.</p></details>';
    }
    if(results.failed_datasets&&results.failed_datasets.length)content+='<p class="unsupported">Falhas em '+results.failed_datasets.length+' conjunto(s); confira a disponibilidade das fontes.</p>';
