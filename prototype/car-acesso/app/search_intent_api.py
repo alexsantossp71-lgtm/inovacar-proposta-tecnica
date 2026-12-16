@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.postgis import connect, dsn_configured, query_features
+from app.postgis import connect, dsn_configured, query_features, query_app_theme_index
 from app.semantic_catalog import build_semantic_catalog
 from app.search_plan import build_search_plan
 from app.source_orchestration import (
@@ -339,6 +339,11 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
             profile["declared_status"] = props.get("status_imovel")
             profile["uf"] = props.get("uf") or profile["uf"]
             profile["tipo_imovel"] = props.get("tipo_imovel") or profile["tipo_imovel"]
+        elif props.get("feature_kind") == "thematic_summary":
+            profile["thematic_feature_count"] += int(props.get("thematic_feature_count") or 0)
+            for theme in props.get("themes") or []:
+                if theme and theme not in profile["themes"]:
+                    profile["themes"].append(theme)
         else:
             profile["thematic_feature_count"] += 1
             theme = props.get("theme") or props.get("dataset_id")
@@ -558,6 +563,50 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "status": "pending",
                 "geometry_deferred": dataset_id in app_filter_source_ids,
             }
+            if dataset_id in app_filter_source_ids:
+                try:
+                    index = query_app_theme_index(
+                        dataset_id,
+                        filters["municipio"]["$ilike"],
+                        max_codes=10000,
+                    )
+                    source_stats["source_total"] = index["total_rows"]
+                    source_stats["rows_fetched"] = index["total_rows"]
+                    source_stats["distinct_car_codes"] = index["distinct_codes"]
+                    source_stats["complete"] = index["complete"]
+                    source_stats["truncated"] = index["truncated"]
+                    source_stats["status"] = "complete" if index["complete"] else "truncated"
+                    source_stats["aggregation_mode"] = "server_grouped_by_car_code"
+                    total_records += index["total_rows"]
+                    thematic_rows_fetched += index["total_rows"]
+                    for item in index["profiles"]:
+                        profile_thematic_features.append({
+                            "type": "Feature",
+                            "geometry": None,
+                            "properties": {
+                                "cod_imovel": item["cod_imovel"],
+                                "municipio": item["municipio"],
+                                "dataset_id": dataset_id,
+                                "source_file": meta.get("file_name"),
+                                "feature_kind": "thematic_summary",
+                                "thematic_feature_count": item["feature_count"],
+                                "themes": item["themes"],
+                            },
+                        })
+                    if dataset_id not in executed_enrichment_sources:
+                        executed_enrichment_sources.append(dataset_id)
+                except Exception as exc:
+                    source_stats["status"] = "error"
+                    source_stats["error"] = type(exc).__name__
+                    errors.append({
+                        "dataset_id": dataset_id,
+                        "error": type(exc).__name__,
+                        "records_fetched": 0,
+                        "source_total": None,
+                    })
+                thematic_source_stats.append(source_stats)
+                continue
+
             offset = 0
             try:
                 while True:
