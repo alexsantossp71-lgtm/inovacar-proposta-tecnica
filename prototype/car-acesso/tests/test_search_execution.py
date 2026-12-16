@@ -270,3 +270,60 @@ def test_execute_search_fails_closed_when_declared_app_layer_is_incomplete(monke
     )
     assert result["execution_status"] == "app_declaration_source_incomplete"
     assert result["results"] is None
+
+
+
+def test_property_themes_endpoint_returns_selected_car_geometry(monkeypatch):
+    from app import search_intent_api as api
+
+    metadata = {
+        "dataset_id": "sp_campinas_app_app",
+        "file_name": "SP_Campinas_APP.gpkg",
+        "dataset_type": "gpkg",
+        "geometry_column": "the_geom",
+        "geometry_type": "MULTIPOLYGON",
+        "srs_id": 4326,
+        "columns": [
+            {"name": "cod_imovel"}, {"name": "municipio"}, {"name": "nom_tema"},
+            {"name": "num_area"}, {"name": "the_geom"},
+        ],
+    }
+
+    class FakeCursor:
+        def fetchall(self):
+            return [(metadata,)]
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *args): return FakeCursor()
+
+    monkeypatch.setattr(api, "dsn_configured", lambda: True)
+    monkeypatch.setattr(api, "connect", lambda: FakeConnection())
+    calls = []
+
+    def fake_query(dataset_id, **kwargs):
+        calls.append((dataset_id, kwargs))
+        return {
+            "total": 1,
+            "records": [{
+                "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+                "properties": {
+                    "cod_imovel": "SP-3509502-ABCDEF",
+                    "municipio": "Campinas",
+                    "nom_tema": "APP de teste",
+                    "num_area": 1.25,
+                    "des_condic": "Aguardando análise",
+                    "ind_status": "AT",
+                },
+            }],
+        }
+
+    monkeypatch.setattr(api, "query_features", fake_query)
+    result = api.property_themes("SP-3509502-ABCDEF", limit=100, offset=0)
+
+    assert calls[0][0] == "sp_campinas_app_app"
+    assert calls[0][1]["filters"] == {"cod_imovel": "SP-3509502-ABCDEF"}
+    assert calls[0][1]["include_geometry"] is True
+    assert result["source_total"] == 1
+    assert result["features"][0]["properties"]["declared_theme_area_ha"] == 1.25
