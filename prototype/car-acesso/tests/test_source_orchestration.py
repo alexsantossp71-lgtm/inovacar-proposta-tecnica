@@ -196,3 +196,28 @@ def test_source_selection_is_blocked_when_semantic_catalog_is_unavailable(monkey
     assert selection["primary_sources"]
     assert selection["execution_started"] is False
     assert any("metadados locais" in item for item in selection["decision_log"])
+
+
+
+def test_declared_app_filter_selects_theme_layer_without_claiming_complete_boundary_coverage():
+    registry = build_source_registry([
+        _dataset(
+            "sp_campinas_app_app",
+            "SP_Campinas_APP.gpkg",
+            fields=["cod_imovel", "municipio", "nom_tema"],
+            coverage_metadata=None,
+        )
+    ])
+    plan = {
+        "location": {"kind": "municipality", "name": "Campinas", "resolution": "explicit"},
+        "criteria": [
+            {"concept": "municipality", "status": "candidate", "value": "Campinas"},
+            {"concept": "declared_app_presence", "status": "candidate", "value": True},
+        ],
+        "coverage": {"scope": "requested_location", "municipality": "Campinas", "note": "Explicit"},
+    }
+    selected = select_sources_for_plan(plan, registry)
+    app_source = next(item for item in selected["enrichment_sources"] if item["source_id"] == "sp_campinas_app_app")
+    assert app_source["role"] == "declared_theme_filter"
+    assert app_source["method"] == "municipality_attribute_and_car_code_join"
+    assert app_source["coverage_evidence"] == "municipality_attribute_filter_only"

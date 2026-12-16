@@ -1047,6 +1047,92 @@ def query_features(
     }
 
 
+def query_app_theme_index(
+    dataset_id: str,
+    municipality: str,
+    *,
+    max_codes: int = 10000,
+    dsn: str | None = None,
+) -> dict[str, Any]:
+    """Indexa APP por código CAR no PostGIS sem serializar as geometrias."""
+    if not dataset_id or len(dataset_id) > 128:
+        raise ValueError("Identificador de conjunto inválido.")
+    if not isinstance(municipality, str) or not municipality.strip() or len(municipality) > 256:
+        raise ValueError("Município inválido.")
+    if not 1 <= max_codes <= 10000:
+        raise ValueError("Limite de códigos APP inválido.")
+
+    with connect(dsn) as conn:
+        rows = conn.execute(
+            """
+            WITH filtered AS (
+                SELECT
+                    NULLIF(BTRIM(attributes ->> 'cod_imovel'), '') AS cod_imovel,
+                    attributes ->> 'municipio' AS municipio,
+                    attributes ->> 'nom_tema' AS theme
+                FROM car_features
+                WHERE dataset_id = %s
+                  AND (attributes ->> 'municipio') ILIKE %s
+            ),
+            stats AS (
+                SELECT
+                    COUNT(*)::bigint AS total_rows,
+                    COUNT(DISTINCT cod_imovel)::bigint AS distinct_codes
+                FROM filtered
+                WHERE cod_imovel IS NOT NULL
+            ),
+            grouped AS (
+                SELECT
+                    cod_imovel,
+                    MAX(municipio) AS municipio,
+                    COUNT(*)::bigint AS feature_count,
+                    COALESCE(
+                        ARRAY_AGG(DISTINCT theme ORDER BY theme) FILTER (WHERE theme IS NOT NULL),
+                        ARRAY[]::text[]
+                    ) AS themes
+                FROM filtered
+                WHERE cod_imovel IS NOT NULL
+                GROUP BY cod_imovel
+                ORDER BY cod_imovel
+                LIMIT %s
+            )
+            SELECT
+                stats.total_rows,
+                stats.distinct_codes,
+                grouped.cod_imovel,
+                grouped.municipio,
+                grouped.feature_count,
+                grouped.themes
+            FROM stats
+            LEFT JOIN grouped ON TRUE
+            ORDER BY grouped.cod_imovel
+            """,
+            (dataset_id, municipality.strip(), max_codes + 1),
+        ).fetchall()
+
+    total_rows = int(rows[0][0]) if rows else 0
+    distinct_codes = int(rows[0][1]) if rows else 0
+    profiles = [
+        {
+            "cod_imovel": row[2],
+            "municipio": row[3],
+            "feature_count": int(row[4]),
+            "themes": list(row[5] or []),
+        }
+        for row in rows
+        if row[2]
+    ]
+    truncated = distinct_codes > max_codes or len(profiles) > max_codes
+    return {
+        "dataset_id": dataset_id,
+        "total_rows": total_rows,
+        "distinct_codes": distinct_codes,
+        "profiles": profiles[:max_codes],
+        "complete": not truncated and len(profiles) == distinct_codes,
+        "truncated": truncated,
+    }
+
+
 def query_related(
     cod_imovel: str,
     dataset_ids: list[str],

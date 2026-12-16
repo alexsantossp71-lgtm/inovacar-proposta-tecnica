@@ -326,3 +326,17 @@ def test_execute_search_returns_valid_empty_result_when_source_count_is_zero(mon
     assert result["results"]["distinct_property_codes"] == 0
     assert result["results"]["bi"]["complete"] is True
     assert result["results"]["bi"]["denominator"] == 0
+
+
+
+def test_interpret_question_recognizes_declared_app_as_car_declaration_not_legal_validation():
+    from app.search_intent_api import interpret_question
+
+    result = interpret_question(
+        "Encontre imóveis com APP declarada em Campinas",
+        {"available": True, "concepts": {}},
+    )
+    criterion = next(item for item in result["criteria"] if item["concept"] == "declared_app_presence")
+    assert criterion["value"] is True
+    assert result["executable"] is True
+    assert "Não comprova APP legal integral" in criterion["caution"]
