@@ -308,6 +308,40 @@ def select_sources_for_plan(
                 "coverage_boundary_reference_year": (dataset.get("coverage_candidate") or {}).get("boundary_reference_year"),
             })
 
+    # Filtro de presença declarada: consulta município no atributo da própria
+    # camada do CAR e relaciona feições pelo código CAR. Não presume cobertura
+    # cartográfica completa nem validade jurídica da declaração.
+    app_filter_requested = any(
+        item.get("concept") == "declared_app_presence"
+        and item.get("status") != "blocked"
+        for item in (plan.get("criteria") or [])
+    )
+    if app_filter_requested and not location_unresolved:
+        for dataset in datasets:
+            fields = set(dataset.get("fields") or [])
+            if (
+                "app" not in (dataset.get("themes") or [])
+                or not dataset.get("has_geometry")
+                or not {"cod_imovel", "municipio"}.issubset(fields)
+            ):
+                continue
+            if any(item.get("source_id") == dataset.get("source_id") for item in enrichment_sources):
+                continue
+            enrichment_sources.append({
+                "source_id": dataset["source_id"],
+                "name": dataset.get("name") or dataset["source_id"],
+                "role": "declared_theme_filter",
+                "method": "municipality_attribute_and_car_code_join",
+                "selection_reason": (
+                    "Filtro de presença de APP declarada: consulta pelo atributo municipio e vínculo pelo código CAR. "
+                    "A cobertura cartográfica municipal integral e a validade legal da declaração não são presumidas."
+                ),
+                "theme_tags": ["app"],
+                "coverage_evidence": "municipality_attribute_filter_only",
+                "coverage_boundary_source": None,
+                "coverage_boundary_reference_year": None,
+            })
+
     for criterion in plan.get("criteria") or []:
         if criterion.get("status") != "blocked":
             continue
