@@ -771,6 +771,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     "applied": True,
                     "theme_source_ids": sorted(app_filter_source_ids),
                     "matched_car_codes_in_theme_layer": len(app_declared_codes),
+                    "matched_car_codes_with_perimeter": len(app_declared_codes.intersection(raw_perimeter_codes)),
+                    "app_codes_without_matching_perimeter": len(app_declared_codes.difference(raw_perimeter_codes)),
                     "matching_perimeter_features": perimeter_returned,
                     "source_complete": all(item.get("complete") for item in app_filter_source_stats),
                     "interpretation": "APP declarada no CAR; não é validação de APP legal nem de regularidade ambiental.",
