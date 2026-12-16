@@ -5,6 +5,7 @@ def test_source_health_diagnostic_does_not_expose_property_identifier(monkeypatc
     def fake_fetch(municipality, **kwargs):
         assert municipality == "Campinas"
         assert kwargs["limit"] == 1
+        assert kwargs["timeout"] == 20
         return {
             "source": "IBAMA test source",
             "layer": "car_publico_sp_a",
@@ -22,6 +23,7 @@ def test_source_health_diagnostic_does_not_expose_property_identifier(monkeypatc
 
     assert result["status"] == "available"
     assert result["matched_count"] == 7
+    assert result["timeout_seconds"] == 20
     assert result["required_attributes_present"] is True
     assert result["crs"] == "EPSG:4326"
     assert "SECRET-CODE" not in str(result)
