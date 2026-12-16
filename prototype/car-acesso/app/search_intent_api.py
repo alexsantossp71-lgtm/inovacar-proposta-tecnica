@@ -24,6 +24,7 @@ from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perime
 from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters, resolve_municipality_uf
 
 router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
+SOURCE_HEALTH_TIMEOUT_SECONDS = 20
 
 
 class InterpretRequest(BaseModel):
@@ -328,7 +329,7 @@ def source_health(municipality: str = "Campinas") -> dict[str, Any]:
     if not 2 <= len(name) <= 80 or any(ord(char) < 32 for char in name):
         return {"status": "invalid_request", "message": "Informe um município válido."}
     try:
-        result = fetch_arcgis_property_perimeters(name, uf="SP", limit=1, offset=0, timeout=8)
+        result = fetch_arcgis_property_perimeters(name, uf="SP", limit=1, offset=0, timeout=SOURCE_HEALTH_TIMEOUT_SECONDS)
         sample = (result.get("features") or [None])[0]
         properties = (sample or {}).get("properties") or {}
         geometry = (sample or {}).get("geometry") or {}
@@ -337,6 +338,7 @@ def source_health(municipality: str = "Campinas") -> dict[str, Any]:
             "source": result.get("source"),
             "layer": result.get("layer"),
             "municipality_tested": name,
+            "timeout_seconds": SOURCE_HEALTH_TIMEOUT_SECONDS,
             "matched_count": result.get("number_matched"),
             "sample_count": result.get("number_returned", 0),
             "geometry_type": geometry.get("type"),
@@ -640,8 +642,21 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "map_notice": "Pesquisa não concluída: feições temáticas isoladas não permitem identificar com segurança os imóveis correspondentes.",
             }
 
-        perimeter_codes = {feature["properties"]["cod_imovel"] for feature in perimeter_features}
-        thematic_features = [feature for feature in thematic_features if feature["properties"].get("cod_imovel") in perimeter_codes]
+        perimeter_codes = {
+            str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+            for feature in perimeter_features
+            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+        }
+        perimeter_records_with_code = sum(
+            1 for feature in perimeter_features
+            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+        )
+        perimeter_records_without_code = len(perimeter_features) - perimeter_records_with_code
+        perimeter_extra_features_for_existing_codes = perimeter_records_with_code - len(perimeter_codes)
+        thematic_features = [
+            feature for feature in thematic_features
+            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip() in perimeter_codes
+        ]
         features = perimeter_features + thematic_features
         profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
         perimeter_returned = len(perimeter_features)
@@ -677,6 +692,10 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "perimeter_source_errors": perimeter_errors,
                 "returned_feature_count": len(features),
                 "distinct_property_codes": len(profiles),
+                "property_perimeter_distinct_codes": len(perimeter_codes),
+                "property_perimeter_records_with_code": perimeter_records_with_code,
+                "property_perimeter_records_without_code": perimeter_records_without_code,
+                "property_perimeter_extra_features_for_existing_codes": perimeter_extra_features_for_existing_codes,
                 "property_profiles": profiles,
                 "eligible_dataset_count": len(eligible),
                 "thematic_source_count_selected": len(eligible),

@@ -61,19 +61,43 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     def fake_perimeters(municipality, **kwargs):
         calls["arcgis"] = {"municipality": municipality, **kwargs}
         return {
-            "features": [{
-                "type": "Feature",
-                "geometry": {"type": "Polygon", "coordinates": []},
-                "properties": {
-                    "cod_imovel": "CAR-1",
-                    "municipio": "Campinas",
-                    "declared_area_ha": 95.5,
-                    "status_imovel": "AT",
-                    "feature_kind": "property_perimeter",
-                    "source_file": "SICAR WFS",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Polygon", "coordinates": []},
+                    "properties": {
+                        "cod_imovel": "CAR-1",
+                        "municipio": "Campinas",
+                        "declared_area_ha": 95.5,
+                        "status_imovel": "AT",
+                        "feature_kind": "property_perimeter",
+                        "source_file": "SICAR WFS",
+                    },
                 },
-            }],
-            "number_matched": 1,
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Polygon", "coordinates": []},
+                    "properties": {
+                        "cod_imovel": "CAR-1",
+                        "municipio": "Campinas",
+                        "declared_area_ha": 95.5,
+                        "status_imovel": "AT",
+                        "feature_kind": "property_perimeter",
+                        "source_file": "SICAR WFS",
+                    },
+                },
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Polygon", "coordinates": []},
+                    "properties": {
+                        "municipio": "Campinas",
+                        "uf": "SP",
+                        "feature_kind": "property_perimeter",
+                        "source_file": "SICAR WFS",
+                    },
+                },
+            ],
+            "number_matched": 3,
             "source": "SICAR WFS",
         }
 
@@ -97,9 +121,13 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     assert calls["filters"] == {"municipio": {"$ilike": "Campinas"}}
     assert result["structured_plan"]["source_selection"]["executed_sources"] == ["ibama_car_arcgis"]
     assert result["structured_plan"]["source_selection"]["executed_enrichment_sources"] == ["campinas_app"]
-    assert result["results"]["property_perimeter_returned_count"] == 1
+    assert result["results"]["property_perimeter_returned_count"] == 3
     assert result["results"]["distinct_property_codes"] == 1
-    assert [item["properties"]["cod_imovel"] for item in result["results"]["features"]] == ["CAR-1", "CAR-1"]
+    assert result["results"]["property_perimeter_distinct_codes"] == 1
+    assert result["results"]["property_perimeter_records_with_code"] == 2
+    assert result["results"]["property_perimeter_records_without_code"] == 1
+    assert result["results"]["property_perimeter_extra_features_for_existing_codes"] == 1
+    assert [item["properties"].get("cod_imovel") for item in result["results"]["features"]] == ["CAR-1", "CAR-1", None, "CAR-1"]
     profile = result["results"]["property_profiles"][0]
     assert profile["perimeter_available"] is True
     assert profile["declared_area_ha"] == 95.5
