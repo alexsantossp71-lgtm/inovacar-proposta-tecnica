@@ -92,6 +92,27 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             "caution": concept.get("caution") or "Nesta versão, o conector territorial está restrito à camada estadual de São Paulo.",
         })
 
+    app_match = re.search(
+        r"\b(?:com|que tenham?|possuam?|contendo|com evidencias? de)\s+(?:areas? de preservacao permanente|apps?(?: declarad[ao]s?)?)\b"
+        r"|\b(?:apps?|areas? de preservacao permanente)\s+declarad[ao]s?\b",
+        text,
+    )
+    if app_match:
+        theme_concept = concepts.get("theme", {})
+        criteria.append({
+            "concept": "declared_app_presence",
+            "value": True,
+            "operator": "=",
+            "field": "cod_imovel",
+            "status": "candidate",
+            "sources": theme_concept.get("sources", []),
+            "definition": "Existência de ao menos uma feição de APP declarada no conjunto público do CAR, vinculada ao mesmo código CAR do imóvel.",
+            "caution": (
+                "Indica somente que há feição de APP declarada no CAR para o código consultado. "
+                "Não comprova APP legal integral, validação pelo órgão ambiental, regularidade ou ausência de outras APPs."
+            ),
+        })
+
     area = re.search(
         r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
         text,
@@ -209,7 +230,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area"} for item in criteria),
+        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
             "Município, área declarada e situação cadastral podem ser consultados no WFS público do SICAR/SP. "
@@ -384,7 +405,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         for criterion in plan["criteria"]:
             if criterion["concept"] == "municipality":
                 filters["municipio"] = {"$ilike": criterion["value"]}
-            elif criterion["concept"] == "declared_status":
+            elif criterion["concept"] in {"declared_status", "declared_app_presence"}:
                 continue
             elif criterion["concept"] == "property_area":
                 return {
@@ -415,6 +436,15 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         enrichment_ids = {
             item["source_id"] for item in source_selection.get("enrichment_sources", [])
         }
+        app_filter_source_ids = {
+            item["source_id"]
+            for item in source_selection.get("enrichment_sources", [])
+            if item.get("role") == "declared_theme_filter"
+        }
+        app_filter_requested = any(
+            item.get("concept") == "declared_app_presence"
+            for item in plan["criteria"]
+        )
         eligible = [
             meta for meta in datasets
             if str(meta.get("dataset_id") or "") in enrichment_ids
@@ -525,6 +555,31 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             thematic_source_stats.append(source_stats)
 
         thematic_features = features
+        app_filter_source_stats = [
+            item for item in thematic_source_stats
+            if item.get("dataset_id") in app_filter_source_ids
+        ]
+        if app_filter_requested and (
+            not app_filter_source_stats
+            or any(not item.get("complete") or item.get("status") != "complete" for item in app_filter_source_stats)
+        ):
+            return {
+                **plan,
+                "execution_status": "app_declaration_source_incomplete",
+                "results": None,
+                "message": (
+                    "A camada de APP declarada não foi consultada integralmente. "
+                    "A pesquisa foi interrompida para não classificar imóveis como sem APP por ausência de dados."
+                ),
+                "thematic_source_stats": thematic_source_stats,
+                "source_errors": errors,
+            }
+        app_declared_codes = {
+            str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+            for feature in thematic_features
+            if (feature.get("properties") or {}).get("dataset_id") in app_filter_source_ids
+            and str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+        }
         municipality = next((item["value"] for item in plan["criteria"] if item["concept"] == "municipality"), None)
         status_code = next((item["value"] for item in plan["criteria"] if item["concept"] == "declared_status"), None)
         area_criterion = next((item for item in plan["criteria"] if item["concept"] == "property_area"), None)
@@ -642,17 +697,30 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "map_notice": "Pesquisa não concluída: feições temáticas isoladas não permitem identificar com segurança os imóveis correspondentes.",
             }
 
+        raw_perimeter_returned_count = len(perimeter_features)
+        raw_perimeter_source_total = source_total
+        raw_perimeter_codes = {
+            str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+            for feature in perimeter_features
+            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+        }
+        raw_perimeter_records_with_code = sum(
+            1 for feature in perimeter_features
+            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
+        )
+        raw_perimeter_records_without_code = len(perimeter_features) - raw_perimeter_records_with_code
+        raw_perimeter_extra_features = raw_perimeter_records_with_code - len(raw_perimeter_codes)
+
+        if app_filter_requested:
+            perimeter_features = [
+                feature for feature in perimeter_features
+                if str((feature.get("properties") or {}).get("cod_imovel") or "").strip() in app_declared_codes
+            ]
         perimeter_codes = {
             str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
             for feature in perimeter_features
             if str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
         }
-        perimeter_records_with_code = sum(
-            1 for feature in perimeter_features
-            if str((feature.get("properties") or {}).get("cod_imovel") or "").strip()
-        )
-        perimeter_records_without_code = len(perimeter_features) - perimeter_records_with_code
-        perimeter_extra_features_for_existing_codes = perimeter_records_with_code - len(perimeter_codes)
         thematic_features = [
             feature for feature in thematic_features
             if str((feature.get("properties") or {}).get("cod_imovel") or "").strip() in perimeter_codes
@@ -660,17 +728,29 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         features = perimeter_features + thematic_features
         profiles = sorted(_aggregate_property_profiles(features).values(), key=lambda item: item["cod_imovel"])
         perimeter_returned = len(perimeter_features)
-        perimeter_complete = source_total is not None and perimeter_returned >= source_total and not source_has_more
-        perimeter_truncated = perimeter_returned >= max_perimeters and source_has_more and (source_total is None or perimeter_returned < source_total)
-        bi = _build_research_bi(
-            profiles, source_total=source_total, perimeter_returned=perimeter_returned,
-            complete=perimeter_complete, truncated=perimeter_truncated,
-            source=perimeter_source or "Fonte não identificada",
-            source_errors=perimeter_errors,
+        raw_perimeter_complete = (
+            raw_perimeter_source_total is not None
+            and raw_perimeter_returned_count >= raw_perimeter_source_total
+            and not source_has_more
         )
         thematic_complete = (
             all(item["complete"] for item in thematic_source_stats)
             if thematic_source_stats else None
+        )
+        perimeter_complete = raw_perimeter_complete and (
+            not app_filter_requested or all(item.get("complete") for item in app_filter_source_stats)
+        )
+        perimeter_truncated = raw_perimeter_returned_count >= max_perimeters and source_has_more and (raw_perimeter_source_total is None or raw_perimeter_returned_count < raw_perimeter_source_total)
+        bi_source_total = perimeter_returned if app_filter_requested else raw_perimeter_source_total
+        bi_source_name = (
+            (perimeter_source or "Fonte CAR") + " + APP declarada no CAR"
+            if app_filter_requested else perimeter_source or "Fonte não identificada"
+        )
+        bi = _build_research_bi(
+            profiles, source_total=bi_source_total, perimeter_returned=perimeter_returned,
+            complete=perimeter_complete, truncated=perimeter_truncated,
+            source=bi_source_name,
+            source_errors=perimeter_errors,
         )
         thematic_truncated = any(item["truncated"] for item in thematic_source_stats)
         return {
@@ -684,18 +764,27 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "thematic_sources": thematic_source_stats,
                 "thematic_complete": thematic_complete,
                 "thematic_truncated": thematic_truncated,
-                "property_perimeter_total_matched": source_total,
-                "property_perimeter_returned_count": perimeter_returned,
+                "property_perimeter_total_matched": raw_perimeter_source_total,
+                "property_perimeter_returned_count": raw_perimeter_returned_count,
+                "property_perimeter_filtered_count": perimeter_returned,
+                "declared_app_filter": ({
+                    "applied": True,
+                    "theme_source_ids": sorted(app_filter_source_ids),
+                    "matched_car_codes_in_theme_layer": len(app_declared_codes),
+                    "matching_perimeter_features": perimeter_returned,
+                    "source_complete": all(item.get("complete") for item in app_filter_source_stats),
+                    "interpretation": "APP declarada no CAR; não é validação de APP legal nem de regularidade ambiental.",
+                } if app_filter_requested else {"applied": False}),
                 "property_perimeter_complete": perimeter_complete,
                 "property_perimeter_truncated": perimeter_truncated,
                 "perimeter_source_error": "; ".join(perimeter_errors) if perimeter_errors else None,
                 "perimeter_source_errors": perimeter_errors,
                 "returned_feature_count": len(features),
                 "distinct_property_codes": len(profiles),
-                "property_perimeter_distinct_codes": len(perimeter_codes),
-                "property_perimeter_records_with_code": perimeter_records_with_code,
-                "property_perimeter_records_without_code": perimeter_records_without_code,
-                "property_perimeter_extra_features_for_existing_codes": perimeter_extra_features_for_existing_codes,
+                "property_perimeter_distinct_codes": len(raw_perimeter_codes),
+                "property_perimeter_records_with_code": raw_perimeter_records_with_code,
+                "property_perimeter_records_without_code": raw_perimeter_records_without_code,
+                "property_perimeter_extra_features_for_existing_codes": raw_perimeter_extra_features,
                 "property_profiles": profiles,
                 "eligible_dataset_count": len(eligible),
                 "thematic_source_count_selected": len(eligible),
