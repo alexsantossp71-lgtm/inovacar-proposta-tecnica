@@ -227,6 +227,8 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
     assert result["results"]["property_perimeter_filtered_count"] == 1
     assert result["results"]["declared_app_filter"]["applied"] is True
     assert result["results"]["declared_app_filter"]["matched_car_codes_in_theme_layer"] == 1
+    assert result["results"]["declared_app_filter"]["matched_car_codes_with_perimeter"] == 1
+    assert result["results"]["declared_app_filter"]["app_codes_without_matching_perimeter"] == 0
     assert [profile["cod_imovel"] for profile in result["results"]["property_profiles"]] == ["CAR-APP-1"]
     assert result["results"]["property_profiles"][0]["themes"] == ["APP"]
     assert result["results"]["bi"]["source_total"] == 1
