@@ -194,3 +194,21 @@ def test_execute_endpoint_keeps_structured_contract_when_catalog_lookup_raises(m
     assert response["results"] is None
     assert response["structured_plan"]["execution"]["executable"] is False
     assert any(item["concept"] == "search_execution" for item in response["structured_plan"]["ambiguities"])
+
+
+
+def test_search_plan_assigns_declared_app_join_method():
+    from app.search_plan import build_search_plan
+
+    result = build_search_plan({
+        "question": "imóveis com APP declarada em Campinas",
+        "criteria": [
+            {"concept": "municipality", "value": "Campinas", "status": "candidate"},
+            {"concept": "declared_app_presence", "value": True, "operator": "=", "status": "candidate"},
+        ],
+        "unsupported_criteria": [],
+        "executable": True,
+    })
+    app = next(item for item in result["criteria"] if item["concept"] == "declared_app_presence")
+    assert app["method"] == "car_declared_theme_join"
+    assert app["status"] == "candidate"
