@@ -130,3 +130,35 @@ def test_postgis_roundtrip_when_service_is_configured(monkeypatch):
         from app.postgis import connect
         with connect(dsn) as conn:
             conn.execute("DELETE FROM car_datasets WHERE dataset_id = %s", (dataset_id,))
+
+
+
+def test_query_app_theme_index_aggregates_by_car_code_without_geometry(monkeypatch):
+    from app import postgis
+
+    calls = []
+
+    class FakeCursor:
+        def fetchall(self):
+            return [
+                (3, 2, "CAR-1", "Campinas", 2, ["APP de rios", "APP de nascentes"]),
+                (3, 2, "CAR-2", "Campinas", 1, ["APP de rios"]),
+            ]
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, sql, params):
+            calls.append((sql, params))
+            return FakeCursor()
+
+    monkeypatch.setattr(postgis, "connect", lambda dsn=None: FakeConnection())
+    result = postgis.query_app_theme_index("app_dataset", "Campinas", max_codes=100)
+
+    assert result["total_rows"] == 3
+    assert result["distinct_codes"] == 2
+    assert result["complete"] is True
+    assert result["profiles"][0]["feature_count"] == 2
+    assert result["profiles"][0]["themes"] == ["APP de rios", "APP de nascentes"]
+    assert calls[0][1] == ("app_dataset", "Campinas", 101)
+    assert "ST_AsGeoJSON" not in calls[0][0]
