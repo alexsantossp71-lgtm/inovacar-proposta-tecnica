@@ -144,3 +144,194 @@ def test_execute_search_blocks_area_filter_until_source_unit_is_verified(monkeyp
     area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
     assert "unidade" in area_criterion["reason"]
     assert "não foi confirmada documentalmente" in area_criterion["reason"]
+
+
+
+def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monkeypatch):
+    from contextlib import contextmanager
+
+    index_calls = []
+    app_metadata = {
+        "dataset_id": "sp_campinas_app_app",
+        "file_name": "SP_Campinas_APP.gpkg",
+        "dataset_type": "gpkg",
+        "table_name": "car_sp_campinas_app_app",
+        "source_name": "Consulta Pública CAR",
+        "source_url": "https://consulta.car.gov.br/",
+        "source_license": "Pendente de confirmação",
+        "source_version": "dados-car-campinas-v1",
+        "row_count": 2,
+        "geometry_column": "the_geom",
+        "geometry_type": "MULTIPOLYGON",
+        "srs_id": 4326,
+        "columns": [
+            {"name": "cod_imovel", "type": "VARCHAR"},
+            {"name": "municipio", "type": "VARCHAR"},
+            {"name": "nom_tema", "type": "VARCHAR"},
+            {"name": "the_geom", "type": "BLOB"},
+        ],
+    }
+
+    class FakeCursor:
+        def fetchall(self):
+            return [(app_metadata,)]
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *args): return FakeCursor()
+
+    @contextmanager
+    def fake_connect():
+        yield FakeConnection()
+
+    def fake_query_index(dataset_id, municipality, **kwargs):
+        index_calls.append((dataset_id, municipality, kwargs["max_codes"]))
+        return {
+            "total_rows": 1,
+            "distinct_codes": 1,
+            "complete": True,
+            "truncated": False,
+            "profiles": [{
+                "cod_imovel": "CAR-APP-1",
+                "municipio": "Campinas",
+                "feature_count": 1,
+                "themes": ["APP"],
+            }],
+        }
+
+    def fake_perimeters(municipality, **kwargs):
+        return {
+            "features": [
+                {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []},
+                 "properties": {"cod_imovel": "CAR-APP-1", "municipio": "Campinas", "uf": "SP",
+                                "feature_kind": "property_perimeter", "source_file": "IBAMA CAR"}},
+                {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []},
+                 "properties": {"cod_imovel": "CAR-NO-APP", "municipio": "Campinas", "uf": "SP",
+                                "feature_kind": "property_perimeter", "source_file": "IBAMA CAR"}},
+            ],
+            "number_matched": 2,
+            "source": "IBAMA CAR",
+            "has_more": False,
+        }
+
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    monkeypatch.setattr(search_intent_api, "connect", fake_connect)
+    monkeypatch.setattr(search_intent_api, "query_app_theme_index", fake_query_index)
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_perimeters)
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")))
+
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis com APP declarada em Campinas")
+    )
+    assert result["execution_status"] == "completed_with_limits"
+    assert index_calls == [("sp_campinas_app_app", "Campinas", 10000)]
+    assert result["results"]["property_perimeter_total_matched"] == 2
+    assert result["results"]["property_perimeter_returned_count"] == 2
+    assert result["results"]["property_perimeter_filtered_count"] == 1
+    assert result["results"]["thematic_geometry_deferred"] is True
+    assert result["results"]["thematic_sources"][0]["geometry_deferred"] is True
+    assert result["results"]["thematic_sources"][0]["geometries_returned"] == 0
+    assert result["results"]["declared_app_filter"]["applied"] is True
+    assert result["results"]["declared_app_filter"]["matched_car_codes_in_theme_layer"] == 1
+    assert result["results"]["declared_app_filter"]["matched_car_codes_with_perimeter"] == 1
+    assert result["results"]["declared_app_filter"]["app_codes_without_matching_perimeter"] == 0
+    assert [profile["cod_imovel"] for profile in result["results"]["property_profiles"]] == ["CAR-APP-1"]
+    assert result["results"]["property_profiles"][0]["themes"] == ["APP"]
+    assert result["results"]["bi"]["source_total"] == 1
+    assert result["results"]["bi"]["complete"] is True
+
+
+def test_execute_search_fails_closed_when_declared_app_layer_is_incomplete(monkeypatch):
+    from contextlib import contextmanager
+
+    app_metadata = {
+        "dataset_id": "sp_campinas_app_app", "file_name": "SP_Campinas_APP.gpkg",
+        "dataset_type": "gpkg", "table_name": "car_sp_campinas_app_app",
+        "row_count": 2, "geometry_column": "the_geom", "geometry_type": "MULTIPOLYGON",
+        "srs_id": 4326,
+        "columns": [{"name": "cod_imovel"}, {"name": "municipio"}, {"name": "the_geom"}],
+    }
+
+    class FakeCursor:
+        def fetchall(self): return [(app_metadata,)]
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *args): return FakeCursor()
+
+    @contextmanager
+    def fake_connect():
+        yield FakeConnection()
+
+    def incomplete_query(*_args, **_kwargs):
+        return {"total_rows": 10, "distinct_codes": 2, "complete": False, "truncated": True, "profiles": []}
+
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    monkeypatch.setattr(search_intent_api, "connect", fake_connect)
+    monkeypatch.setattr(search_intent_api, "query_app_theme_index", incomplete_query)
+
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis com APP declarada em Campinas")
+    )
+    assert result["execution_status"] == "app_declaration_source_incomplete"
+    assert result["results"] is None
+
+
+
+def test_property_themes_endpoint_returns_selected_car_geometry(monkeypatch):
+    from app import search_intent_api as api
+
+    metadata = {
+        "dataset_id": "sp_campinas_app_app",
+        "file_name": "SP_Campinas_APP.gpkg",
+        "dataset_type": "gpkg",
+        "geometry_column": "the_geom",
+        "geometry_type": "MULTIPOLYGON",
+        "srs_id": 4326,
+        "columns": [
+            {"name": "cod_imovel"}, {"name": "municipio"}, {"name": "nom_tema"},
+            {"name": "num_area"}, {"name": "the_geom"},
+        ],
+    }
+
+    class FakeCursor:
+        def fetchall(self):
+            return [(metadata,)]
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *args): return FakeCursor()
+
+    monkeypatch.setattr(api, "dsn_configured", lambda: True)
+    monkeypatch.setattr(api, "connect", lambda: FakeConnection())
+    calls = []
+
+    def fake_query(dataset_id, **kwargs):
+        calls.append((dataset_id, kwargs))
+        return {
+            "total": 1,
+            "records": [{
+                "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+                "properties": {
+                    "cod_imovel": "SP-3509502-ABCDEF",
+                    "municipio": "Campinas",
+                    "nom_tema": "APP de teste",
+                    "num_area": 1.25,
+                    "des_condic": "Aguardando análise",
+                    "ind_status": "AT",
+                },
+            }],
+        }
+
+    monkeypatch.setattr(api, "query_features", fake_query)
+    result = api.property_themes("SP-3509502-ABCDEF", limit=100, offset=0)
+
+    assert calls[0][0] == "sp_campinas_app_app"
+    assert calls[0][1]["filters"] == {"cod_imovel": "SP-3509502-ABCDEF"}
+    assert calls[0][1]["include_geometry"] is True
+    assert result["source_total"] == 1
+    assert result["features"][0]["properties"]["declared_theme_area_ha"] == 1.25
