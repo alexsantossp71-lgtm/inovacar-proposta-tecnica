@@ -2,7 +2,7 @@ from app.mapbiomas_api import campinas_series
 
 
 def test_campinas_series_returns_complete_municipal_collection_11():
-    result = campinas_series()
+    result = campinas_series(start_year=1985, end_year=2025)
     assert result["ibge_code"] == "3509502"
     assert result["scope"] == "municipal"
     assert result["property_level"] is False
