@@ -150,7 +150,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
                 "status": "candidate",
                 "definition": "Área geométrica calculada a partir da união dos polígonos do perímetro CAR declarado.",
                 "caution": "É uma medida calculada da geometria declarada, não a área documental declarada no SICAR nem uma certificação fundiária.",
-                "measurement_method": "unioned_perimeter_geometry_epsg_5880",
+                "measurement_method": "unioned_perimeter_geometry_epsg_6933",
             })
 
     distance = re.search(
