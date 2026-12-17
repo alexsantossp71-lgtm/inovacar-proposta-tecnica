@@ -43,13 +43,15 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <div id="intentResult" aria-live="polite"></div>
 </section>
 <section id="researchWorkspace">
- <div class="workspace-head"><div><span class="eyebrow">RESULTADOS DA PESQUISA</span><h2>Imóveis identificados no território</h2><p class="muted" id="workspaceSummary"></p></div><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div>
  <div class="workspace-grid">
-  <section class="workspace-card"><div class="workspace-title"><h3>Mapa interativo dos imóveis</h3><span id="mapViewportStatus" class="muted">As geometrias serão carregadas conforme a área visível.</span></div><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
+  <section class="workspace-card"><div class="workspace-title"><h3>Mapa de Campinas</h3><span id="mapViewportStatus" class="muted">Carregando os imóveis do território…</span><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div><p class="muted" id="workspaceSummary"></p><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
   <aside class="workspace-card detail-card" id="propertyDetail" aria-live="polite" hidden><div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div></aside>
  </div>
  <section class="workspace-card bi-card" hidden><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
 </section>
+
+</main>
+<footer><p>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</p><p>Os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Os limites podem conter sobreposições. Confira a origem e a situação de cada registro. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p><p>O sistema consulta automaticamente perímetros públicos e cruza evidências temáticas disponíveis. A ausência de uma informação não significa inexistência do fenômeno no território.</p>
 <details class="panel legacy-tools">
 <summary>Ferramentas técnicas por camada (modo avançado)</summary>
 <p class="muted">Estas ferramentas antigas permanecem disponíveis para inspeção técnica e compatibilidade. Não são o fluxo principal de pesquisa do InovaCAR.</p>
@@ -100,8 +102,7 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona registros que compartilham o mesmo código entre os conjuntos migrados para o banco geográfico.</div>
 </section>
 </details>
-</main>
-<footer><p>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</p><p>Os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Os limites podem conter sobreposições. Confira a origem e a situação de cada registro. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p><p>O sistema consulta automaticamente perímetros públicos e cruza evidências temáticas disponíveis. A ausência de uma informação não significa inexistência do fenômeno no território.</p></footer>
+</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (() => {
