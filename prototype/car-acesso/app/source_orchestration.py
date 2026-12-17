@@ -202,6 +202,27 @@ def _public_environmental_catalog_sources() -> list[dict[str, Any]]:
                 "A Coleção 11 deve ser citada com sua versão e ano; revisões de coleção podem alterar a série histórica.",
             ],
         },
+        {
+            "source_id": "mapbiomas_municipal_statistics_collection_11",
+            "name": "MapBiomas · Estatísticas municipais · Coleção 11",
+            "provider": "Projeto MapBiomas",
+            "source_kind": "public_statistics_catalog_reference",
+            "catalog_url": "https://brasil.mapbiomas.org/downloads/estatisticas/",
+            "product_url": "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/",
+            "availability": "public_statistics_catalog_available_not_ingested",
+            "access_mode": "official_municipal_statistics_table_download",
+            "reference_year": 2025,
+            "time_series": {"start_year": 1985, "end_year": 2025},
+            "spatial_level": "municipality",
+            "unit": "ha",
+            "capabilities": ["municipal_land_cover_statistics", "environmental_bi_dashboard"],
+            "limitations": [
+                "A tabela estatística municipal ainda não foi baixada nem integrada ao aplicativo.",
+                "Os dados são estatísticas agregadas por município, classe e ano; não identificam imóveis rurais individuais nem substituem o raster para análises espaciais.",
+                "Validar código IBGE do município, versão, esquema, unidade e eventual desagregação por bioma antes de agregar ou comparar séries.",
+                "A Coleção 11 é classificação temática por sensoriamento remoto, não certificação de conformidade ambiental.",
+            ],
+        },
     ]
 
 
