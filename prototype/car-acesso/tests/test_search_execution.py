@@ -139,15 +139,27 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
 
 
 
-def test_execute_search_blocks_area_filter_until_source_unit_is_verified(monkeypatch):
-    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
-    result = search_intent_api.execute_search(
-        InterpretRequest(question="Encontre imóveis com mais de 80 hectares em Campinas")
-    )
-    assert result["execution_status"] == "blocked_by_unavailable_criteria"
-    area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
-    assert "unidade" in area_criterion["reason"]
-    assert "não foi confirmada documentalmente" in area_criterion["reason"]
+def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
+    polygon = {
+        "type": "Polygon",
+        "coordinates": [[[-47.06, -22.91], [-47.05, -22.91], [-47.05, -22.90],
+                         [-47.06, -22.90], [-47.06, -22.91]]],
+    }
+    features = [
+        {"geometry": polygon, "properties": {"cod_imovel": "CAR-AREA-1"}},
+        {"geometry": polygon, "properties": {"cod_imovel": "CAR-AREA-1"}},
+    ]
+    areas = search_intent_api._calculate_perimeter_area_ha(features)
+    assert 100 < areas["CAR-AREA-1"] < 130
+
+
+def test_calculate_perimeter_area_ha_rejects_invalid_geometry():
+    features = [{
+        "geometry": {"type": "Polygon", "coordinates": []},
+        "properties": {"cod_imovel": "CAR-AREA-2"},
+    }]
+    with pytest.raises(ValueError, match="vazia ou inválida"):
+        search_intent_api._calculate_perimeter_area_ha(features)
 
 
 
