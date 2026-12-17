@@ -190,7 +190,7 @@ def _public_environmental_catalog_sources() -> list[dict[str, Any]]:
             "annual_geotiff_url_template": "https://storage.googleapis.com/mapbiomas-public/initiatives/brasil/collection11/lulc/coverage/brazil_coverage/brazil_coverage-col11_{year}.tif",
             "availability": "public_catalog_available_not_ingested",
             "access_mode": "public_annual_geotiff_or_google_earth_engine_asset",
-            "public_geotiff_available_without_gee_account": true,
+            "public_geotiff_available_without_gee_account": True,
             "reference_year": 2025,
             "time_series": {"start_year": 1985, "end_year": 2025},
             "nominal_resolution_m": 30,
