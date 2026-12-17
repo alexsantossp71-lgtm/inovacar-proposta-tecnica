@@ -69,4 +69,4 @@ def test_semantic_sources_endpoint_combines_configured_adapters_and_registered_l
     assert datasets["sp_campinas_hidrografia"]["coverage_candidate"]["municipality"] == "Campinas"
     assert datasets["sp_campinas_hidrografia"]["coverage_metadata_status"] == "validated"
     assert payload["administrative_boundary_sources"][0]["source_id"] == "ibge_intramunicipal_boundaries_2022"
-    assert payload["source_count"] == 4
+    assert payload["source_count"] == 6
