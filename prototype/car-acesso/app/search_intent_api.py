@@ -748,13 +748,19 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         source_selection["failed_sources"] = failed_sources
         source_selection["executed_enrichment_sources"] = executed_enrichment_sources
         try:
-            municipality_uf = resolve_municipality_uf(municipality)
-            if "ibama_car_arcgis" not in selected_primary_ids:
-                raise RuntimeError("Nenhuma fonte primária de perímetros compatível foi selecionada.")
-            source_selection["execution_started"] = True
-            attempted_sources.append("ibama_car_arcgis")
+            if app_filter_requested and not app_declared_codes:
+                # A camada APP foi consultada integralmente e não contém códigos CAR.
+                # Não há motivo para baixar todos os perímetros do município.
+                perimeter_source = "IBAMA · CAR_NACIONAL · perímetros (filtro APP vazio; consulta dispensada)"
+                source_total = 0
+            else:
+                municipality_uf = resolve_municipality_uf(municipality)
+                if "ibama_car_arcgis" not in selected_primary_ids:
+                    raise RuntimeError("Nenhuma fonte primária de perímetros compatível foi selecionada.")
+                source_selection["execution_started"] = True
+                attempted_sources.append("ibama_car_arcgis")
             offset = 0
-            while offset < max_perimeters:
+            while offset < max_perimeters and not (app_filter_requested and not app_declared_codes):
                 page = fetch_arcgis_property_perimeters(
                     municipality, uf=municipality_uf, status=status_code,
                     limit=page_size, offset=offset, timeout=20,
