@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9", "httpx>=0.27,<1"]
+dev = ["pytest>=8,<9", "httpx>=0.27,<1", "openpyxl>=3.1,<4"]
 postgres = ["psycopg[binary]>=3.2,<4"]
 data = ["google-cloud-bigquery>=3.25,<4"]
 
