@@ -64,3 +64,28 @@ def test_export_rejects_negative_area(tmp_path):
 def test_export_rejects_empty_result(tmp_path):
     with pytest.raises(ExportError, match="não retornou registros"):
         write_validated_export([], tmp_path / "empty.csv")
+
+
+def test_export_rejects_non_finite_area(tmp_path):
+    for invalid in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ExportError, match="não finita"):
+            write_validated_export([_row(area=invalid)], tmp_path / "invalid.csv")
+
+
+def test_export_rejects_missing_biome_or_class(tmp_path):
+    for field in ("bioma", "id_classe"):
+        row = _row()
+        row[field] = ""
+        with pytest.raises(ExportError, match="obrigatórios"):
+            write_validated_export([row], tmp_path / f"missing-{field}.csv")
+
+
+def test_export_rejects_duplicate_dimension_rows(tmp_path):
+    row = _row()
+    with pytest.raises(ExportError, match="duplicada"):
+        write_validated_export([row, row], tmp_path / "duplicate.csv")
+
+
+def test_export_does_not_publish_misleading_cross_year_total(tmp_path):
+    result = write_validated_export([_row()], tmp_path / "campinas.csv")
+    assert "area_ha_sum_across_years_biomes_and_classes" not in result
