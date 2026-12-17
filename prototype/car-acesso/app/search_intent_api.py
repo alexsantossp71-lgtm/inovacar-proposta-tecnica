@@ -758,6 +758,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 page = fetch_arcgis_property_perimeters(
                     municipality, uf=municipality_uf, status=status_code,
                     limit=page_size, offset=offset, timeout=20,
+                    property_codes=sorted(app_declared_codes) if app_filter_requested else None,
                 )
                 if "ibama_car_arcgis" not in executed_sources:
                     executed_sources.append("ibama_car_arcgis")
@@ -914,6 +915,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "thematic_truncated": thematic_truncated,
                 "thematic_geometry_deferred": app_filter_requested,
                 "property_perimeter_total_matched": raw_perimeter_source_total,
+                "property_perimeter_query_scope": "declared_app_car_codes" if app_filter_requested else "municipality",
+                "property_code_filter_count": len(app_declared_codes) if app_filter_requested else None,
                 "property_perimeter_returned_count": raw_perimeter_returned_count,
                 "property_perimeter_filtered_count": perimeter_returned,
                 "declared_app_filter": ({
