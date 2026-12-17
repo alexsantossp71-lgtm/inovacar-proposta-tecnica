@@ -66,7 +66,7 @@ MapBiomas é classificação temática por pixel, não perímetro cadastral, del
 | MapBiomas Coleção 11 — estatísticas municipais | Produto oficial listado; arquivo candidato e link Google Drive identificados via catálogo intermediário BBSIA/ENAP; licença do XLSX específico ainda requer confirmação | Script de aquisição/inspeção integrado; captura real, integridade, esquema, código IBGE e carga no BI pendentes |
 | IBGE — distritos 2022 | Fonte oficial catalogada; importação testada em PostGIS temporário | A presença em banco temporário não comprova carga no Supabase de produção |
 
-## Licença e atribuição\n\nA página oficial de estatísticas informa uso público, aberto e gratuito mediante referência, com indicação de CC BY 4.0. Cada captura deve preservar a atribuição exigida e registrar a versão efetivamente baixada.\n\n## Critérios para liberar uma camada no aplicativo
+## Licença e atribuição\n\nOs materiais oficiais recentes da Coleção 11 consultados declaram uso público, aberto e gratuito sob Creative Commons CC-BY, com citação obrigatória da fonte. Para o arquivo XLSX municipal específico, a versão exata da licença ainda deve ser confirmada no próprio arquivo ou em página oficial vigente; não presumir CC BY 4.0 apenas com base em catálogos intermediários. Cada captura deve preservar a atribuição exigida e registrar a versão efetivamente baixada.\n\n## Critérios para liberar uma camada no aplicativo
 
 - Cobertura de Campinas comprovada com limite territorial oficial.
 - Arquivo íntegro e esquema documentado.
