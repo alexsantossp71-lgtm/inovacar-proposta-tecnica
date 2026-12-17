@@ -203,22 +203,48 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
         })
 
     adapters = _remote_adapters()
+    # O catálogo deve refletir o PostGIS real: o status "publicado, não importado"
+    # fica desatualizado assim que a malha é registrada no banco.
+    district_candidates = []
+    for dataset in datasets:
+        fields = _field_names(dataset)
+        if (
+            dataset.get("source_name") == "IBGE · Malha de Distritos · Censo Demográfico 2022"
+            and dataset.get("source_version") == "Censo Demográfico 2022 · malha distrital por UF · SP"
+            and dataset.get("geometry_column")
+            and {"cd_mun", "cd_dist", "nm_dist"}.issubset({field.casefold() for field in fields})
+        ):
+            district_candidates.append(dataset)
+
+    district_availability = (
+        "registered_in_postgis" if len(district_candidates) == 1
+        else "ambiguous_multiple_registered_layers" if len(district_candidates) > 1
+        else "published_not_ingested"
+    )
+    district_dataset = district_candidates[0] if len(district_candidates) == 1 else None
     administrative_boundary_sources = [{
         "source_id": "ibge_intramunicipal_boundaries_2022",
         "name": "IBGE · Malha de Distritos, Subdistritos e Bairros · Censo 2022",
         "provider": "IBGE",
         "source_kind": "official_dataset_catalog_entry",
         "service_type": "geopackage_download",
-        "source_url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/",
-        "availability": "published_not_ingested",
+        "source_url": (
+            district_dataset.get("source_url") if district_dataset
+            else "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/gpkg/UF/SP/"
+        ),
+        "availability": district_availability,
+        "registered_dataset_id": district_dataset.get("dataset_id") if district_dataset else None,
+        "registered_row_count": district_dataset.get("row_count") if district_dataset else None,
+        "registered_srid": district_dataset.get("srs_id") if district_dataset else None,
+        "captured_at": district_dataset.get("captured_at") if district_dataset else None,
         "reference_year": 2022,
         "coverage": {"scope": "state", "uf": "SP", "municipality_code": "3509502"},
         "capabilities": ["district_boundary", "subdistrict_boundary", "census_neighborhood_reference"],
         "limitations": [
-            "A publicação do arquivo não significa que os polígonos estejam carregados no PostGIS.",
-            "A malha do Censo 2022 precisa ser confrontada com a divisão administrativa e a legislação municipal vigente antes de ser usada como limite atual.",
+            "A presença no PostGIS comprova registro da camada, não validação dos limites pela legislação municipal vigente.",
+            "A malha do Censo 2022 deve ser confrontada com a divisão administrativa e a legislação municipal antes de ser usada como limite atual.",
             "Bairros estatísticos, distritos, subdistritos, subprefeituras e regiões administrativas não são conceitos intercambiáveis.",
-            "Não recortar automaticamente Sousas, Joaquim Egídio ou Barão Geraldo até importar, inspecionar e validar a feição específica.",
+            "A camada é referência estatística; não habilita automaticamente filtros territoriais de imóveis.",
         ],
     }]
     return {
@@ -235,7 +261,14 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
             "Fontes configuradas ou registradas não comprovam disponibilidade, atualidade ou cobertura integral.",
             "Município só pode ser inferido de metadados explícitos, completos e validados; nome de arquivo e ID não provam cobertura.",
             "Uma fonte só pode ser selecionada para execução quando localidade, atributos, geometria e método forem compatíveis.",
-            "A malha intramunicipal do IBGE está catalogada como publicada, mas permanece fora da execução até ser ingerida e validada.",
+            (
+                "A malha distrital do IBGE está registrada no PostGIS como referência estatística; "
+                "isso não valida seus limites perante a legislação municipal."
+                if district_availability == "registered_in_postgis"
+                else "A malha intramunicipal do IBGE está publicada, mas ainda não foi registrada no PostGIS."
+                if district_availability == "published_not_ingested"
+                else "Há múltiplas camadas distritais IBGE registradas; a fonte precisa ser desambiguada antes do uso."
+            ),
         ],
     }
 
