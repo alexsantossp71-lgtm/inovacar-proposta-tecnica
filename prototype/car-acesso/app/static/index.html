@@ -175,7 +175,8 @@ function applyBiFilter(kind,value){
   if(kind==="status")match=String(p.status_imovel||profile?.declared_status||"Não informada")===value;
   if(kind==="municipality")match=String(p.municipio||profile?.municipio||"Não informado")===value;
   if(kind==="area"){
-   const area=Number(p.perimeter_area_ha??profile?.perimeter_area_ha??p.declared_area_ha??profile?.declared_area_ha);
+   const rawArea=p.perimeter_area_ha??profile?.perimeter_area_ha;
+   const area=rawArea==null?Number.NaN:Number(rawArea);
    const bands={"Até 10 ha":area<=10,"10–50 ha":area>10&&area<=50,"50–100 ha":area>50&&area<=100,"100–500 ha":area>100&&area<=500,"Acima de 500 ha":area>500};
    match=Number.isFinite(area)&&!!bands[value];
   }
