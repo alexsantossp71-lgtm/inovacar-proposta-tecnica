@@ -261,27 +261,55 @@ async function loadVisiblePerimeters(){
   if(sequence!==smartViewportSequence)return;
   if(smartFeatureLayer){smartFeatureLayer.remove();smartFeatureLayer=null;}
   const features=payload.features||[];
-  smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
-   renderer:L.canvas(),
-   filter:f=>!!(f.geometry&&f.properties),
-   style:()=>{
-    const zoom=smartMap.getZoom();
-    // Simplificação cartográfica apenas no renderizador Leaflet; a geometria/API/BI permanecem intactas.
-    const smoothFactor=zoom<11?3:zoom<14?1.8:0.8;
-    return {color:"#174ea6",weight:zoom<11?1:1.5,fillColor:"#3d85d8",fillOpacity:.14,smoothFactor};
-   },
-   onEachFeature:(feature,layer)=>{
-    const p=feature.properties||{},code=String(p.cod_imovel||""),profile=smartProfilesByCode.get(code);
-    const summary="<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||profile?.municipio||"Não informado")+"<br><b>Área declarada:</b> Não confirmada em hectares<br><b>Situação:</b> "+esc(p.status_imovel||profile?.declared_status||"Não informada");
-    layer.bindTooltip(summary,{sticky:true,direction:"top",className:"property-hover"});
-    layer.on("click",()=>{
-     if(profile)showPropertyDetail(profile);
-     else showPropertyDetail({cod_imovel:code,municipio:p.municipio,uf:p.uf,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"Fonte não informada"],perimeter_available:true});
-     smartFeatureLayer.eachLayer(other=>{if(other.setStyle){const op=other.feature.properties||{};other.setStyle({weight:String(op.cod_imovel)===code?3:1.5,fillOpacity:String(op.cod_imovel)===code?0.28:0.14});}});
+  const zoom=smartMap.getZoom(),showIndividualPolygons=zoom>=12;
+  if(showIndividualPolygons){
+   smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
+    renderer:L.canvas(),
+    filter:f=>!!(f.geometry&&f.properties),
+    style:()=>({color:"#174ea6",weight:1.5,fillColor:"#3d85d8",fillOpacity:.14,smoothFactor:smartMap.getZoom()<14?1.8:0.8}),
+    onEachFeature:(feature,layer)=>{
+     const p=feature.properties||{},code=String(p.cod_imovel||""),profile=smartProfilesByCode.get(code);
+     const summary="<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||profile?.municipio||"Não informado")+"<br><b>Área declarada:</b> Não confirmada em hectares<br><b>Situação:</b> "+esc(p.status_imovel||profile?.declared_status||"Não informada");
+     layer.bindTooltip(summary,{sticky:true,direction:"top",className:"property-hover"});
+     layer.on("click",()=>{
+      if(profile)showPropertyDetail(profile);
+      else showPropertyDetail({cod_imovel:code,municipio:p.municipio,uf:p.uf,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"Fonte não informada"],perimeter_available:true});
+      smartFeatureLayer.eachLayer(other=>{if(other.setStyle){const op=other.feature.properties||{};other.setStyle({weight:String(op.cod_imovel)===code?3:1.5,fillOpacity:String(op.cod_imovel)===code?0.28:0.14});}});
+     });
+    }
+   }).addTo(smartMap);
+  }else{
+   // Agrupa por proximidade visual; cada código CAR conta uma única vez no agrupamento.
+   const groups=new Map();
+   features.filter(f=>f.geometry&&f.properties&&f.properties.cod_imovel).forEach(feature=>{
+    const code=String(feature.properties.cod_imovel),bounds=L.geoJSON(feature).getBounds();
+    if(!bounds.isValid())return;
+    const point=smartMap.latLngToLayerPoint(bounds.getCenter()),cell=Math.floor(point.x/64)+":"+Math.floor(point.y/64);
+    if(!groups.has(cell))groups.set(cell,{codes:new Map(),bounds:L.latLngBounds(bounds)});
+    const group=groups.get(cell);group.codes.set(code,feature);group.bounds.extend(bounds);
+   });
+   const markers=[];
+   groups.forEach(group=>{
+    const entries=Array.from(group.codes.entries()),count=entries.length,marker=L.circleMarker(group.bounds.getCenter(),{radius:count>99?19:count>9?16:13,color:"#fff",weight:2,fillColor:"#174ea6",fillOpacity:.92});
+    marker.bindTooltip(count.toLocaleString("pt-BR")+" imóvel(is) agrupados",{direction:"top"});
+    marker.bindPopup('<div><b>'+count.toLocaleString("pt-BR")+' imóvel(is) próximos</b><p>Amplie o mapa ou escolha um imóvel:</p>'+entries.slice(0,30).map(([code])=>'<button type="button" data-car-code="'+esc(code)+'" style="display:block;margin:4px 0">'+esc(code)+'</button>').join("")+(count>30?'<p>Lista limitada aos primeiros 30 códigos.</p>':'')+'</div>');
+    marker.on("click",()=>{
+     if(count===1){const [code,feature]=entries[0],profile=smartProfilesByCode.get(code);if(profile)showPropertyDetail(profile);else showPropertyDetail({cod_imovel:code,municipio:feature.properties.municipio,uf:feature.properties.uf,declared_status:feature.properties.status_imovel,thematic_feature_count:0,themes:[],sources:[feature.properties.source_file||"Fonte não informada"],perimeter_available:true});}
+     else if(smartMap.getZoom()<17)smartMap.fitBounds(group.bounds,{padding:[24,24],maxZoom:17});
     });
-   }
-  }).addTo(smartMap);
-  $("mapViewportStatus").textContent=Number(payload.returned_count||0).toLocaleString("pt-BR")+" perímetros na área visível"+(payload.has_more?" (há mais; aproxime o mapa para refinar).":".")+" As geometrias fora da tela não foram carregadas.";
+    marker.on("popupopen",event=>event.popup.getElement().querySelectorAll("[data-car-code]").forEach(button=>button.addEventListener("click",()=>{
+     const code=button.getAttribute("data-car-code"),profile=smartProfilesByCode.get(code),feature=entries.find(item=>item[0]===code)?.[1];
+     if(profile)showPropertyDetail(profile);else if(feature)showPropertyDetail({cod_imovel:code,municipio:feature.properties.municipio,uf:feature.properties.uf,declared_status:feature.properties.status_imovel,thematic_feature_count:0,themes:[],sources:[feature.properties.source_file||"Fonte não informada"],perimeter_available:true});
+     smartMap.closePopup();
+    })));
+    markers.push(marker);
+   });
+   smartFeatureLayer=L.featureGroup(markers).addTo(smartMap);
+  }
+  const uniqueCodes=new Set(features.filter(f=>f.properties?.cod_imovel).map(f=>String(f.properties.cod_imovel))).size;
+  $("mapViewportStatus").textContent=showIndividualPolygons
+   ?Number(payload.returned_count||0).toLocaleString("pt-BR")+" perímetros individuais na área visível"+(payload.has_more?" (há mais; aproxime o mapa para refinar).":".")
+   :groups.size.toLocaleString("pt-BR")+" agrupamentos visuais representando "+uniqueCodes.toLocaleString("pt-BR")+" imóveis. Amplie para ver perímetros individuais."+(payload.has_more?" Há mais registros; aproxime o mapa para refinar.":"");
  }catch(error){
   if(error.name!=="AbortError"&&sequence===smartViewportSequence)$("mapViewportStatus").textContent=error.message;
  }
