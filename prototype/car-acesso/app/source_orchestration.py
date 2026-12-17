@@ -154,6 +154,52 @@ def _remote_adapters() -> list[dict[str, Any]]:
     ]
 
 
+def _public_environmental_catalog_sources() -> list[dict[str, Any]]:
+    """Public thematic references; catalog presence never implies local ingestion."""
+    return [
+        {
+            "source_id": "sicar_public_environmental_themes",
+            "name": "SICAR · Dados abertos do CAR · temas ambientais declarados",
+            "provider": "Serviço Florestal Brasileiro / SICAR",
+            "source_kind": "official_public_catalog_reference",
+            "catalog_url": "https://consulta.car.gov.br/",
+            "availability": "public_catalog_available_not_ingested",
+            "access_mode": "public_download_portal",
+            "reference_scope": "Brazil",
+            "themes": [
+                "app", "legal_reserve", "native_vegetation", "consolidated_area",
+                "restricted_use", "fallow_area", "administrative_easement",
+            ],
+            "capabilities": ["declared_environmental_themes", "public_download"],
+            "limitations": [
+                "A referência do catálogo não comprova que cada tema esteja baixado ou carregado no PostGIS.",
+                "Os temas do CAR representam informações declaradas no cadastro e não certificam situação ambiental, domínio ou posse.",
+                "Cada arquivo deve ser verificado quanto a versão, data, cobertura municipal, licença, CRS, esquema e integridade antes da ingestão.",
+            ],
+        },
+        {
+            "source_id": "mapbiomas_land_cover_collection_11",
+            "name": "MapBiomas · Cobertura e Uso da Terra · Coleção 11",
+            "provider": "Projeto MapBiomas",
+            "source_kind": "public_remote_raster_catalog_reference",
+            "catalog_url": "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/",
+            "asset_id": "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3",
+            "availability": "public_catalog_available_not_ingested",
+            "access_mode": "google_earth_engine_public_asset",
+            "reference_year": 2025,
+            "time_series": {"start_year": 1985, "end_year": 2025},
+            "nominal_resolution_m": 30,
+            "capabilities": ["land_cover_classification", "land_use_history", "raster_overlay_candidate"],
+            "limitations": [
+                "O asset público do Earth Engine ainda não está integrado nem armazenado no PostGIS deste aplicativo.",
+                "O acesso operacional via Earth Engine depende da configuração de uma conta/projeto compatível.",
+                "A classificação é temática por pixel e não equivale a delimitação cadastral de APP, Reserva Legal ou imóvel rural.",
+                "A Coleção 11 deve ser citada com sua versão e ano; revisões de coleção podem alterar a série histórica.",
+            ],
+        },
+    ]
+
+
 def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
     """Build registry entries from persisted metadata plus configured adapters."""
     local_sources: list[dict[str, Any]] = []
@@ -203,6 +249,7 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
         })
 
     adapters = _remote_adapters()
+    environmental_reference_sources = _public_environmental_catalog_sources()
     # O catálogo deve refletir o PostGIS real: o status "publicado, não importado"
     # fica desatualizado assim que a malha é registrada no banco.
     district_candidates = []
@@ -250,13 +297,15 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "version": "1.1.0",
         "selection_mode": "deterministic_metadata_and_capability_match",
-        "source_count": len(adapters) + len(local_sources) + len(administrative_boundary_sources),
+        "source_count": len(adapters) + len(local_sources) + len(administrative_boundary_sources) + len(environmental_reference_sources),
         "remote_adapter_count": len(adapters),
         "registered_dataset_count": len(local_sources),
         "administrative_boundary_source_count": len(administrative_boundary_sources),
+        "environmental_reference_source_count": len(environmental_reference_sources),
         "remote_adapters": adapters,
         "registered_datasets": local_sources,
         "administrative_boundary_sources": administrative_boundary_sources,
+        "environmental_reference_sources": environmental_reference_sources,
         "notices": [
             "Fontes configuradas ou registradas não comprovam disponibilidade, atualidade ou cobertura integral.",
             "Município só pode ser inferido de metadados explícitos, completos e validados; nome de arquivo e ID não provam cobertura.",
