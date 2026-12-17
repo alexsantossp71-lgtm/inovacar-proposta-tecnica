@@ -307,6 +307,29 @@ def _build_research_bi(
         municipality_counts[municipality] = municipality_counts.get(municipality, 0) + 1
 
     loaded = len(profiles)
+    area_values = [
+        float(profile["perimeter_area_ha"])
+        for profile in profiles
+        if profile.get("perimeter_area_ha") is not None
+    ]
+    area_bins = {
+        "Até 10 ha": 0,
+        "10–50 ha": 0,
+        "50–100 ha": 0,
+        "100–500 ha": 0,
+        "Acima de 500 ha": 0,
+    }
+    for area_value in area_values:
+        if area_value <= 10:
+            area_bins["Até 10 ha"] += 1
+        elif area_value <= 50:
+            area_bins["10–50 ha"] += 1
+        elif area_value <= 100:
+            area_bins["50–100 ha"] += 1
+        elif area_value <= 500:
+            area_bins["100–500 ha"] += 1
+        else:
+            area_bins["Acima de 500 ha"] += 1
     return {
         "scope": "complete_result_set" if complete else "returned_subset",
         "source_total": source_total,
@@ -330,7 +353,11 @@ def _build_research_bi(
             "available": any(profile.get("perimeter_area_ha") is not None for profile in profiles),
             "unit": "ha",
             "method": "união dos polígonos do perímetro CAR em EPSG:5880",
-            "distribution": [],
+            "distribution": [
+                {"label": label, "count": count, "denominator": len(area_values)}
+                for label, count in area_bins.items() if count
+            ],
+            "measured_properties": len(area_values),
             "reason": (
                 "Área geométrica calculada da geometria declarada; não equivale à área documental declarada no SICAR."
                 if any(profile.get("perimeter_area_ha") is not None for profile in profiles)
