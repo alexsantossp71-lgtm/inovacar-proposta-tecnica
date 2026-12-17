@@ -59,7 +59,8 @@ def test_registry_never_uses_filename_as_coverage_evidence():
     assert datasets["sp_campinas_hidrografia"]["coverage_metadata_status"] == "missing"
     assert datasets["opaque_layer"]["coverage_candidate"] is None
     assert registry["administrative_boundary_sources"][0]["availability"] == "published_not_ingested"
-    assert registry["source_count"] == 5
+    assert registry["source_count"] == 7
+    assert registry["environmental_reference_source_count"] == 2
 
 
 def test_registry_accepts_explicit_validated_official_coverage():
@@ -261,3 +262,20 @@ def test_registry_flags_multiple_ibge_district_layers_as_ambiguous():
     assert source["availability"] == "ambiguous_multiple_registered_layers"
     assert source["registered_dataset_id"] is None
     assert any("múltiplas camadas" in notice for notice in registry["notices"])
+
+
+def test_registry_catalogs_public_environmental_sources_without_claiming_ingestion():
+    registry = build_source_registry([])
+    sources = {item["source_id"]: item for item in registry["environmental_reference_sources"]}
+
+    sicar = sources["sicar_public_environmental_themes"]
+    assert sicar["availability"] == "public_catalog_available_not_ingested"
+    assert {"app", "legal_reserve", "native_vegetation"}.issubset(set(sicar["themes"]))
+    assert any("declaradas" in limitation for limitation in sicar["limitations"])
+
+    mapbiomas = sources["mapbiomas_land_cover_collection_11"]
+    assert mapbiomas["availability"] == "public_catalog_available_not_ingested"
+    assert mapbiomas["reference_year"] == 2025
+    assert mapbiomas["nominal_resolution_m"] == 30
+    assert mapbiomas["asset_id"].startswith("projects/mapbiomas-public/")
+    assert any("não equivale" in limitation for limitation in mapbiomas["limitations"])
