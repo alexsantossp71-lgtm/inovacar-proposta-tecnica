@@ -154,6 +154,78 @@ def _remote_adapters() -> list[dict[str, Any]]:
     ]
 
 
+def _public_environmental_catalog_sources() -> list[dict[str, Any]]:
+    """Public thematic references; catalog presence never implies local ingestion."""
+    return [
+        {
+            "source_id": "sicar_public_environmental_themes",
+            "name": "SICAR · Dados abertos do CAR · temas ambientais declarados",
+            "provider": "Serviço Florestal Brasileiro / SICAR",
+            "source_kind": "official_public_catalog_reference",
+            "catalog_url": "https://consulta.car.gov.br/",
+            "geoservices_catalog_url": "https://consulta.car.gov.br/geoservices",
+            "availability": "public_catalog_available_not_ingested",
+            "access_mode": "public_download_portal_and_geoservices_catalog",
+            "update_frequency": "monthly_public_portal_statement",
+            "reference_scope": "Brazil",
+            "themes": [
+                "app", "legal_reserve", "native_vegetation", "consolidated_area",
+                "restricted_use", "fallow_area", "administrative_easement",
+            ],
+            "capabilities": ["declared_environmental_themes", "public_download"],
+            "limitations": [
+                "O Consulta Pública disponibiliza catálogo de geosserviços e downloads públicos; a existência do serviço não comprova que o endpoint esteja estável, sem restrições ou pronto para ingestão automatizada.",
+                "A referência do catálogo não comprova que cada tema esteja baixado ou carregado no PostGIS.",
+                "Os temas do CAR representam informações declaradas no cadastro e não certificam situação ambiental, domínio ou posse.",
+                "Cada arquivo deve ser verificado quanto a versão, data, cobertura municipal, licença, CRS, esquema e integridade antes da ingestão.",
+            ],
+        },
+        {
+            "source_id": "mapbiomas_land_cover_collection_11",
+            "name": "MapBiomas · Cobertura e Uso da Terra · Coleção 11",
+            "provider": "Projeto MapBiomas",
+            "source_kind": "public_remote_raster_catalog_reference",
+            "catalog_url": "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/",
+            "asset_id": "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3",
+            "annual_geotiff_url_template": "https://storage.googleapis.com/mapbiomas-public/initiatives/brasil/collection11/lulc/coverage/brazil_coverage/brazil_coverage-col11_{year}.tif",
+            "availability": "public_catalog_available_not_ingested",
+            "access_mode": "public_annual_geotiff_or_google_earth_engine_asset",
+            "public_geotiff_available_without_gee_account": True,
+            "reference_year": 2025,
+            "time_series": {"start_year": 1985, "end_year": 2025},
+            "nominal_resolution_m": 30,
+            "capabilities": ["land_cover_classification", "land_use_history", "raster_overlay_candidate"],
+            "limitations": [
+                "O GeoTIFF anual público é disponibilizado em escala nacional; o recorte de Campinas, validação do arquivo e armazenamento local ainda precisam ser implementados.",
+                "O acesso ao asset via Earth Engine depende de conta/projeto compatível; o GeoTIFF público é uma alternativa que não exige essa conta, mas pode exigir transferência e processamento de arquivo grande.",
+                "A classificação é temática por pixel e não equivale a delimitação cadastral de APP, Reserva Legal ou imóvel rural.",
+                "A Coleção 11 deve ser citada com sua versão e ano; revisões de coleção podem alterar a série histórica.",
+            ],
+        },
+        {
+            "source_id": "mapbiomas_municipal_statistics_collection_11",
+            "name": "MapBiomas · Estatísticas municipais · Coleção 11",
+            "provider": "Projeto MapBiomas",
+            "source_kind": "public_statistics_catalog_reference",
+            "catalog_url": "https://brasil.mapbiomas.org/downloads/estatisticas/",
+            "product_url": "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/",
+            "availability": "public_statistics_catalog_available_not_ingested",
+            "access_mode": "official_municipal_statistics_table_download",
+            "reference_year": 2025,
+            "time_series": {"start_year": 1985, "end_year": 2025},
+            "spatial_level": "municipality",
+            "unit": "ha",
+            "capabilities": ["municipal_land_cover_statistics", "environmental_bi_dashboard"],
+            "limitations": [
+                "A tabela estatística municipal ainda não foi baixada nem integrada ao aplicativo.",
+                "Os dados são estatísticas agregadas por município, classe e ano; não identificam imóveis rurais individuais nem substituem o raster para análises espaciais.",
+                "Validar código IBGE do município, versão, esquema, unidade e eventual desagregação por bioma antes de agregar ou comparar séries.",
+                "A Coleção 11 é classificação temática por sensoriamento remoto, não certificação de conformidade ambiental.",
+            ],
+        },
+    ]
+
+
 def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
     """Build registry entries from persisted metadata plus configured adapters."""
     local_sources: list[dict[str, Any]] = []
@@ -203,6 +275,7 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
         })
 
     adapters = _remote_adapters()
+    environmental_reference_sources = _public_environmental_catalog_sources()
     # O catálogo deve refletir o PostGIS real: o status "publicado, não importado"
     # fica desatualizado assim que a malha é registrada no banco.
     district_candidates = []
@@ -250,13 +323,15 @@ def build_source_registry(datasets: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "version": "1.1.0",
         "selection_mode": "deterministic_metadata_and_capability_match",
-        "source_count": len(adapters) + len(local_sources) + len(administrative_boundary_sources),
+        "source_count": len(adapters) + len(local_sources) + len(administrative_boundary_sources) + len(environmental_reference_sources),
         "remote_adapter_count": len(adapters),
         "registered_dataset_count": len(local_sources),
         "administrative_boundary_source_count": len(administrative_boundary_sources),
+        "environmental_reference_source_count": len(environmental_reference_sources),
         "remote_adapters": adapters,
         "registered_datasets": local_sources,
         "administrative_boundary_sources": administrative_boundary_sources,
+        "environmental_reference_sources": environmental_reference_sources,
         "notices": [
             "Fontes configuradas ou registradas não comprovam disponibilidade, atualidade ou cobertura integral.",
             "Município só pode ser inferido de metadados explícitos, completos e validados; nome de arquivo e ID não provam cobertura.",
