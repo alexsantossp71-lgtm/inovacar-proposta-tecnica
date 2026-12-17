@@ -64,3 +64,9 @@ def test_export_rejects_negative_area(tmp_path):
 def test_export_rejects_empty_result(tmp_path):
     with pytest.raises(ExportError, match="não retornou registros"):
         write_validated_export([], tmp_path / "empty.csv")
+
+
+@pytest.mark.parametrize("area", [float("nan"), float("inf"), float("-inf")])
+def test_export_rejects_non_finite_area(area, tmp_path):
+    with pytest.raises(ExportError, match="não finita"):
+        write_validated_export([_row(area=area)], tmp_path / "invalid.csv")
