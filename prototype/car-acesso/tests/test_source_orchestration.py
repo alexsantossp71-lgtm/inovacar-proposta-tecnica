@@ -285,7 +285,10 @@ def test_registry_catalogs_public_environmental_sources_without_claiming_ingesti
     assert any("não equivale" in limitation for limitation in mapbiomas["limitations"])
 
     municipal_stats = sources["mapbiomas_municipal_statistics_collection_11"]
-    assert municipal_stats["availability"] == "public_statistics_catalog_available_not_ingested"
+    assert municipal_stats["availability"] == "public_catalog_listed_download_action_unresolved"
+    assert municipal_stats["catalog_listing"] == "Biomas, Estados e Municípios · Cobertura 30m · Coleção 11"
+    assert municipal_stats["source_license"] == "CC BY 4.0 · atribuição obrigatória"
+    assert municipal_stats["access_mode"] == "official_statistics_catalog_ui_download_pending_direct_asset_resolution"
     assert municipal_stats["spatial_level"] == "municipality"
     assert municipal_stats["unit"] == "ha"
     assert "municipal_land_cover_statistics" in municipal_stats["capabilities"]
