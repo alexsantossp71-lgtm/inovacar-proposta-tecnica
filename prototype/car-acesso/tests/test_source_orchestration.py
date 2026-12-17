@@ -221,3 +221,43 @@ def test_declared_app_filter_selects_theme_layer_without_claiming_complete_bound
     assert app_source["role"] == "declared_theme_filter"
     assert app_source["method"] == "municipality_attribute_and_car_code_join"
     assert app_source["coverage_evidence"] == "municipality_attribute_filter_only"
+
+
+def _ibge_district_dataset(dataset_id="ibge_sp_districts_2022"):
+    dataset = _dataset(
+        dataset_id,
+        "SP_distritos_CD2022.gpkg",
+        fields=["CD_MUN", "CD_DIST", "NM_DIST"],
+    )
+    dataset.update({
+        "source_name": "IBGE · Malha de Distritos · Censo Demográfico 2022",
+        "source_version": "Censo Demográfico 2022 · malha distrital por UF · SP",
+        "source_url": "https://example.invalid/SP_distritos_CD2022.gpkg",
+        "row_count": 1160,
+        "srs_id": 4674,
+    })
+    return dataset
+
+
+def test_registry_reports_ibge_district_layer_as_registered_when_present_in_postgis():
+    registry = build_source_registry([_ibge_district_dataset()])
+
+    source = registry["administrative_boundary_sources"][0]
+    assert source["availability"] == "registered_in_postgis"
+    assert source["registered_dataset_id"] == "ibge_sp_districts_2022"
+    assert source["registered_row_count"] == 1160
+    assert source["registered_srid"] == 4674
+    assert "não validação dos limites" in source["limitations"][0]
+    assert any("registrada no PostGIS" in notice for notice in registry["notices"])
+
+
+def test_registry_flags_multiple_ibge_district_layers_as_ambiguous():
+    registry = build_source_registry([
+        _ibge_district_dataset("ibge_sp_districts_2022_a"),
+        _ibge_district_dataset("ibge_sp_districts_2022_b"),
+    ])
+
+    source = registry["administrative_boundary_sources"][0]
+    assert source["availability"] == "ambiguous_multiple_registered_layers"
+    assert source["registered_dataset_id"] is None
+    assert any("múltiplas camadas" in notice for notice in registry["notices"])
