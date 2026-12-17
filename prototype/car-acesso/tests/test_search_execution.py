@@ -151,6 +151,7 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
     from contextlib import contextmanager
 
     index_calls = []
+    perimeter_calls = {}
     app_metadata = {
         "dataset_id": "sp_campinas_app_app",
         "file_name": "SP_Campinas_APP.gpkg",
@@ -201,7 +202,7 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
         }
 
     def fake_perimeters(municipality, **kwargs):
-        calls["property_codes"] = kwargs.get("property_codes")
+        perimeter_calls["property_codes"] = kwargs.get("property_codes")
         return {
             "features": [
                 {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []},
@@ -228,7 +229,7 @@ def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monk
     )
     assert result["execution_status"] == "completed_with_limits"
     assert index_calls == [("sp_campinas_app_app", "Campinas", 10000)]
-    assert calls["property_codes"] == ["CAR-APP-1"]
+    assert perimeter_calls["property_codes"] == ["CAR-APP-1"]
     assert result["results"]["property_perimeter_query_scope"] == "declared_app_car_codes"
     assert result["results"]["property_code_filter_count"] == 1
     assert result["results"]["property_perimeter_total_matched"] == 2
