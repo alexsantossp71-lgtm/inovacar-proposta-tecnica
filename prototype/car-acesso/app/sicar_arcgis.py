@@ -82,6 +82,7 @@ def fetch_property_perimeters(
     bbox: tuple[float, float, float, float] | None = None,
     return_geometry: bool = True,
     include_count: bool = True,
+    generalization_tolerance: float | None = None,
 ) -> dict[str, Any]:
     """Consulta polígonos CAR por município e filtros declaratórios."""
     name = municipality.strip()
@@ -94,6 +95,8 @@ def fetch_property_perimeters(
         raise ValueError("Situação CAR inválida.")
     if not 1 <= limit <= 2000 or offset < 0 or offset > 100000:
         raise ValueError("Paginação ArcGIS fora dos limites permitidos.")
+    if generalization_tolerance is not None and (not isinstance(generalization_tolerance, (int, float)) or not 0 < generalization_tolerance <= 0.01):
+        raise ValueError("Tolerância de simplificação geométrica inválida.")
     if area_operator is not None:
         if area_operator not in {">", "<", ">=", "<="} or area_hectares is None or not 0 < area_hectares <= 1_000_000:
             raise ValueError("Critério de área declarada inválido.")
@@ -144,6 +147,8 @@ def fetch_property_perimeters(
             "inSR": "4326",
             "spatialRel": "esriSpatialRelIntersects",
         })
+        if generalization_tolerance is not None:
+            params["maxAllowableOffset"] = format(float(generalization_tolerance), ".12g")
     endpoint = f"{SERVICE_ROOT}/{layer_id}/query"
     headers = {"User-Agent": USER_AGENT, "Accept": "application/geo+json,application/json"}
     # A lista de códigos CAR pode ultrapassar o limite prático de uma URL GET.
