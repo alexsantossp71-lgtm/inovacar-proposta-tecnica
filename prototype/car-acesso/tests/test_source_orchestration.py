@@ -272,10 +272,14 @@ def test_registry_catalogs_public_environmental_sources_without_claiming_ingesti
     assert sicar["availability"] == "public_catalog_available_not_ingested"
     assert {"app", "legal_reserve", "native_vegetation"}.issubset(set(sicar["themes"]))
     assert any("declaradas" in limitation for limitation in sicar["limitations"])
+    assert sicar["geoservices_catalog_url"] == "https://consulta.car.gov.br/geoservices"
 
     mapbiomas = sources["mapbiomas_land_cover_collection_11"]
     assert mapbiomas["availability"] == "public_catalog_available_not_ingested"
     assert mapbiomas["reference_year"] == 2025
     assert mapbiomas["nominal_resolution_m"] == 30
     assert mapbiomas["asset_id"].startswith("projects/mapbiomas-public/")
+    assert "{year}" in mapbiomas["annual_geotiff_url_template"]
+    assert mapbiomas["public_geotiff_available_without_gee_account"] is True
+    assert mapbiomas["access_mode"] == "public_annual_geotiff_or_google_earth_engine_asset"
     assert any("não equivale" in limitation for limitation in mapbiomas["limitations"])
