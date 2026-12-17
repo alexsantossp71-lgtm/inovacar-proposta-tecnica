@@ -36,6 +36,7 @@ from app.semantic_api import router as semantic_router
 from app.search_intent_api import router as search_intent_router
 from app.coverage_api import router as coverage_router
 from app.ibge_districts_api import router as ibge_districts_router
+from app.mapbiomas_api import router as mapbiomas_router
 
 MAX_PAGE_SIZE = int(os.getenv("CAR_ACESSO_MAX_PAGE_SIZE", "500"))
 MAX_EXPORT_ROWS = int(os.getenv("CAR_ACESSO_MAX_EXPORT_ROWS", "50000"))
@@ -80,6 +81,7 @@ app.include_router(semantic_router)
 app.include_router(search_intent_router)
 app.include_router(coverage_router)
 app.include_router(ibge_districts_router)
+app.include_router(mapbiomas_router)
 
 
 class QueryRequest(BaseModel):
