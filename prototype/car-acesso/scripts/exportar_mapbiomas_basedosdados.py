@@ -10,6 +10,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import sys
 from datetime import datetime, timezone
@@ -58,7 +59,6 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
     temporary = output.with_suffix(output.suffix + ".part")
     count = 0
     years: set[int] = set()
-    total_area = 0.0
     digest = hashlib.sha256()
     try:
         with temporary.open("w", encoding="utf-8-sig", newline="") as stream:
@@ -74,8 +74,8 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
                     raise ExportError(f"Linha com esquema ou tipo inválido: {exc}") from exc
                 if not FIRST_YEAR <= year <= LATEST_EXPECTED_YEAR:
                     raise ExportError(f"Ano fora da série esperada: {year}")
-                if area < 0 or source_rows < 1:
-                    raise ExportError("Área negativa ou contagem de linhas de origem inválida.")
+                if not math.isfinite(area) or area < 0 or source_rows < 1:
+                    raise ExportError("Área não finita/negativa ou contagem de linhas de origem inválida.")
                 normalized = {key: values.get(key) for key in FIELDS}
                 normalized["ano"] = year
                 normalized["area_ha"] = area
@@ -83,7 +83,6 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
                 writer.writerow(normalized)
                 years.add(year)
                 count += 1
-                total_area += area
         if count == 0:
             raise ExportError("A consulta não retornou registros para Campinas (3509502).")
         if LATEST_EXPECTED_YEAR not in years:
@@ -102,7 +101,6 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
         "rows": count,
         "years": sorted(years),
         "latest_year": max(years),
-        "area_ha_sum_across_years_biomes_and_classes": round(total_area, 6),
         "sha256": digest.hexdigest(),
         "bytes": output.stat().st_size,
     }
@@ -138,6 +136,9 @@ def run_query(project_id: str, output: Path) -> dict:
         )
         job = client.query(query, job_config=job_config)
         result = write_validated_export(job.result(page_size=5000), output)
+        query_job_id = job.job_id
+        bytes_billed = int(job.total_bytes_billed or 0)
+        cache_hit = bool(job.cache_hit)
     except ExportError:
         raise
     except Exception as exc:
@@ -154,8 +155,12 @@ def run_query(project_id: str, output: Path) -> dict:
         "provider": "Base dos Dados / BigQuery",
         "source_organization": "Projeto MapBiomas",
         "collection": "11",
+        "license": "CC BY 4.0 (conforme metadados do conjunto na Base dos Dados)",
         "expected_year_range": [FIRST_YEAR, LATEST_EXPECTED_YEAR],
+        "query_job_id": query_job_id,
         "query_bytes_processed": bytes_processed,
+        "query_bytes_billed": bytes_billed,
+        "query_cache_hit": cache_hit,
         "billing_project_id": project_id,
         "captured_at": datetime.now(timezone.utc).isoformat(),
         "file": output.name,
