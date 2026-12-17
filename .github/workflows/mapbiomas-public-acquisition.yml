@@ -6,6 +6,7 @@ on:
       - "feat/mapbiomas-public-acquisition-ci"
     paths:
       - ".github/workflows/mapbiomas-public-acquisition.yml"
+      - "prototype/car-acesso/scripts/obter_estatisticas_mapbiomas.py"
   pull_request:
     paths:
       - "prototype/car-acesso/scripts/obter_estatisticas_mapbiomas.py"
