@@ -64,6 +64,20 @@ def test_inspects_workbook_sheets_dimensions_and_header_preview(tmp_path):
     assert result["sheets"][0]["preview_first_5_rows"][1][2]["value"] == "Formação florestal"
 
 
+
+def test_inspects_xlsx_nested_inside_outer_zip(tmp_path):
+    inner_path = tmp_path / "inner.xlsx"
+    _make_xlsx(inner_path)
+    outer_path = tmp_path / "outer.zip"
+    with zipfile.ZipFile(outer_path, "w", compression=zipfile.ZIP_DEFLATED) as outer:
+        outer.writestr("MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.xlsx", inner_path.read_bytes())
+
+    result = inspect_xlsx(outer_path)
+
+    assert result["container_member"] == "MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.xlsx"
+    assert result["sheet_count"] == 1
+    assert result["sheets"][0]["dimension"] == "A1:D2"
+
 def test_rejects_zip_with_path_traversal(tmp_path):
     archive_path = tmp_path / "unsafe.zip"
     with zipfile.ZipFile(archive_path, "w") as archive:
