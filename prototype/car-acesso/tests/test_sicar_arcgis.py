@@ -113,3 +113,39 @@ def test_ibge_refuses_ambiguous_municipality(monkeypatch):
     monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
     with pytest.raises(ValueError, match="não encontrado de forma única"):
         sicar_arcgis.resolve_municipality_uf("Bom Jesus")
+
+
+def test_arcgis_pushes_car_code_filter_to_server_using_post(monkeypatch):
+    captured = []
+
+    def fake_urlopen(request, timeout, context=None):
+        captured.append(request)
+        query = parse_qs(request.data.decode("utf-8") if request.data else urlparse(request.full_url).query)
+        if query.get("returnCountOnly") == ["true"]:
+            return FakeResponse({"count": 1})
+        return FakeResponse({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+                "properties": {"cod_imovel": "CAR-APP-1", "nom_municipio": "Campinas", "cod_uf": "SP"},
+            }],
+        })
+
+    monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
+    result = sicar_arcgis.fetch_property_perimeters(
+        "Campinas", uf="SP", property_codes=["CAR-APP-1", "CAR-APP-2"]
+    )
+    assert len(captured) == 2
+    assert all(request.get_method() == "POST" for request in captured)
+    where = parse_qs(captured[0].data.decode("utf-8"))["where"][0]
+    assert "cod_imovel IN ('CAR-APP-1','CAR-APP-2')" in where
+    assert result["number_matched"] == 1
+    assert [f["properties"]["cod_imovel"] for f in result["features"]] == ["CAR-APP-1"]
+
+
+def test_arcgis_rejects_invalid_car_code_filter(monkeypatch):
+    with pytest.raises(ValueError, match="códigos CAR"):
+        sicar_arcgis.fetch_property_perimeters("Campinas", property_codes=[])
+    with pytest.raises(ValueError, match="códigos CAR"):
+        sicar_arcgis.fetch_property_perimeters("Campinas", property_codes=["CAR-1", "CAR-1"])
