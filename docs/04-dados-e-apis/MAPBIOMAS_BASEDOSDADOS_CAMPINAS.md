@@ -1,5 +1,16 @@
 # MapBiomas Coleção 11 — consulta municipal via Base dos Dados
 
+## Fonte oficial direta
+
+A página oficial do MapBiomas publica a tabela **MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY**, Coleção 11, versão v1, publicada em 12 de agosto de 2026. O botão oficial de download aponta para um arquivo hospedado no Google Drive. O script de aquisição foi atualizado para registrar a página oficial como origem e usar o link publicado nela; o fato de o arquivo estar hospedado no Drive não altera a origem editorial declarada.
+
+- Página oficial: https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/
+- Link de download publicado na página: https://drive.google.com/uc?export=download&id=1otOqymHuixvkRGVl65zTTNyfaHo46Gqk
+- A página oficial informa que a Coleção 11 tem série 1985–2025 e apresenta classes em quatro níveis hierárquicos; apenas Agropecuária chega ao nível 4.
+- O download direto dos mapas GeoTIFF está temporariamente suspenso; a página também indica assets públicos do Google Earth Engine.
+
+O download do XLSX ainda precisa ser executado e inspecionado. A atualização da referência não significa que o arquivo já foi baixado, que seu conteúdo foi validado ou que os dados foram importados.
+
 ## Fonte alternativa
 
 A Base dos Dados disponibiliza a tabela pública `basedosdados.br_mapbiomas_estatisticas.cobertura_municipio_classe`, com estatísticas de área (ha) por município, bioma, classe e ano. O registro consultado identifica a Coleção 11 (1985–2025), o código IBGE municipal como texto (`id_municipio`), a área como `area` em hectares e o particionamento por `ano`.
@@ -66,4 +77,4 @@ A página da tabela apresenta Coleção 11 e série até 2025, mas também exibe
 - Documentação BigQuery: https://basedosdados.org/docs/access_data_bq
 - Documentação de pacotes: https://basedosdados.org/docs/access_data_packages
 - FAQ sobre acesso gratuito e limites: https://basedosdados.org/faq
-- MapBiomas — estatísticas oficiais: https://brasil.mapbiomas.org/downloads/estatisticas/
+- MapBiomas — produto Cobertura 30m, Coleção 11 e links oficiais de dados: https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/\n- MapBiomas — estatísticas oficiais: https://brasil.mapbiomas.org/downloads/estatisticas/
