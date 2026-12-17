@@ -65,17 +65,18 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
             writer = csv.DictWriter(stream, fieldnames=FIELDS, extrasaction="ignore")
             writer.writeheader()
             for row in rows:
+                values = dict(row.items()) if hasattr(row, "items") else dict(row)
                 try:
-                    year = int(row["ano"])
-                    area = float(row["area_ha"])
-                    source_rows = int(row["source_rows"])
+                    year = int(values["ano"])
+                    area = float(values["area_ha"])
+                    source_rows = int(values["source_rows"])
                 except (KeyError, TypeError, ValueError) as exc:
                     raise ExportError(f"Linha com esquema ou tipo inválido: {exc}") from exc
                 if not FIRST_YEAR <= year <= LATEST_EXPECTED_YEAR:
                     raise ExportError(f"Ano fora da série esperada: {year}")
                 if area < 0 or source_rows < 1:
                     raise ExportError("Área negativa ou contagem de linhas de origem inválida.")
-                normalized = {key: row.get(key) for key in FIELDS}
+                normalized = {key: values.get(key) for key in FIELDS}
                 normalized["ano"] = year
                 normalized["area_ha"] = area
                 normalized["source_rows"] = source_rows
