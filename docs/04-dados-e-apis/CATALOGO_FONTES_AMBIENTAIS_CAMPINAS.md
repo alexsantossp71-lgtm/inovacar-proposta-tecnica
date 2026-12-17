@@ -58,7 +58,8 @@ MapBiomas é classificação temática por pixel, não perímetro cadastral, del
 | Fonte | Estado no catálogo | Estado de ingestão |
 |---|---|---|
 | SICAR — temas ambientais | Referência pública cadastrada | Pendente de download, validação e carga |
-| MapBiomas Coleção 11 | Asset e GeoTIFF público catalogados | Pendente de recorte, validação e carga |
+| MapBiomas Coleção 11 — raster 30 m | Asset e GeoTIFF anual catalogados | Pendente de captura, recorte, validação e carga |
+| MapBiomas Coleção 11 — estatísticas municipais | Catálogo oficial de tabelas por município, classe e ano | Pendente de download, validação do código IBGE e carga para BI |
 | IBGE — distritos 2022 | Fonte oficial catalogada; importação testada em PostGIS temporário | A presença em banco temporário não comprova carga no Supabase de produção |
 
 ## Critérios para liberar uma camada no aplicativo
