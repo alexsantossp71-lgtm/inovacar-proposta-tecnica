@@ -77,7 +77,7 @@ def test_rejects_zip_with_path_traversal(tmp_path):
 
 
 def test_download_streams_file_and_returns_sha256(tmp_path, monkeypatch):
-    payload = b"PK\\x03\\x04test-zip-payload"
+    payload = bytes.fromhex("504b0304") + b"test-zip-payload"
 
     class Headers:
         def get(self, key):
