@@ -59,8 +59,8 @@ def test_registry_never_uses_filename_as_coverage_evidence():
     assert datasets["sp_campinas_hidrografia"]["coverage_metadata_status"] == "missing"
     assert datasets["opaque_layer"]["coverage_candidate"] is None
     assert registry["administrative_boundary_sources"][0]["availability"] == "published_not_ingested"
-    assert registry["source_count"] == 7
-    assert registry["environmental_reference_source_count"] == 2
+    assert registry["source_count"] == 8
+    assert registry["environmental_reference_source_count"] == 3
 
 
 def test_registry_accepts_explicit_validated_official_coverage():
@@ -283,3 +283,9 @@ def test_registry_catalogs_public_environmental_sources_without_claiming_ingesti
     assert mapbiomas["public_geotiff_available_without_gee_account"] is True
     assert mapbiomas["access_mode"] == "public_annual_geotiff_or_google_earth_engine_asset"
     assert any("não equivale" in limitation for limitation in mapbiomas["limitations"])
+
+    municipal_stats = sources["mapbiomas_municipal_statistics_collection_11"]
+    assert municipal_stats["availability"] == "public_statistics_catalog_available_not_ingested"
+    assert municipal_stats["spatial_level"] == "municipality"
+    assert municipal_stats["unit"] == "ha"
+    assert "municipal_land_cover_statistics" in municipal_stats["capabilities"]
