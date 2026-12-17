@@ -43,6 +43,14 @@ O GeoTIFF anual é uma alternativa pública ao Earth Engine e não exige conta G
 
 O asset GEE permanece como alternativa para recortes em nuvem; seu uso operacional requer conta/projeto GEE. Não assumir que o GeoTIFF foi baixado ou incorporado até que a execução e os metadados sejam comprovados.
 
+### Estatísticas municipais oficiais
+
+- Catálogo oficial: https://brasil.mapbiomas.org/downloads/estatisticas/
+- Produto: Biomas, Estados e Municípios — Cobertura 30m, Coleção 11.
+- Conteúdo: área em hectares por classe de cobertura/uso e ano, com série 1985–2025.
+
+Para o BI municipal de Campinas, esta tabela é uma fonte mais leve e prática do que baixar o GeoTIFF nacional. A ingestão deve validar o código IBGE 3509502, os nomes/identificadores de classe e ano, unidades e versão do arquivo. Se a tabela vier desagregada por bioma, agregar somente depois de verificar a chave e evitar somar linhas duplicadas. As estatísticas municipais não identificam imóveis rurais individuais nem substituem o raster para cruzamentos por perímetro.
+
 MapBiomas é classificação temática por pixel, não perímetro cadastral, delimitação de APP/RL, nem prova de infração ambiental. A comparação com temas do CAR deve ser apresentada como cruzamento indicativo, nunca como certificação automática.
 
 ## Estados de implementação
