@@ -761,11 +761,13 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 attempted_sources.append("ibama_car_arcgis")
             offset = 0
             while offset < max_perimeters and not (app_filter_requested and not app_declared_codes):
-                page = fetch_arcgis_property_perimeters(
-                    municipality, uf=municipality_uf, status=status_code,
-                    limit=page_size, offset=offset, timeout=20,
-                    property_codes=sorted(app_declared_codes) if app_filter_requested else None,
-                )
+                perimeter_query = {
+                    "uf": municipality_uf, "status": status_code,
+                    "limit": page_size, "offset": offset, "timeout": 20,
+                }
+                if app_filter_requested:
+                    perimeter_query["property_codes"] = sorted(app_declared_codes)
+                page = fetch_arcgis_property_perimeters(municipality, **perimeter_query)
                 if "ibama_car_arcgis" not in executed_sources:
                     executed_sources.append("ibama_car_arcgis")
                 if perimeter_source is None:
