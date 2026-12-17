@@ -126,3 +126,11 @@ def test_download_rejects_html_confirmation_page(tmp_path, monkeypatch):
 
     with pytest.raises(AcquisitionError, match="HTML"):
         download_file("https://example.invalid/file", tmp_path / "dataset.zip")
+
+
+def test_default_download_uses_official_mapbiomas_source():
+    from scripts.obter_estatisticas_mapbiomas import SOURCE_PAGE, SOURCE_URL
+
+    assert SOURCE_PAGE.startswith("https://brasil.mapbiomas.org/")
+    assert "drive.google.com/uc?export=download" in SOURCE_URL
+    assert "1otOqymHuixvkRGVl65zTTNyfaHo46Gqk" in SOURCE_URL
