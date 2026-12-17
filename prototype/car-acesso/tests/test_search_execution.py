@@ -4,6 +4,7 @@ import pytest
 
 from app import search_intent_api
 from app.search_intent_api import InterpretRequest
+from app.search_plan import build_search_plan
 
 
 def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkeypatch):
@@ -149,6 +150,9 @@ def test_interpret_question_uses_geometric_area_as_a_candidate_filter():
     assert area_criterion["value"] == 80
     assert area_criterion["measurement_method"] == "unioned_perimeter_geometry_epsg_6933"
     assert not any(item["concept"] == "property_area" for item in result["unsupported_criteria"])
+    plan = build_search_plan(result)
+    structured_area = next(item for item in plan["criteria"] if item["concept"] == "property_area")
+    assert structured_area["method"] == "unioned_perimeter_geometry_epsg_6933"
 
 
 def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
