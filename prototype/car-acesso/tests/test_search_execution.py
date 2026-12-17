@@ -127,7 +127,9 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     assert result["results"]["property_perimeter_records_with_code"] == 2
     assert result["results"]["property_perimeter_records_without_code"] == 1
     assert result["results"]["property_perimeter_extra_features_for_existing_codes"] == 1
-    assert [item["properties"].get("cod_imovel") for item in result["results"]["features"]] == ["CAR-1", "CAR-1", None, "CAR-1"]
+    assert [item["properties"].get("cod_imovel") for item in result["results"]["features"]] == ["CAR-1"]
+    assert result["results"]["returned_feature_count"] == 4
+    assert result["results"]["map_geometry_mode"] == "viewport_on_demand"
     profile = result["results"]["property_profiles"][0]
     assert profile["perimeter_available"] is True
     assert profile["declared_area_ha"] == 95.5
@@ -340,3 +342,48 @@ def test_property_themes_endpoint_returns_selected_car_geometry(monkeypatch):
     assert calls[0][1]["include_geometry"] is True
     assert result["source_total"] == 1
     assert result["features"][0]["properties"]["declared_theme_area_ha"] == 1.25
+
+
+def test_property_perimeters_viewport_endpoint_applies_bbox_and_car_codes(monkeypatch):
+    calls = {}
+
+    def fake_fetch(municipality, **kwargs):
+        calls["municipality"] = municipality
+        calls.update(kwargs)
+        return {
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+                "properties": {"cod_imovel": "CAR-VIEW-1"},
+            }],
+            "number_returned": 1,
+            "has_more": False,
+            "source": "IBAMA ArcGIS",
+        }
+
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_fetch)
+    result = search_intent_api.property_perimeters_viewport(
+        search_intent_api.PropertyPerimeterViewportRequest(
+            municipality="Campinas", property_codes=["CAR-VIEW-1"],
+            bbox=(-47.2, -23.1, -46.8, -22.7), limit=500,
+        )
+    )
+    assert calls["property_codes"] == ["CAR-VIEW-1"]
+    assert calls["bbox"] == (-47.2, -23.1, -46.8, -22.7)
+    assert calls["return_geometry"] is True
+    assert calls["include_count"] is False
+    assert result["returned_count"] == 1
+    assert result["features"][0]["properties"]["cod_imovel"] == "CAR-VIEW-1"
+
+
+def test_property_perimeters_viewport_endpoint_rejects_invalid_bbox(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
+    request = search_intent_api.PropertyPerimeterViewportRequest(
+        municipality="Campinas", property_codes=["CAR-VIEW-1"],
+        bbox=(-47.2, -23.1, -46.8, -22.7), limit=500,
+    )
+    request.bbox = (-47.2, -23.1, -181.0, -22.7)
+    with pytest.raises(search_intent_api.HTTPException) as error:
+        search_intent_api.property_perimeters_viewport(request)
+    assert error.value.status_code == 422
