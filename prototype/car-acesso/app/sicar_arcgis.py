@@ -78,6 +78,7 @@ def fetch_property_perimeters(
     limit: int = 100,
     offset: int = 0,
     timeout: int = 25,
+    property_codes: list[str] | None = None,
 ) -> dict[str, Any]:
     """Consulta polígonos CAR por município e filtros declaratórios."""
     name = municipality.strip()
@@ -95,12 +96,25 @@ def fetch_property_perimeters(
             raise ValueError("Critério de área declarada inválido.")
     elif area_hectares is not None:
         raise ValueError("Informe também o operador para o filtro de área.")
+    if property_codes is not None:
+        if not property_codes or len(property_codes) > 10000:
+            raise ValueError("A lista de códigos CAR deve conter entre 1 e 10.000 itens.")
+        normalized_codes = list(dict.fromkeys(str(code).strip() for code in property_codes))
+        if len(normalized_codes) != len(property_codes) or any(
+            not code or len(code) > 128 or any(ord(char) < 32 for char in code)
+            for code in normalized_codes
+        ):
+            raise ValueError("A lista de códigos CAR contém valores inválidos ou duplicados.")
+    else:
+        normalized_codes = None
 
     clauses = ["UPPER(nom_municipio) = UPPER(" + _sql_literal(name) + ")"]
     if status:
         clauses.append("ind_status_imovel = " + _sql_literal(status))
     if area_operator:
         clauses.append("num_area_imovel " + area_operator + " " + format(float(area_hectares), ".12g"))
+    if normalized_codes is not None:
+        clauses.append("cod_imovel IN (" + ",".join(_sql_literal(code) for code in normalized_codes) + ")")
 
     layer_id = LAYER_ID_BY_UF[uf]
     params = {
@@ -113,8 +127,14 @@ def fetch_property_perimeters(
         "resultOffset": str(offset),
         "orderByFields": "num_area_imovel DESC",
     }
-    url = f"{SERVICE_ROOT}/{layer_id}/query?" + urlencode(params)
-    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/geo+json,application/json"})
+    endpoint = f"{SERVICE_ROOT}/{layer_id}/query"
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/geo+json,application/json"}
+    # A lista de códigos CAR pode ultrapassar o limite prático de uma URL GET.
+    # POST mantém o filtro no servidor e evita baixar polígonos que serão descartados.
+    if normalized_codes is not None:
+        request = Request(endpoint, data=urlencode(params).encode("utf-8"), headers=headers, method="POST")
+    else:
+        request = Request(endpoint + "?" + urlencode(params), headers=headers)
     try:
         with urlopen(request, timeout=timeout, context=TLS_CONTEXT) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -162,8 +182,14 @@ def fetch_property_perimeters(
     number_matched = None
     try:
         count_params = {"where": params["where"], "returnCountOnly": "true", "f": "json"}
-        count_url = f"{SERVICE_ROOT}/{layer_id}/query?" + urlencode(count_params)
-        count_request = Request(count_url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        if normalized_codes is not None:
+            count_request = Request(
+                endpoint, data=urlencode(count_params).encode("utf-8"),
+                headers={**headers, "Accept": "application/json"}, method="POST",
+            )
+        else:
+            count_url = endpoint + "?" + urlencode(count_params)
+            count_request = Request(count_url, headers={**headers, "Accept": "application/json"})
         with urlopen(count_request, timeout=timeout, context=TLS_CONTEXT) as count_response:
             count_payload = json.loads(count_response.read().decode("utf-8"))
         if isinstance(count_payload.get("count"), int):
