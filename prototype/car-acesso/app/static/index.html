@@ -114,7 +114,7 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,smartThemeLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb",smartProfilesByCode=new Map(),smartPropertyCodes=[],smartMunicipality="Campinas",smartViewportController=null,smartViewportSequence=0;
+let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,smartThematicFeatureLayer=null,smartThemeLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb",smartProfilesByCode=new Map(),smartPropertyCodes=[],smartMunicipality="Campinas",smartViewportController=null,smartViewportSequence=0;
 const pageSize=()=>Number($("pageSize").value);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className=error?"status error":"status";};
@@ -232,9 +232,10 @@ function renderResearchMap(results){
   smartMap.setView([-22.9056,-47.0608],10);
  }
  if(smartFeatureLayer){smartFeatureLayer.remove();smartFeatureLayer=null;}
+ if(smartThematicFeatureLayer){smartThematicFeatureLayer.remove();smartThematicFeatureLayer=null;}
  if(smartThemeLayer){smartThemeLayer.remove();smartThemeLayer=null;}
  if(features.length){
-  smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
+  smartThematicFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
    filter:f=>!!(f.geometry&&f.properties),
    style:{color:"#07845f",weight:2,fillColor:"#07845f",fillOpacity:.25}
   }).addTo(smartMap);
