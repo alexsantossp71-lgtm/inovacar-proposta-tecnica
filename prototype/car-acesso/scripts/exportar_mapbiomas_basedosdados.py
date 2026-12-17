@@ -10,6 +10,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import sys
 from datetime import datetime, timezone
@@ -58,7 +59,7 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
     temporary = output.with_suffix(output.suffix + ".part")
     count = 0
     years: set[int] = set()
-    total_area = 0.0
+    unique_dimensions: set[tuple] = set()
     digest = hashlib.sha256()
     try:
         with temporary.open("w", encoding="utf-8-sig", newline="") as stream:
@@ -74,8 +75,22 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
                     raise ExportError(f"Linha com esquema ou tipo inválido: {exc}") from exc
                 if not FIRST_YEAR <= year <= LATEST_EXPECTED_YEAR:
                     raise ExportError(f"Ano fora da série esperada: {year}")
+                if not math.isfinite(area):
+                    raise ExportError("Área não finita.")
                 if area < 0 or source_rows < 1:
                     raise ExportError("Área negativa ou contagem de linhas de origem inválida.")
+                biome = str(values.get("bioma") or "").strip()
+                class_id = str(values.get("id_classe") or "").strip()
+                if not biome or not class_id:
+                    raise ExportError("Bioma e código de classe são obrigatórios.")
+                dimensions = (
+                    year, biome, class_id,
+                    values.get("nivel_1"), values.get("nivel_2"),
+                    values.get("nivel_3"), values.get("nivel_4"),
+                )
+                if dimensions in unique_dimensions:
+                    raise ExportError("Linha duplicada para a mesma combinação de ano, bioma e classe.")
+                unique_dimensions.add(dimensions)
                 normalized = {key: values.get(key) for key in FIELDS}
                 normalized["ano"] = year
                 normalized["area_ha"] = area
@@ -83,7 +98,6 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
                 writer.writerow(normalized)
                 years.add(year)
                 count += 1
-                total_area += area
         if count == 0:
             raise ExportError("A consulta não retornou registros para Campinas (3509502).")
         if LATEST_EXPECTED_YEAR not in years:
@@ -102,7 +116,6 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
         "rows": count,
         "years": sorted(years),
         "latest_year": max(years),
-        "area_ha_sum_across_years_biomes_and_classes": round(total_area, 6),
         "sha256": digest.hexdigest(),
         "bytes": output.stat().st_size,
     }
@@ -147,6 +160,7 @@ def run_query(project_id: str, output: Path) -> dict:
         ) from exc
 
     manifest = {
+        "manifest_schema_version": 1,
         "dataset": "mapbiomas_collection_11_campinas_municipal_statistics",
         "municipio_ibge": MUNICIPIO,
         "municipio_nome": "Campinas",
@@ -165,7 +179,8 @@ def run_query(project_id: str, output: Path) -> dict:
         "limitations": [
             "A exportação é estatística municipal, não identifica imóveis rurais individuais.",
             "A área é área classificada por raster de 30 m, não área legal do município ou de imóvel.",
-            "A soma entre biomas deve ser feita uma única vez por classe/ano; não somar níveis hierárquicos simultaneamente.",
+            "Não somar todas as linhas para obter uma área total: anos, biomas e classes são dimensões distintas.",
+            "Os níveis da legenda são hierárquicos; não somar simultaneamente classes-pai e classes-filha.",
             "Códigos e hierarquia de classes devem ser conferidos com o dicionário da Coleção 11.",
             "Nenhum dado foi gravado no PostGIS/Supabase por este comando.",
         ],
