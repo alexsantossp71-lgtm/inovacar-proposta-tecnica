@@ -9,6 +9,10 @@ import re
 import unicodedata
 from typing import Any
 
+from pyproj import Transformer
+from shapely.geometry import shape
+from shapely.ops import transform as transform_geometry, unary_union
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -128,21 +132,26 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     if area:
         operator = ">" if area.group(1) in {"mais de", "acima de", "maior que", "superior a"} else "<"
         value = float(area.group(2).replace(",", "."))
-        unsupported.append({
-            "concept": "property_area",
-            "requested_value": value,
-            "operator": operator,
-            "unit": "ha",
-            "reason": (
-                "O critério de área foi reconhecido, mas a unidade do atributo "
-                "de área da fonte não foi confirmada documentalmente. O filtro "
-                "em hectares permanece bloqueado até existir cálculo geométrico "
-                "validado ou atributo oficial com unidade comprovada."
-                if value > 0 else
-                "O limiar de área precisa ser maior que zero; além disso, a unidade "
-                "do atributo ainda não foi confirmada documentalmente."
-            ),
-        })
+        if value <= 0:
+            unsupported.append({
+                "concept": "property_area",
+                "requested_value": value,
+                "operator": operator,
+                "unit": "ha",
+                "reason": "O limiar de área precisa ser maior que zero.",
+            })
+        else:
+            criteria.append({
+                "concept": "property_area",
+                "value": value,
+                "operator": "gt" if operator == ">" else "lt",
+                "field": "perimeter_area_ha",
+                "unit": "ha",
+                "status": "candidate",
+                "definition": "Área geométrica calculada a partir da união dos polígonos do perímetro CAR declarado.",
+                "caution": "É uma medida calculada da geometria declarada, não a área documental declarada no SICAR nem uma certificação fundiária.",
+                "measurement_method": "unioned_perimeter_geometry_epsg_5880",
+            })
 
     distance = re.search(
         r"(?:ate|a|num raio de)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s*(?:de|dos|das)\s*(?:cursos? d[’']agua|rios|hidrografia)",
@@ -318,9 +327,15 @@ def _build_research_bi(
             for label, count in sorted(municipality_counts.items(), key=lambda item: (-item[1], item[0]))
         ],
         "area": {
-            "available": False,
-            "unit": "not_verified",
-            "reason": "A unidade do atributo de área da fonte ainda não foi confirmada documentalmente; somas e faixas em hectares permanecem indisponíveis.",
+            "available": any(profile.get("perimeter_area_ha") is not None for profile in profiles),
+            "unit": "ha",
+            "method": "união dos polígonos do perímetro CAR em EPSG:5880",
+            "distribution": [],
+            "reason": (
+                "Área geométrica calculada da geometria declarada; não equivale à área documental declarada no SICAR."
+                if any(profile.get("perimeter_area_ha") is not None for profile in profiles)
+                else "A área geométrica só é calculada quando a consulta exige filtro por área e a fonte entrega todos os perímetros."
+            ),
         },
         "notice": (
             "As distribuições descrevem somente os perfis efetivamente carregados. "
@@ -328,6 +343,34 @@ def _build_research_bi(
             + ((" Foram registradas falhas em fontes consultadas: " + ", ".join(source_errors) + ". A completude final está indicada separadamente.") if source_errors else "")
         ),
     }
+
+def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
+    """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
+    transformer = Transformer.from_crs("EPSG:4326", "EPSG:5880", always_xy=True)
+    geometries_by_code: dict[str, list[Any]] = {}
+    for feature in features:
+        properties = feature.get("properties") or {}
+        code = str(properties.get("cod_imovel") or "").strip()
+        geometry = feature.get("geometry")
+        if not code or not isinstance(geometry, dict):
+            raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
+        parsed = shape(geometry)
+        if parsed.is_empty or not parsed.is_valid:
+            raise ValueError("Perímetro CAR contém geometria vazia ou inválida; área não calculada.")
+        geometries_by_code.setdefault(code, []).append(parsed)
+
+    areas: dict[str, float] = {}
+    for code, geometries in geometries_by_code.items():
+        merged = unary_union(geometries)
+        if merged.is_empty or not merged.is_valid:
+            raise ValueError("A união dos perímetros CAR produziu geometria inválida.")
+        projected = transform_geometry(transformer.transform, merged)
+        area_ha = float(projected.area) / 10000.0
+        if not area_ha > 0:
+            raise ValueError("Área geométrica calculada não positiva.")
+        areas[code] = area_ha
+    return areas
+
 
 def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Agrupa perímetros e evidências temáticas pelo código CAR."""
@@ -337,13 +380,14 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
         code = str(props.get("cod_imovel") or "").strip()
         if not code:
             continue
-        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "uf": props.get("uf"), "tipo_imovel": props.get("tipo_imovel"), "themes": [], "sources": [], "thematic_feature_count": 0, "perimeter_available": False, "declared_area_ha": None, "declared_status": None})
+        profile = profiles.setdefault(code, {"cod_imovel": code, "municipio": props.get("municipio"), "uf": props.get("uf"), "tipo_imovel": props.get("tipo_imovel"), "themes": [], "sources": [], "thematic_feature_count": 0, "perimeter_available": False, "declared_area_ha": None, "perimeter_area_ha": None, "declared_status": None})
         source = props.get("source_file") or props.get("dataset_id")
         if source and source not in profile["sources"]:
             profile["sources"].append(source)
         if props.get("feature_kind") == "property_perimeter":
             profile["perimeter_available"] = True
             profile["declared_area_ha"] = props.get("declared_area_ha")
+            profile["perimeter_area_ha"] = props.get("perimeter_area_ha")
             profile["declared_status"] = props.get("status_imovel")
             profile["uf"] = props.get("uf") or profile["uf"]
             profile["tipo_imovel"] = props.get("tipo_imovel") or profile["tipo_imovel"]
@@ -540,15 +584,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         for criterion in plan["criteria"]:
             if criterion["concept"] == "municipality":
                 filters["municipio"] = {"$ilike": criterion["value"]}
-            elif criterion["concept"] in {"declared_status", "declared_app_presence"}:
+            elif criterion["concept"] in {"declared_status", "declared_app_presence", "property_area"}:
                 continue
-            elif criterion["concept"] == "property_area":
-                return {
-                    **plan,
-                    "execution_status": "unsupported_filter",
-                    "results": None,
-                    "message": "O campo de área da camada nacional ainda não tem unidade documentalmente validada. O filtro por hectares foi bloqueado para evitar resultados incorretos.",
-                }
             else:
                 return {
                     **plan,
@@ -811,7 +848,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 perimeter_query = {
                     "uf": municipality_uf, "status": status_code,
                     "limit": page_size, "offset": offset, "timeout": 20,
-                    "return_geometry": False,
+                    "return_geometry": area_criterion is not None,
                 }
                 if app_filter_requested:
                     perimeter_query["property_codes"] = sorted(app_declared_codes)
@@ -908,6 +945,45 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         )
         raw_perimeter_records_without_code = len(perimeter_features) - raw_perimeter_records_with_code
         raw_perimeter_extra_features = raw_perimeter_records_with_code - len(raw_perimeter_codes)
+        raw_perimeter_complete = (
+            raw_perimeter_source_total is not None
+            and raw_perimeter_returned_count >= raw_perimeter_source_total
+            and not source_has_more
+        )
+
+        if area_criterion is not None:
+            if not raw_perimeter_complete:
+                return {
+                    **plan,
+                    "execution_status": "area_filter_incomplete_source",
+                    "results": None,
+                    "message": "O filtro por área geométrica exige todos os perímetros correspondentes. A fonte não confirmou que o conjunto completo foi carregado; nenhum resultado parcial será apresentado como completo.",
+                    "property_perimeter_total_matched": raw_perimeter_source_total,
+                    "property_perimeter_returned_count": raw_perimeter_returned_count,
+                    "perimeter_source": perimeter_source,
+                }
+            try:
+                areas_by_code = _calculate_perimeter_area_ha(perimeter_features)
+            except Exception as exc:
+                return {
+                    **plan,
+                    "execution_status": "area_calculation_failed",
+                    "results": None,
+                    "message": f"Não foi possível calcular a área geométrica de todos os perímetros ({type(exc).__name__}).",
+                }
+            for feature in perimeter_features:
+                props = feature.setdefault("properties", {})
+                props["perimeter_area_ha"] = areas_by_code.get(str(props.get("cod_imovel") or "").strip())
+            threshold = float(area_criterion["value"])
+            operator = area_criterion["operator"]
+            perimeter_features = [
+                feature for feature in perimeter_features
+                if (
+                    float(feature["properties"]["perimeter_area_ha"]) > threshold
+                    if operator == "gt"
+                    else float(feature["properties"]["perimeter_area_ha"]) < threshold
+                )
+            ]
 
         if app_filter_requested:
             perimeter_features = [
@@ -935,11 +1011,6 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             key=lambda item: item["cod_imovel"],
         )
         perimeter_returned = len(perimeter_features)
-        raw_perimeter_complete = (
-            raw_perimeter_source_total is not None
-            and raw_perimeter_returned_count >= raw_perimeter_source_total
-            and not source_has_more
-        )
         thematic_complete = (
             all(item["complete"] for item in thematic_source_stats)
             if thematic_source_stats else None
