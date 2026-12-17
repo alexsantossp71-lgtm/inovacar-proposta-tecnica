@@ -75,8 +75,10 @@ def write_validated_export(rows: Iterable[Mapping], output: Path) -> dict:
                     raise ExportError(f"Linha com esquema ou tipo inválido: {exc}") from exc
                 if not FIRST_YEAR <= year <= LATEST_EXPECTED_YEAR:
                     raise ExportError(f"Ano fora da série esperada: {year}")
-                if not math.isfinite(area) or area < 0 or source_rows < 1:
-                    raise ExportError("Área não finita/negativa ou contagem de linhas de origem inválida.")
+                if not math.isfinite(area):
+                    raise ExportError("Área não finita.")
+                if area < 0 or source_rows < 1:
+                    raise ExportError("Área negativa ou contagem de linhas de origem inválida.")
                 biome = str(values.get("bioma") or "").strip()
                 class_id = str(values.get("id_classe") or "").strip()
                 if not biome or not class_id:
