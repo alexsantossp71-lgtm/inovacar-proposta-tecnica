@@ -264,7 +264,12 @@ async function loadVisiblePerimeters(){
   smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
    renderer:L.canvas(),
    filter:f=>!!(f.geometry&&f.properties),
-   style:{color:"#174ea6",weight:1.5,fillColor:"#3d85d8",fillOpacity:.14},
+   style:()=>{
+    const zoom=smartMap.getZoom();
+    // Simplificação cartográfica apenas no renderizador Leaflet; a geometria/API/BI permanecem intactas.
+    const smoothFactor=zoom<11?3:zoom<14?1.8:0.8;
+    return {color:"#174ea6",weight:zoom<11?1:1.5,fillColor:"#3d85d8",fillOpacity:.14,smoothFactor};
+   },
    onEachFeature:(feature,layer)=>{
     const p=feature.properties||{},code=String(p.cod_imovel||""),profile=smartProfilesByCode.get(code);
     const summary="<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||profile?.municipio||"Não informado")+"<br><b>Área declarada:</b> Não confirmada em hectares<br><b>Situação:</b> "+esc(p.status_imovel||profile?.declared_status||"Não informada");
