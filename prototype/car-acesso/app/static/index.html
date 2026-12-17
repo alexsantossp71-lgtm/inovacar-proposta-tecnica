@@ -185,7 +185,7 @@ function applyBiFilter(kind,value){
 async function loadInitialCoverageMap(){
  try{
   if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
-  if(!smartMap){smartMap=L.map("smartMap",{preferCanvas:true}).setView([-22.9056,-47.0608],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
+  if(!smartMap){smartMap=L.map("smartMap",{preferCanvas:true}).setView([-22.9056,-47.0608],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);smartMap.on("moveend",loadVisiblePerimeters);}
   status("intentStatus","Identificando a cobertura territorial disponível e carregando os perímetros…");
   const allFeatures=[];let coverage=null,offset=0,hasMore=true;const pageSize=500,maxFeatures=10000;
   while(hasMore&&offset<maxFeatures){
