@@ -139,6 +139,18 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
 
 
 
+def test_interpret_question_uses_geometric_area_as_a_candidate_filter():
+    result = search_intent_api.interpret_question(
+        "Encontre imóveis com mais de 80 hectares em Campinas",
+        {"available": True, "concepts": {}},
+    )
+    area_criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
+    assert area_criterion["operator"] == "gt"
+    assert area_criterion["value"] == 80
+    assert area_criterion["measurement_method"] == "unioned_perimeter_geometry_epsg_5880"
+    assert not any(item["concept"] == "property_area" for item in result["unsupported_criteria"])
+
+
 def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
     polygon = {
         "type": "Polygon",
