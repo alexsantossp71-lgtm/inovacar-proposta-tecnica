@@ -31,6 +31,13 @@ class InterpretRequest(BaseModel):
     question: str = Field(min_length=5, max_length=2000)
 
 
+class PropertyPerimeterViewportRequest(BaseModel):
+    municipality: str = Field(min_length=2, max_length=80)
+    property_codes: list[str] = Field(min_length=1, max_length=10000)
+    bbox: tuple[float, float, float, float]
+    limit: int = Field(default=1000, ge=1, le=1000)
+
+
 def _normalize(value: str) -> str:
     value = unicodedata.normalize("NFKD", value.casefold())
     return "".join(char for char in value if not unicodedata.combining(char))
@@ -350,6 +357,41 @@ def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, di
             if theme and theme not in profile["themes"]:
                 profile["themes"].append(theme)
     return profiles
+@router.post("/property-perimeters/viewport")
+def property_perimeters_viewport(request: PropertyPerimeterViewportRequest) -> dict[str, Any]:
+    """Carrega somente perímetros que intersectam a área visível do mapa."""
+    min_lon, min_lat, max_lon, max_lat = request.bbox
+    if (not all(__import__("math").isfinite(value) for value in request.bbox)
+            or not -180 <= min_lon < max_lon <= 180 or not -90 <= min_lat < max_lat <= 90):
+        raise HTTPException(status_code=422, detail="A área visível do mapa é inválida.")
+    if len(set(request.property_codes)) != len(request.property_codes) or any(
+        not code.strip() or len(code) > 128 or any(ord(char) < 32 for char in code)
+        for code in request.property_codes
+    ):
+        raise HTTPException(status_code=422, detail="A lista de códigos CAR contém valores inválidos ou repetidos.")
+    try:
+        uf = resolve_municipality_uf(request.municipality)
+        result = fetch_arcgis_property_perimeters(
+            request.municipality, uf=uf, property_codes=request.property_codes,
+            bbox=request.bbox, limit=request.limit, offset=0, timeout=20,
+            return_geometry=True, include_count=False,
+        )
+        return {
+            "type": "FeatureCollection",
+            "features": result.get("features") or [],
+            "municipality": request.municipality,
+            "bbox": list(request.bbox),
+            "returned_count": result.get("number_returned", 0),
+            "limit": request.limit,
+            "has_more": result.get("has_more", False),
+            "crs": "EPSG:4326",
+            "source": result.get("source"),
+            "notice": "Somente perímetros CAR que intersectam a área visível foram carregados. Os limites são declaratórios.",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Não foi possível carregar os perímetros da área visível ({type(exc).__name__}).") from exc
+
+
 @router.get("/source-health")
 def source_health(municipality: str = "Campinas") -> dict[str, Any]:
     """Diagnóstico leve da fonte pública IBAMA; não expõe identificadores CAR."""
@@ -764,6 +806,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 perimeter_query = {
                     "uf": municipality_uf, "status": status_code,
                     "limit": page_size, "offset": offset, "timeout": 20,
+                    "return_geometry": False,
                 }
                 if app_filter_requested:
                     perimeter_query["property_codes"] = sorted(app_declared_codes)
@@ -879,9 +922,11 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             feature for feature in profile_thematic_features
             if str((feature.get("properties") or {}).get("cod_imovel") or "").strip() in perimeter_codes
         ]
-        features = perimeter_features + thematic_features
+        # Os atributos dos perímetros bastam para perfis e BI. As geometrias
+        # são entregues separadamente, sob demanda, por extensão visível do mapa.
+        features = thematic_features
         profiles = sorted(
-            _aggregate_property_profiles(features + profile_thematic_features).values(),
+            _aggregate_property_profiles(perimeter_features + features + profile_thematic_features).values(),
             key=lambda item: item["cod_imovel"],
         )
         perimeter_returned = len(perimeter_features)
@@ -942,7 +987,9 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 "property_perimeter_truncated": perimeter_truncated,
                 "perimeter_source_error": "; ".join(perimeter_errors) if perimeter_errors else None,
                 "perimeter_source_errors": perimeter_errors,
-                "returned_feature_count": len(features),
+                "returned_feature_count": perimeter_returned + len(features),
+                "map_geometry_mode": "viewport_on_demand",
+                "map_geometry_source": "IBAMA ArcGIS · perímetros CAR",
                 "distinct_property_codes": len(profiles),
                 "property_perimeter_distinct_codes": len(raw_perimeter_codes),
                 "property_perimeter_records_with_code": raw_perimeter_records_with_code,

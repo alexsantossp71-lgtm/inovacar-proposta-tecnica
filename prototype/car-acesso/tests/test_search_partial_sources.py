@@ -94,7 +94,7 @@ def test_wfs_fallback_paginates_until_source_total(monkeypatch):
 def test_arcgis_mid_pagination_failure_is_exposed_as_partial_result(monkeypatch):
     calls = []
 
-    def fake_arcgis(_municipality, *, uf, status, limit, offset, timeout):
+    def fake_arcgis(_municipality, *, uf, status, limit, offset, timeout, return_geometry=True):
         calls.append(offset)
         if offset:
             raise TimeoutError("timeout após a primeira página")

@@ -79,6 +79,9 @@ def fetch_property_perimeters(
     offset: int = 0,
     timeout: int = 25,
     property_codes: list[str] | None = None,
+    bbox: tuple[float, float, float, float] | None = None,
+    return_geometry: bool = True,
+    include_count: bool = True,
 ) -> dict[str, Any]:
     """Consulta polígonos CAR por município e filtros declaratórios."""
     name = municipality.strip()
@@ -108,6 +111,13 @@ def fetch_property_perimeters(
     else:
         normalized_codes = None
 
+    if bbox is not None:
+        if (len(bbox) != 4 or any(not isinstance(v, (int, float)) or not __import__("math").isfinite(v) for v in bbox)
+                or not -180 <= bbox[0] < bbox[2] <= 180 or not -90 <= bbox[1] < bbox[3] <= 90):
+            raise ValueError("Caixa geográfica inválida; informe min_lon,min_lat,max_lon,max_lat em EPSG:4326.")
+    if not isinstance(return_geometry, bool) or not isinstance(include_count, bool):
+        raise ValueError("Opções de geometria ou contagem inválidas.")
+
     clauses = ["UPPER(nom_municipio) = UPPER(" + _sql_literal(name) + ")"]
     if status:
         clauses.append("ind_status_imovel = " + _sql_literal(status))
@@ -120,13 +130,20 @@ def fetch_property_perimeters(
     params = {
         "where": " AND ".join(clauses),
         "outFields": "cod_imovel,nom_municipio,cod_uf,ind_status_imovel,ind_tipo_imovel,num_area_imovel,num_modulo_fiscal,dat_atualizacao,dt_carga,ultimo_valido",
-        "returnGeometry": "true",
+        "returnGeometry": "true" if return_geometry else "false",
         "outSR": "4326",
         "f": "geojson",
         "resultRecordCount": str(limit),
         "resultOffset": str(offset),
         "orderByFields": "num_area_imovel DESC",
     }
+    if bbox is not None:
+        params.update({
+            "geometry": json.dumps({"xmin": bbox[0], "ymin": bbox[1], "xmax": bbox[2], "ymax": bbox[3]}, separators=(",", ":")),
+            "geometryType": "esriGeometryEnvelope",
+            "inSR": "4326",
+            "spatialRel": "esriSpatialRelIntersects",
+        })
     endpoint = f"{SERVICE_ROOT}/{layer_id}/query"
     headers = {"User-Agent": USER_AGENT, "Accept": "application/geo+json,application/json"}
     # A lista de códigos CAR pode ultrapassar o limite prático de uma URL GET.
@@ -152,7 +169,7 @@ def fetch_property_perimeters(
 
     features = []
     for feature in payload["features"]:
-        if not isinstance(feature, dict) or not isinstance(feature.get("geometry"), dict):
+        if not isinstance(feature, dict) or (return_geometry and not isinstance(feature.get("geometry"), dict)):
             continue
         attrs = feature.get("properties") or {}
         code = attrs.get("cod_imovel")
@@ -160,7 +177,7 @@ def fetch_property_perimeters(
             continue
         features.append({
             "type": "Feature",
-            "geometry": feature["geometry"],
+            "geometry": feature.get("geometry"),
             "properties": {
                 "cod_imovel": str(code),
                 "municipio": attrs.get("nom_municipio") or name,
@@ -181,6 +198,8 @@ def fetch_property_perimeters(
 
     number_matched = None
     try:
+        if not include_count:
+            raise StopIteration
         count_params = {"where": params["where"], "returnCountOnly": "true", "f": "json"}
         if normalized_codes is not None:
             count_request = Request(
@@ -194,6 +213,8 @@ def fetch_property_perimeters(
             count_payload = json.loads(count_response.read().decode("utf-8"))
         if isinstance(count_payload.get("count"), int):
             number_matched = count_payload["count"]
+    except StopIteration:
+        number_matched = None
     except Exception:
         # A consulta espacial continua válida mesmo quando a contagem agregada falha.
         number_matched = None

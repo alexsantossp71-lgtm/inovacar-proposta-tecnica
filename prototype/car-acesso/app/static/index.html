@@ -50,7 +50,7 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <section id="researchWorkspace">
  <div class="workspace-head"><div><span class="eyebrow">RESULTADOS DA PESQUISA</span><h2>Imóveis identificados no território</h2><p class="muted" id="workspaceSummary"></p></div><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div>
  <div class="workspace-grid">
-  <section class="workspace-card"><div class="workspace-title"><h3>Mapa interativo dos imóveis</h3><span class="muted">Passe o mouse para visualizar · clique para abrir o perfil</span></div><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
+  <section class="workspace-card"><div class="workspace-title"><h3>Mapa interativo dos imóveis</h3><span id="mapViewportStatus" class="muted">As geometrias serão carregadas conforme a área visível.</span></div><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span></div></section>
   <aside class="workspace-card detail-card" id="propertyDetail" aria-live="polite" hidden><div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div></aside>
  </div>
  <section class="workspace-card bi-card" hidden><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
@@ -114,7 +114,7 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,smartThemeLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb";
+let datasets=[],datasetId=null,columns=[],filters={},offset=0,total=0,lastRequest=null,map=null,featureLayer=null,smartMap=null,smartFeatureLayer=null,smartThematicFeatureLayer=null,smartThemeLayer=null,lastSearchResults=null,apiBase="/api/v1",backendName="duckdb",smartProfilesByCode=new Map(),smartPropertyCodes=[],smartMunicipality="Campinas",smartViewportController=null,smartViewportSequence=0;
 const pageSize=()=>Number($("pageSize").value);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className=error?"status error":"status";};
@@ -220,23 +220,66 @@ async function loadInitialCoverageMap(){
 function renderResearchMap(results){
  const features=results.features||[],profiles=results.property_profiles||[];
  if(!window.L){status("intentStatus","A biblioteca cartográfica não carregou; dados e BI continuam disponíveis.",true);return;}
- if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
- if(smartFeatureLayer)smartFeatureLayer.remove();
+ smartProfilesByCode=new Map(profiles.map(p=>[String(p.cod_imovel),p]));
+ smartPropertyCodes=profiles.filter(p=>p.perimeter_available).map(p=>String(p.cod_imovel));
+ smartMunicipality=profiles.find(p=>p.municipio)?.municipio||"Campinas";
+ if(smartViewportController){smartViewportController.abort();smartViewportController=null;}
+ if(!smartMap){
+  smartMap=L.map("smartMap",{preferCanvas:true,zoomControl:true}).setView([-22.9056,-47.0608],10);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);
+  smartMap.on("moveend",loadVisiblePerimeters);
+ }else{
+  smartMap.setView([-22.9056,-47.0608],10);
+ }
+ if(smartFeatureLayer){smartFeatureLayer.remove();smartFeatureLayer=null;}
+ if(smartThematicFeatureLayer){smartThematicFeatureLayer.remove();smartThematicFeatureLayer=null;}
  if(smartThemeLayer){smartThemeLayer.remove();smartThemeLayer=null;}
- const profileByCode=new Map(profiles.map(p=>[String(p.cod_imovel),p]));
- smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
-  filter:f=>!!(f.geometry&&f.properties),
-  style:f=>f.properties.feature_kind==="property_perimeter"?{color:"#174ea6",weight:2,fillColor:"#3d85d8",fillOpacity:.13}:{color:"#07845f",weight:2,fillColor:"#07845f",fillOpacity:.25},
-  onEachFeature:(feature,layer)=>{
-   const p=feature.properties||{},code=String(p.cod_imovel||""),profile=profileByCode.get(code);
-   const summary="<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||profile?.municipio||"Não informado")+"<br><b>Área declarada:</b> "+esc(p.declared_area_ha??profile?.declared_area_ha??"Não informada")+" ha<br><b>Situação:</b> "+esc(p.status_imovel||profile?.declared_status||"Não informada")+"<br><b>Tipo:</b> "+(p.feature_kind==="property_perimeter"?"Perímetro CAR":"Evidência temática");
-   layer.bindTooltip(summary,{sticky:true,direction:"top",className:"property-hover"});
-   layer.on("click",()=>{if(profile)showPropertyDetail(profile);else showPropertyDetail({cod_imovel:code,municipio:p.municipio,declared_area_ha:p.declared_area_ha,declared_status:p.status_imovel,thematic_feature_count:1,themes:p.theme?[p.theme]:[],sources:[p.source_file||"Fonte não informada"],perimeter_available:p.feature_kind==="property_perimeter"});smartFeatureLayer.eachLayer(other=>{if(other.setStyle){const op=other.feature.properties||{};other.setStyle({weight:String(op.cod_imovel)===code?4:2,fillOpacity:String(op.cod_imovel)===code?0.28:0.12});}});});
-  }
- }).addTo(smartMap);
- const parcelLayers=smartFeatureLayer.getLayers().filter(l=>l.feature.properties.feature_kind==="property_perimeter");
- if(parcelLayers.length){const bounds=L.featureGroup(parcelLayers).getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:13});}
- setTimeout(()=>smartMap.invalidateSize(),100);
+ if(features.length){
+  smartThematicFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
+   filter:f=>!!(f.geometry&&f.properties),
+   style:{color:"#07845f",weight:2,fillColor:"#07845f",fillOpacity:.25}
+  }).addTo(smartMap);
+ }
+ setTimeout(()=>{smartMap.invalidateSize();loadVisiblePerimeters();},100);
+}
+async function loadVisiblePerimeters(){
+ if(!smartMap||!smartPropertyCodes.length)return;
+ if(smartMap.getZoom()<8){
+  $("mapViewportStatus").textContent="Aproxime o mapa para carregar os perímetros desta região.";
+  if(smartFeatureLayer){smartFeatureLayer.remove();smartFeatureLayer=null;}
+  if(smartViewportController){smartViewportController.abort();smartViewportController=null;}
+  return;
+ }
+ const bounds=smartMap.getBounds(),bbox=[bounds.getWest(),bounds.getSouth(),bounds.getEast(),bounds.getNorth()];
+ if(smartViewportController)smartViewportController.abort();
+ const controller=new AbortController();smartViewportController=controller;
+ const sequence=++smartViewportSequence;
+ $("mapViewportStatus").textContent="Carregando perímetros da área visível…";
+ try{
+  const response=await fetch("/api/v1/search/property-perimeters/viewport",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({municipality:smartMunicipality,property_codes:smartPropertyCodes,bbox,limit:1000})});
+  const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Falha ao carregar os perímetros da área visível.");
+  if(sequence!==smartViewportSequence)return;
+  if(smartFeatureLayer){smartFeatureLayer.remove();smartFeatureLayer=null;}
+  const features=payload.features||[];
+  smartFeatureLayer=L.geoJSON({type:"FeatureCollection",features},{
+   renderer:L.canvas(),
+   filter:f=>!!(f.geometry&&f.properties),
+   style:{color:"#174ea6",weight:1.5,fillColor:"#3d85d8",fillOpacity:.14},
+   onEachFeature:(feature,layer)=>{
+    const p=feature.properties||{},code=String(p.cod_imovel||""),profile=smartProfilesByCode.get(code);
+    const summary="<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||profile?.municipio||"Não informado")+"<br><b>Área declarada:</b> Não confirmada em hectares<br><b>Situação:</b> "+esc(p.status_imovel||profile?.declared_status||"Não informada");
+    layer.bindTooltip(summary,{sticky:true,direction:"top",className:"property-hover"});
+    layer.on("click",()=>{
+     if(profile)showPropertyDetail(profile);
+     else showPropertyDetail({cod_imovel:code,municipio:p.municipio,uf:p.uf,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"Fonte não informada"],perimeter_available:true});
+     smartFeatureLayer.eachLayer(other=>{if(other.setStyle){const op=other.feature.properties||{};other.setStyle({weight:String(op.cod_imovel)===code?3:1.5,fillOpacity:String(op.cod_imovel)===code?0.28:0.14});}});
+    });
+   }
+  }).addTo(smartMap);
+  $("mapViewportStatus").textContent=Number(payload.returned_count||0).toLocaleString("pt-BR")+" perímetros na área visível"+(payload.has_more?" (há mais; aproxime o mapa para refinar).":".")+" As geometrias fora da tela não foram carregadas.";
+ }catch(error){
+  if(error.name!=="AbortError"&&sequence===smartViewportSequence)$("mapViewportStatus").textContent=error.message;
+ }
 }
 async function interpretIntent(){
  const question=$("intentQuestion").value.trim();
