@@ -149,3 +149,58 @@ def test_arcgis_rejects_invalid_car_code_filter(monkeypatch):
         sicar_arcgis.fetch_property_perimeters("Campinas", property_codes=[])
     with pytest.raises(ValueError, match="códigos CAR"):
         sicar_arcgis.fetch_property_perimeters("Campinas", property_codes=["CAR-1", "CAR-1"])
+
+
+def test_arcgis_viewport_query_uses_bbox_and_skips_count(monkeypatch):
+    captured = []
+
+    def fake_urlopen(request, timeout, context=None):
+        captured.append(request)
+        query = parse_qs(request.data.decode("utf-8") if request.data else urlparse(request.full_url).query)
+        return FakeResponse({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+                "properties": {"cod_imovel": "CAR-VIEW-1", "nom_municipio": "Campinas", "cod_uf": "SP"},
+            }],
+        })
+
+    monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
+    result = sicar_arcgis.fetch_property_perimeters(
+        "Campinas", property_codes=["CAR-VIEW-1"], bbox=(-47.2, -23.1, -46.8, -22.7),
+        return_geometry=True, include_count=False,
+    )
+    assert len(captured) == 1
+    query = parse_qs(captured[0].data.decode("utf-8"))
+    assert query["returnGeometry"] == ["true"]
+    assert query["geometryType"] == ["esriGeometryEnvelope"]
+    assert query["spatialRel"] == ["esriSpatialRelIntersects"]
+    assert query["inSR"] == ["4326"]
+    assert result["number_matched"] is None
+    assert result["number_returned"] == 1
+
+
+def test_arcgis_attribute_only_query_retains_property_profiles(monkeypatch):
+    captured = []
+
+    def fake_urlopen(request, timeout, context=None):
+        captured.append(request)
+        query = parse_qs(request.data.decode("utf-8") if request.data else urlparse(request.full_url).query)
+        if query.get("returnCountOnly") == ["true"]:
+            return FakeResponse({"count": 1})
+        return FakeResponse({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature", "geometry": None,
+                "properties": {"cod_imovel": "CAR-ATTR-1", "nom_municipio": "Campinas", "cod_uf": "SP"},
+            }],
+        })
+
+    monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
+    result = sicar_arcgis.fetch_property_perimeters(
+        "Campinas", property_codes=["CAR-ATTR-1"], return_geometry=False,
+    )
+    assert result["features"][0]["geometry"] is None
+    assert result["features"][0]["properties"]["cod_imovel"] == "CAR-ATTR-1"
+    assert len(captured) == 2
