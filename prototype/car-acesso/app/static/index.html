@@ -256,7 +256,7 @@ async function loadVisiblePerimeters(){
  const sequence=++smartViewportSequence;
  $("mapViewportStatus").textContent="Carregando perímetros da área visível…";
  try{
-  const response=await fetch("/api/v1/search/property-perimeters/viewport",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({municipality:smartMunicipality,property_codes:smartPropertyCodes,bbox,limit:1000})});
+  const response=await fetch("/api/v1/search/property-perimeters/viewport",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({municipality:smartMunicipality,property_codes:smartPropertyCodes,bbox,limit:1000,zoom:smartMap.getZoom()})});
   const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Falha ao carregar os perímetros da área visível.");
   if(sequence!==smartViewportSequence)return;
   if(smartFeatureLayer){smartFeatureLayer.remove();smartFeatureLayer=null;}
