@@ -29,6 +29,7 @@ Os temas ambientais do CAR são informações declaradas no cadastro. Não compr
 - Asset público GEE: `projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3`
 - GeoTIFF anual público (modelo de URL): `https://storage.googleapis.com/mapbiomas-public/initiatives/brasil/collection11/lulc/coverage/brazil_coverage/brazil_coverage-col11_{year}.tif`
 - Coleção 11: série 1985–2025; resolução nominal de 30 m.
+- A página do produto informa o link direto do GeoTIFF anual; a página geral de downloads também informa que a função genérica de download está temporariamente suspensa. A integração deve validar o link anual exato antes de cada captura, sem depender da interface genérica.
 
 ### Estratégia técnica
 
