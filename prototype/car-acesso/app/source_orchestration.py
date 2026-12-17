@@ -163,8 +163,10 @@ def _public_environmental_catalog_sources() -> list[dict[str, Any]]:
             "provider": "Serviço Florestal Brasileiro / SICAR",
             "source_kind": "official_public_catalog_reference",
             "catalog_url": "https://consulta.car.gov.br/",
+            "geoservices_catalog_url": "https://consultapublica.car.gov.br/publico/geoservicos/index",
             "availability": "public_catalog_available_not_ingested",
-            "access_mode": "public_download_portal",
+            "access_mode": "public_download_portal_and_geoservices_catalog",
+            "update_frequency": "monthly_public_portal_statement",
             "reference_scope": "Brazil",
             "themes": [
                 "app", "legal_reserve", "native_vegetation", "consolidated_area",
@@ -172,6 +174,7 @@ def _public_environmental_catalog_sources() -> list[dict[str, Any]]:
             ],
             "capabilities": ["declared_environmental_themes", "public_download"],
             "limitations": [
+                "O Consulta Pública disponibiliza catálogo de geosserviços e downloads públicos; a existência do serviço não comprova que o endpoint esteja estável, sem restrições ou pronto para ingestão automatizada.",
                 "A referência do catálogo não comprova que cada tema esteja baixado ou carregado no PostGIS.",
                 "Os temas do CAR representam informações declaradas no cadastro e não certificam situação ambiental, domínio ou posse.",
                 "Cada arquivo deve ser verificado quanto a versão, data, cobertura municipal, licença, CRS, esquema e integridade antes da ingestão.",
