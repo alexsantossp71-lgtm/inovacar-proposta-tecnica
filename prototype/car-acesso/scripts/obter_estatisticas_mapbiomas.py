@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
+from html.parser import HTMLParser
+import http.cookiejar
 import posixpath
 import sys
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit, parse_qsl
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,17 +39,87 @@ class AcquisitionError(RuntimeError):
     pass
 
 
+class _GoogleDriveFormParser(HTMLParser):
+    """Extrai somente campos hidden de um formulário de confirmação do Drive."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.forms: list[dict] = []
+        self.current: dict | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "form" and self.current is None:
+            self.current = {
+                "action": values.get("action") or "",
+                "method": (values.get("method") or "get").lower(),
+                "fields": {},
+            }
+        elif tag == "input" and self.current is not None:
+            if (values.get("type") or "").lower() == "hidden" and values.get("name"):
+                self.current["fields"][values["name"]] = values.get("value") or ""
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "form" and self.current is not None:
+            self.forms.append(self.current)
+            self.current = None
+
+
+def _google_drive_confirmation_request(page_url: str, html: bytes) -> urllib.request.Request:
+    parser = _GoogleDriveFormParser()
+    parser.feed(html.decode("utf-8", errors="replace"))
+    for form in parser.forms:
+        fields = form["fields"]
+        action = urljoin(page_url, form["action"])
+        parsed = urlsplit(action)
+        host = (parsed.hostname or "").lower()
+        trusted_host = host == "google.com" or host.endswith(".google.com") or host == "googleusercontent.com" or host.endswith(".googleusercontent.com")
+        if not trusted_host or not fields.get("id") or not fields.get("confirm"):
+            continue
+        headers = {"User-Agent": "CAR-Acesso-public-data-ingestor/1.0"}
+        if form["method"] == "post":
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            return urllib.request.Request(action, data=urlencode(fields).encode("utf-8"), headers=headers)
+        query = parse_qsl(parsed.query, keep_blank_values=True)
+        query.extend(fields.items())
+        target = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
+        return urllib.request.Request(target, headers=headers)
+    raise AcquisitionError(
+        "O Google Drive retornou uma página HTML sem formulário público de confirmação reconhecível; "
+        "o arquivo não foi baixado."
+    )
+
+
+def _open_download_response(opener, request: urllib.request.Request):
+    response = opener.open(request, timeout=90)
+    content_type = (response.headers.get("Content-Type") or "").lower()
+    if "text/html" not in content_type:
+        return response
+    try:
+        page = response.read(2_000_001)
+        page_url = response.geturl() if hasattr(response, "geturl") else request.full_url
+    finally:
+        response.close()
+    if len(page) > 2_000_000:
+        raise AcquisitionError("Página de confirmação do Google Drive excedeu o limite de inspeção.")
+    confirmation = _google_drive_confirmation_request(page_url, page)
+    return opener.open(confirmation, timeout=90)
+
+
 def download_file(url: str, destination: Path) -> dict:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": "CAR-Acesso-public-data-ingestor/1.0"})
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+    )
     digest = hashlib.sha256()
     total = 0
     try:
-        with urllib.request.urlopen(request, timeout=90) as response, temporary.open("wb") as output:
+        with _open_download_response(opener, request) as response, temporary.open("wb") as output:
             content_type = (response.headers.get("Content-Type") or "").lower()
             if "text/html" in content_type:
-                raise AcquisitionError("O servidor retornou HTML em vez do ZIP; o Google Drive pode exigir confirmação.")
+                raise AcquisitionError("O Google Drive continuou retornando HTML após a confirmação; arquivo rejeitado.")
             while True:
                 chunk = response.read(CHUNK_SIZE)
                 if not chunk:
@@ -70,7 +144,7 @@ def download_file(url: str, destination: Path) -> dict:
     return {"bytes": total, "sha256": digest.hexdigest()}
 
 
-def _safe_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
+def _safe_members(archive: zipfile.ZipFile, *, require_xlsx: bool = True) -> list[zipfile.ZipInfo]:
     members = archive.infolist()
     total = 0
     for member in members:
@@ -87,7 +161,7 @@ def _safe_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     names = {item.filename for item in members}
     required = {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"}
     missing = required - names
-    if missing:
+    if require_xlsx and missing:
         raise AcquisitionError(f"Não é um XLSX válido; faltam membros: {sorted(missing)}")
     return members
 
@@ -108,7 +182,27 @@ def _shared_strings(archive: zipfile.ZipFile) -> list[str]:
 
 def inspect_xlsx(path: Path) -> dict:
     try:
-        with zipfile.ZipFile(path) as archive:
+        with zipfile.ZipFile(path) as outer_archive:
+            outer_members = _safe_members(outer_archive, require_xlsx=False)
+            outer_names = {item.filename for item in outer_members}
+            required = {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"}
+            if not required.issubset(outer_names):
+                candidates = [item for item in outer_members if item.filename.lower().endswith(".xlsx")]
+                if len(candidates) != 1:
+                    raise AcquisitionError(
+                        "O ZIP externo não é XLSX e não contém exatamente uma planilha XLSX; "
+                        f"arquivos XLSX encontrados: {[item.filename for item in candidates]}"
+                    )
+                nested_info = candidates[0]
+                if nested_info.file_size > MAX_DOWNLOAD_BYTES:
+                    raise AcquisitionError("A planilha XLSX interna excede o limite de tamanho.")
+                nested_bytes = outer_archive.read(nested_info)
+                archive = zipfile.ZipFile(io.BytesIO(nested_bytes))
+                container_member = nested_info.filename
+            else:
+                archive = zipfile.ZipFile(io.BytesIO(path.read_bytes()))
+                container_member = None
+        with archive:
             members = _safe_members(archive)
             shared = _shared_strings(archive)
             workbook = ET.fromstring(archive.read("xl/workbook.xml"))
@@ -150,7 +244,7 @@ def inspect_xlsx(path: Path) -> dict:
                 })
             if not sheets:
                 raise AcquisitionError("O XLSX não contém planilhas.")
-            return {"sheet_count": len(sheets), "sheets": sheets}
+            return {"sheet_count": len(sheets), "sheets": sheets, "container_member": container_member}
     except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError) as exc:
         raise AcquisitionError(f"Arquivo ZIP/XLSX inválido: {exc}") from exc
 

@@ -64,6 +64,20 @@ def test_inspects_workbook_sheets_dimensions_and_header_preview(tmp_path):
     assert result["sheets"][0]["preview_first_5_rows"][1][2]["value"] == "Formação florestal"
 
 
+
+def test_inspects_xlsx_nested_inside_outer_zip(tmp_path):
+    inner_path = tmp_path / "inner.xlsx"
+    _make_xlsx(inner_path)
+    outer_path = tmp_path / "outer.zip"
+    with zipfile.ZipFile(outer_path, "w", compression=zipfile.ZIP_DEFLATED) as outer:
+        outer.writestr("MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.xlsx", inner_path.read_bytes())
+
+    result = inspect_xlsx(outer_path)
+
+    assert result["container_member"] == "MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.xlsx"
+    assert result["sheet_count"] == 1
+    assert result["sheets"][0]["dimension"] == "A1:D2"
+
 def test_rejects_zip_with_path_traversal(tmp_path):
     archive_path = tmp_path / "unsafe.zip"
     with zipfile.ZipFile(archive_path, "w") as archive:
@@ -92,9 +106,13 @@ def test_download_streams_file_and_returns_sha256(tmp_path, monkeypatch):
         def __exit__(self, *_args):
             self.close()
 
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Response(payload)
+
     monkeypatch.setattr(
-        "scripts.obter_estatisticas_mapbiomas.urllib.request.urlopen",
-        lambda *_args, **_kwargs: Response(payload),
+        "scripts.obter_estatisticas_mapbiomas.urllib.request.build_opener",
+        lambda *_args, **_kwargs: Opener(),
     )
     destination = tmp_path / "dataset.zip"
 
@@ -119,14 +137,79 @@ def test_download_rejects_html_confirmation_page(tmp_path, monkeypatch):
         def __exit__(self, *_args):
             self.close()
 
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Response(b"<html>confirm</html>")
+
     monkeypatch.setattr(
-        "scripts.obter_estatisticas_mapbiomas.urllib.request.urlopen",
-        lambda *_args, **_kwargs: Response(b"<html>confirm</html>"),
+        "scripts.obter_estatisticas_mapbiomas.urllib.request.build_opener",
+        lambda *_args, **_kwargs: Opener(),
     )
 
     with pytest.raises(AcquisitionError, match="HTML"):
         download_file("https://example.invalid/file", tmp_path / "dataset.zip")
 
+
+
+def test_download_follows_google_drive_hidden_confirmation_form(tmp_path, monkeypatch):
+    payload = bytes.fromhex("504b0304") + b"confirmed-zip"
+
+    class Headers:
+        def __init__(self, content_type):
+            self.content_type = content_type
+
+        def get(self, key):
+            return self.content_type if key == "Content-Type" else None
+
+    class Response(io.BytesIO):
+        def __init__(self, body, content_type, url="https://drive.google.com/uc?export=download&id=public-id"):
+            super().__init__(body)
+            self.headers = Headers(content_type)
+            self.url = url
+
+        def geturl(self):
+            return self.url
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            self.close()
+
+    class Opener:
+        def __init__(self):
+            self.requests = []
+
+        def open(self, request, timeout):
+            self.requests.append(request)
+            if len(self.requests) == 1:
+                page = (
+                    '<html><form action="https://drive.usercontent.google.com/download" method="get">'
+                    '<input type="hidden" name="id" value="public-id">'
+                    '<input type="hidden" name="export" value="download">'
+                    '<input type="hidden" name="confirm" value="confirm-token">'
+                    '</form></html>'
+                ).encode()
+                return Response(page, "text/html")
+            return Response(payload, "application/zip")
+
+    opener = Opener()
+    monkeypatch.setattr(
+        "scripts.obter_estatisticas_mapbiomas.urllib.request.build_opener",
+        lambda *_args, **_kwargs: opener,
+    )
+    destination = tmp_path / "dataset.zip"
+
+    result = download_file(
+        "https://drive.google.com/uc?export=download&id=public-id",
+        destination,
+    )
+
+    assert destination.read_bytes() == payload
+    assert result["bytes"] == len(payload)
+    assert len(opener.requests) == 2
+    assert "confirm=confirm-token" in opener.requests[1].full_url
+    assert "id=public-id" in opener.requests[1].full_url
 
 def test_default_download_uses_official_mapbiomas_source():
     from scripts.obter_estatisticas_mapbiomas import SOURCE_PAGE, SOURCE_URL

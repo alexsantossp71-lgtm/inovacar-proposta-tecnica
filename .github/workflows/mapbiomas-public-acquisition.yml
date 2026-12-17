@@ -1,0 +1,63 @@
+name: MapBiomas public data acquisition
+
+on:
+  push:
+    branches:
+      - "feat/mapbiomas-public-acquisition-ci"
+    paths:
+      - ".github/workflows/mapbiomas-public-acquisition.yml"
+      - "prototype/car-acesso/scripts/obter_estatisticas_mapbiomas.py"
+  pull_request:
+    paths:
+      - "prototype/car-acesso/scripts/obter_estatisticas_mapbiomas.py"
+      - ".github/workflows/mapbiomas-public-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mapbiomas-public-acquisition-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  download-and-inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and inspect official MapBiomas municipal statistics
+        working-directory: prototype/car-acesso
+        run: |
+          python scripts/obter_estatisticas_mapbiomas.py \
+            --output data/external/MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.zip
+
+      - name: Install XLSX extraction dependency
+        run: python -m pip install "openpyxl>=3.1,<4"
+
+      - name: Extract and validate Campinas municipal statistics
+        working-directory: prototype/car-acesso
+        run: |
+          python scripts/extrair_mapbiomas_campinas.py \
+            --input data/external/MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.zip \
+            --output data/external/mapbiomas_campinas_collection11.csv \
+            --manifest data/external/mapbiomas_campinas_collection11.manifest.json
+
+      - name: Publish validated source file as temporary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapbiomas-collection-11-municipal-statistics
+          path: |
+            prototype/car-acesso/data/external/MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.zip
+            prototype/car-acesso/data/external/MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.zip.manifest.json
+            prototype/car-acesso/data/external/mapbiomas_campinas_collection11.csv
+            prototype/car-acesso/data/external/mapbiomas_campinas_collection11.manifest.json
+          if-no-files-found: error
+          retention-days: 7
