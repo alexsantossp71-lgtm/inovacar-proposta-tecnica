@@ -47,12 +47,13 @@ O asset GEE permanece como alternativa para recortes em nuvem; seu uso operacion
 
 - Catálogo oficial: https://brasil.mapbiomas.org/downloads/estatisticas/
 - Produto: Biomas, Estados e Municípios — Cobertura 30m, Coleção 11.
-- Produto listado na página oficial: **Biomas, Estados e Municípios — Cobertura 30m, Coleção 11**.
-- Conteúdo declarado: área em hectares por classe de cobertura/uso para biomas, estados e municípios.
-- A página oficial informa que os dados MapBiomas são públicos, abertos e gratuitos mediante referência, sob **CC BY 4.0**.
-- A listagem pública identifica o produto, mas o endereço direto do arquivo não está exposto no conteúdo consultável da página; a ação de download precisa ser resolvida na interface oficial antes de automatizar a captura. Não presumir URL, nome de arquivo ou formato.
+- Conteúdo declarado: área em hectares por classe de cobertura/uso para biomas, estados e municípios; série 1985–2025.
+- Licença/atribuição declarada pelo MapBiomas: dados públicos e gratuitos mediante referência, CC BY 4.0.
+- **Arquivo candidato identificado:** `MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.zip` (ZIP contendo XLSX), com link de download direto do Google Drive: https://drive.usercontent.google.com/download?confirm=t&export=download&id=1otOqymHuixvkRGVl65zTTNyfaHo46Gqk
+- A referência pública para o nome, formato declarado e link é o catálogo de recursos reutilizáveis do Banco Brasileiro de Soluções de IA para a Gestão Pública (BBSIA/ENAP): https://bancobrasileiro.ia.br/fundacao/7d76e021-bbe6-4b85-aef1-abb43dcfbcf8 (consulta em 17/12/2026). O catálogo aponta o arquivo como download direto do MapBiomas, sem login.
+- **Limite de validação:** a URL foi localizada, mas a transferência e a integridade do arquivo ainda não foram verificadas nesta etapa. Portanto, o arquivo continua pendente de captura e validação; não afirmar que foi baixado, que o esquema foi inspecionado ou que os dados foram importados.
 
-Para o BI municipal de Campinas, esta tabela tende a ser mais leve e prática do que baixar o GeoTIFF nacional. A integração permanece pendente até obter o arquivo oficial e registrar URL efetiva, formato, data, versão, tamanho e SHA-256. Depois, validar o código IBGE 3509502, nomes/identificadores de classe e ano, unidades e esquema. Se a tabela vier desagregada por bioma, agregar somente depois de verificar a chave e evitar somar linhas duplicadas. As estatísticas municipais não identificam imóveis rurais individuais nem substituem o raster para cruzamentos por perímetro.
+Para o BI municipal de Campinas, esta tabela tende a ser mais leve e prática do que baixar o GeoTIFF nacional. Após obter o arquivo, registrar URL efetiva, data, versão, tamanho e SHA-256; validar o código IBGE 3509502, nomes/identificadores de classe e ano, unidades e esquema. Se a tabela vier desagregada por bioma, agregar somente depois de verificar a chave e evitar somar linhas duplicadas. As estatísticas municipais não identificam imóveis rurais individuais nem substituem o raster para cruzamentos por perímetro.
 
 MapBiomas é classificação temática por pixel, não perímetro cadastral, delimitação de APP/RL, nem prova de infração ambiental. A comparação com temas do CAR deve ser apresentada como cruzamento indicativo, nunca como certificação automática.
 
@@ -62,7 +63,7 @@ MapBiomas é classificação temática por pixel, não perímetro cadastral, del
 |---|---|---|
 | SICAR — temas ambientais | Referência pública cadastrada | Pendente de download, validação e carga |
 | MapBiomas Coleção 11 — raster 30 m | Asset e GeoTIFF anual catalogados | Pendente de captura, recorte, validação e carga |
-| MapBiomas Coleção 11 — estatísticas municipais | Produto listado no catálogo oficial; URL direta do arquivo ainda não resolvida | Pendente de obter arquivo, validar código IBGE/esquema e carregar para BI |
+| MapBiomas Coleção 11 — estatísticas municipais | Produto oficial listado; arquivo candidato e URL direta identificados via catálogo público BBSIA/ENAP | Pendente de captura, integridade, inspeção do XLSX, validação de código IBGE/esquema e carga no BI |
 | IBGE — distritos 2022 | Fonte oficial catalogada; importação testada em PostGIS temporário | A presença em banco temporário não comprova carga no Supabase de produção |
 
 ## Licença e atribuição\n\nA página oficial de estatísticas informa uso público, aberto e gratuito mediante referência, com indicação de CC BY 4.0. Cada captura deve preservar a atribuição exigida e registrar a versão efetivamente baixada.\n\n## Critérios para liberar uma camada no aplicativo
