@@ -280,27 +280,44 @@ async function loadVisiblePerimeters(){
     }
    }).addTo(smartMap);
   }else{
-   // Agrupa por proximidade visual; cada código CAR conta uma única vez no agrupamento.
-   const groups=new Map();
+   // Consolida primeiro por código CAR para que geometrias múltiplas do mesmo imóvel
+   // nunca apareçam em agrupamentos diferentes nem sejam contadas duas vezes.
+   const propertiesByCode=new Map();
    features.filter(f=>f.geometry&&f.properties&&f.properties.cod_imovel).forEach(feature=>{
     const code=String(feature.properties.cod_imovel),bounds=L.geoJSON(feature).getBounds();
     if(!bounds.isValid())return;
-    const point=smartMap.latLngToLayerPoint(bounds.getCenter()),cell=Math.floor(point.x/64)+":"+Math.floor(point.y/64);
-    if(!groups.has(cell))groups.set(cell,{codes:new Map(),bounds:L.latLngBounds(bounds)});
-    const group=groups.get(cell);group.codes.set(code,feature);group.bounds.extend(bounds);
+    const current=propertiesByCode.get(code);
+    if(current)current.bounds.extend(bounds);
+    else propertiesByCode.set(code,{feature,bounds:L.latLngBounds(bounds)});
+   });
+   const groups=new Map();
+   propertiesByCode.forEach((property,code)=>{
+    const point=smartMap.latLngToLayerPoint(property.bounds.getCenter()),cell=Math.floor(point.x/64)+":"+Math.floor(point.y/64);
+    if(!groups.has(cell))groups.set(cell,{codes:new Map(),bounds:L.latLngBounds(property.bounds)});
+    const group=groups.get(cell);group.codes.set(code,property);group.bounds.extend(property.bounds);
    });
    const markers=[];
    groups.forEach(group=>{
     const entries=Array.from(group.codes.entries()),count=entries.length,marker=L.circleMarker(group.bounds.getCenter(),{radius:count>99?19:count>9?16:13,color:"#fff",weight:2,fillColor:"#174ea6",fillOpacity:.92});
     marker.bindTooltip(count.toLocaleString("pt-BR")+" imóvel(is) agrupados",{direction:"top"});
-    marker.bindPopup('<div><b>'+count.toLocaleString("pt-BR")+' imóvel(is) próximos</b><p>Amplie o mapa ou escolha um imóvel:</p>'+entries.slice(0,30).map(([code])=>'<button type="button" data-car-code="'+esc(code)+'" style="display:block;margin:4px 0">'+esc(code)+'</button>').join("")+(count>30?'<p>Lista limitada aos primeiros 30 códigos.</p>':'')+'</div>');
+    const propertyDetail=(code,feature)=>{
+     const profile=smartProfilesByCode.get(code);
+     if(profile)showPropertyDetail(profile);
+     else showPropertyDetail({cod_imovel:code,municipio:feature.properties.municipio,uf:feature.properties.uf,declared_status:feature.properties.status_imovel,thematic_feature_count:0,themes:[],sources:[feature.properties.source_file||"Fonte não informada"],perimeter_available:true});
+    };
+    marker.bindPopup('<div><b>'+count.toLocaleString("pt-BR")+' imóvel(is) próximos</b><p>Escolha um imóvel ou amplie a área:</p><button type="button" data-zoom-group="1" style="margin:4px 0">Ampliar área</button>'+entries.slice(0,30).map(([code])=>'<button type="button" data-car-code="'+esc(code)+'" style="display:block;margin:4px 0">'+esc(code)+'</button>').join("")+(count>30?'<p>Lista limitada aos primeiros 30 códigos.</p>':'')+'</div>');
     marker.on("click",()=>{
-     if(count===1){const [code,feature]=entries[0],profile=smartProfilesByCode.get(code);if(profile)showPropertyDetail(profile);else showPropertyDetail({cod_imovel:code,municipio:feature.properties.municipio,uf:feature.properties.uf,declared_status:feature.properties.status_imovel,thematic_feature_count:0,themes:[],sources:[feature.properties.source_file||"Fonte não informada"],perimeter_available:true});}
-     else if(smartMap.getZoom()<17)smartMap.fitBounds(group.bounds,{padding:[24,24],maxZoom:17});
+     if(count===1){const [code,property]=entries[0];propertyDetail(code,property.feature);}
     });
-    marker.on("popupopen",event=>event.popup.getElement().querySelectorAll("[data-car-code]").forEach(button=>button.addEventListener("click",()=>{
-     const code=button.getAttribute("data-car-code"),profile=smartProfilesByCode.get(code),feature=entries.find(item=>item[0]===code)?.[1];
-     if(profile)showPropertyDetail(profile);else if(feature)showPropertyDetail({cod_imovel:code,municipio:feature.properties.municipio,uf:feature.properties.uf,declared_status:feature.properties.status_imovel,thematic_feature_count:0,themes:[],sources:[feature.properties.source_file||"Fonte não informada"],perimeter_available:true});
+    marker.on("popupopen",event=>event.popup.getElement().querySelectorAll("[data-car-code],[data-zoom-group]").forEach(button=>button.addEventListener("click",event=>{
+     L.DomEvent.stopPropagation(event);
+     if(button.hasAttribute("data-zoom-group")){
+      smartMap.closePopup();
+      smartMap.fitBounds(group.bounds,{padding:[24,24],maxZoom:17});
+      return;
+     }
+     const code=button.getAttribute("data-car-code"),property=entries.find(item=>item[0]===code)?.[1];
+     if(property)propertyDetail(code,property.feature);
      smartMap.closePopup();
     })));
     markers.push(marker);
