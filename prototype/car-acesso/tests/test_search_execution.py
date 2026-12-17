@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 
+import pytest
+
 from app import search_intent_api
 from app.search_intent_api import InterpretRequest
 
