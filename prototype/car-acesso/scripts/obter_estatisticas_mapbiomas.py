@@ -9,10 +9,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from html.parser import HTMLParser
+import http.cookiejar
 import posixpath
 import sys
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit, parse_qsl
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,17 +38,87 @@ class AcquisitionError(RuntimeError):
     pass
 
 
+class _GoogleDriveFormParser(HTMLParser):
+    """Extrai somente campos hidden de um formulário de confirmação do Drive."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.forms: list[dict] = []
+        self.current: dict | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "form" and self.current is None:
+            self.current = {
+                "action": values.get("action") or "",
+                "method": (values.get("method") or "get").lower(),
+                "fields": {},
+            }
+        elif tag == "input" and self.current is not None:
+            if (values.get("type") or "").lower() == "hidden" and values.get("name"):
+                self.current["fields"][values["name"]] = values.get("value") or ""
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "form" and self.current is not None:
+            self.forms.append(self.current)
+            self.current = None
+
+
+def _google_drive_confirmation_request(page_url: str, html: bytes) -> urllib.request.Request:
+    parser = _GoogleDriveFormParser()
+    parser.feed(html.decode("utf-8", errors="replace"))
+    for form in parser.forms:
+        fields = form["fields"]
+        action = urljoin(page_url, form["action"])
+        parsed = urlsplit(action)
+        host = (parsed.hostname or "").lower()
+        trusted_host = host == "google.com" or host.endswith(".google.com") or host == "googleusercontent.com" or host.endswith(".googleusercontent.com")
+        if not trusted_host or not fields.get("id") or not fields.get("confirm"):
+            continue
+        headers = {"User-Agent": "CAR-Acesso-public-data-ingestor/1.0"}
+        if form["method"] == "post":
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            return urllib.request.Request(action, data=urlencode(fields).encode("utf-8"), headers=headers)
+        query = parse_qsl(parsed.query, keep_blank_values=True)
+        query.extend(fields.items())
+        target = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
+        return urllib.request.Request(target, headers=headers)
+    raise AcquisitionError(
+        "O Google Drive retornou uma página HTML sem formulário público de confirmação reconhecível; "
+        "o arquivo não foi baixado."
+    )
+
+
+def _open_download_response(opener, request: urllib.request.Request):
+    response = opener.open(request, timeout=90)
+    content_type = (response.headers.get("Content-Type") or "").lower()
+    if "text/html" not in content_type:
+        return response
+    try:
+        page = response.read(2_000_001)
+        page_url = response.geturl() if hasattr(response, "geturl") else request.full_url
+    finally:
+        response.close()
+    if len(page) > 2_000_000:
+        raise AcquisitionError("Página de confirmação do Google Drive excedeu o limite de inspeção.")
+    confirmation = _google_drive_confirmation_request(page_url, page)
+    return opener.open(confirmation, timeout=90)
+
+
 def download_file(url: str, destination: Path) -> dict:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": "CAR-Acesso-public-data-ingestor/1.0"})
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+    )
     digest = hashlib.sha256()
     total = 0
     try:
-        with urllib.request.urlopen(request, timeout=90) as response, temporary.open("wb") as output:
+        with _open_download_response(opener, request) as response, temporary.open("wb") as output:
             content_type = (response.headers.get("Content-Type") or "").lower()
             if "text/html" in content_type:
-                raise AcquisitionError("O servidor retornou HTML em vez do ZIP; o Google Drive pode exigir confirmação.")
+                raise AcquisitionError("O Google Drive continuou retornando HTML após a confirmação; arquivo rejeitado.")
             while True:
                 chunk = response.read(CHUNK_SIZE)
                 if not chunk:
