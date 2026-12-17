@@ -236,10 +236,10 @@ async function loadInitialCoverageMap(){
  try{
   if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
   if(!smartMap){smartMap=L.map("smartMap",{preferCanvas:true}).setView([-22.9056,-47.0608],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);smartMap.on("moveend",loadVisiblePerimeters);}
-  status("intentStatus","Identificando a cobertura territorial disponível e carregando os perímetros…");
+  status("intentStatus","Carregando os perímetros públicos de Campinas/SP…");
   const allFeatures=[];let coverage=null,offset=0,hasMore=true;const pageSize=500,maxFeatures=10000;
   while(hasMore&&offset<maxFeatures){
-   const response=await fetch("/api/v1/coverage/map?offset="+offset+"&limit="+pageSize);
+   const response=await fetch("/api/v1/coverage/map?municipality=Campinas&uf=SP&offset="+offset+"&limit="+pageSize);
    const page=await response.json();if(!response.ok)throw new Error(page.detail||"Falha ao carregar o mapa");
    const batch=page.features||[];coverage=page.coverage||coverage;allFeatures.push(...batch);
    if(!batch.length)break;
