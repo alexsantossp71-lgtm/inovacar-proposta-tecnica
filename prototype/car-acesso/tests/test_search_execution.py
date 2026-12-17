@@ -147,7 +147,7 @@ def test_interpret_question_uses_geometric_area_as_a_candidate_filter():
     area_criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
     assert area_criterion["operator"] == "gt"
     assert area_criterion["value"] == 80
-    assert area_criterion["measurement_method"] == "unioned_perimeter_geometry_epsg_5880"
+    assert area_criterion["measurement_method"] == "unioned_perimeter_geometry_epsg_6933"
     assert not any(item["concept"] == "property_area" for item in result["unsupported_criteria"])
 
 
