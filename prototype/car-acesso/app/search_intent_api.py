@@ -352,7 +352,7 @@ def _build_research_bi(
         "area": {
             "available": any(profile.get("perimeter_area_ha") is not None for profile in profiles),
             "unit": "ha",
-            "method": "união dos polígonos do perímetro CAR em EPSG:5880",
+            "method": "união dos polígonos do perímetro CAR em EPSG:6933",
             "distribution": [
                 {"label": label, "count": count, "denominator": len(area_values)}
                 for label, count in area_bins.items() if count
@@ -373,7 +373,7 @@ def _build_research_bi(
 
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
-    transformer = Transformer.from_crs("EPSG:4326", "EPSG:5880", always_xy=True)
+    transformer = Transformer.from_crs("EPSG:4326", "EPSG:6933", always_xy=True)
     geometries_by_code: dict[str, list[Any]] = {}
     for feature in features:
         properties = feature.get("properties") or {}
