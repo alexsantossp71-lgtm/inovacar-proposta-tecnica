@@ -296,6 +296,7 @@ def _build_research_bi(
     truncated: bool,
     source: str,
     source_errors: list[str] | None = None,
+    area_calculation_applied: bool = False,
 ) -> dict[str, Any]:
     """Gera estatísticas no servidor e declara explicitamente o denominador."""
     status_counts: dict[str, int] = {}
@@ -350,7 +351,7 @@ def _build_research_bi(
             for label, count in sorted(municipality_counts.items(), key=lambda item: (-item[1], item[0]))
         ],
         "area": {
-            "available": any(profile.get("perimeter_area_ha") is not None for profile in profiles),
+            "available": area_calculation_applied or any(profile.get("perimeter_area_ha") is not None for profile in profiles),
             "unit": "ha",
             "method": "união dos polígonos do perímetro CAR em EPSG:6933",
             "distribution": [
@@ -360,7 +361,7 @@ def _build_research_bi(
             "measured_properties": len(area_values),
             "reason": (
                 "Área geométrica calculada da geometria declarada; não equivale à área documental declarada no SICAR."
-                if any(profile.get("perimeter_area_ha") is not None for profile in profiles)
+                if area_calculation_applied or any(profile.get("perimeter_area_ha") is not None for profile in profiles)
                 else "A área geométrica só é calculada quando a consulta exige filtro por área e a fonte entrega todos os perímetros."
             ),
         },
@@ -1056,6 +1057,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             complete=perimeter_complete, truncated=perimeter_truncated,
             source=bi_source_name,
             source_errors=perimeter_errors,
+            area_calculation_applied=area_criterion is not None,
         )
         thematic_truncated = any(item["truncated"] for item in thematic_source_stats)
         return {
