@@ -86,7 +86,7 @@ def test_single_municipality_coverage_is_explicitly_marked_as_inferred():
     assert plan["execution"]["executable"] is True
 
 
-def test_area_in_hectares_is_recognized_but_blocked_without_verified_unit():
+def test_area_in_hectares_uses_documented_geometric_measurement_method():
     catalog = {
         "available": True,
         "concepts": {"municipality": {"available": True, "sources": [_municipality_source()]}},
@@ -98,9 +98,10 @@ def test_area_in_hectares_is_recognized_but_blocked_without_verified_unit():
     assert area["value"] == 80.0
     assert area["operator"] == "gt"
     assert area["unit"] == "ha"
-    assert area["status"] == "blocked"
-    assert plan["execution"] == {"status": "blocked", "executable": False}
-    assert any(item["concept"] == "property_area" for item in plan["ambiguities"])
+    assert area["status"] == "candidate"
+    assert area["method"] == "unioned_perimeter_geometry_epsg_6933"
+    assert plan["execution"] == {"status": "ready", "executable": True}
+    assert not any(item["concept"] == "property_area" for item in plan["ambiguities"])
 
 
 def test_submunicipal_location_and_hydrography_do_not_become_executable_filters():

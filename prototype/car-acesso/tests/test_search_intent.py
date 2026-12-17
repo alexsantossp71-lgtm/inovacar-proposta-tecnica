@@ -25,12 +25,13 @@ def test_property_area_is_not_confused_with_theme_area():
     )
 
     assert result["criteria"][0]["concept"] == "municipality"
-    assert not any(item["concept"] == "property_area" for item in result["criteria"])
-    area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
-    assert area_criterion["requested_value"] == 80.0
+    area_criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
+    assert area_criterion["value"] == 80.0
     assert area_criterion["unit"] == "ha"
-    assert "não foi confirmada documentalmente" in area_criterion["reason"]
-    assert result["executable"] is False
+    assert area_criterion["field"] == "perimeter_area_ha"
+    assert area_criterion["measurement_method"] == "unioned_perimeter_geometry_epsg_6933"
+    assert "não a área documental declarada no SICAR" in area_criterion["caution"]
+    assert result["executable"] is True
 
 
 def test_hydrography_distance_requires_property_perimeter():
@@ -208,7 +209,9 @@ def test_server_bi_uses_loaded_profiles_as_explicit_denominator():
         "AT": 1, "PE": 1, "Não informada": 1
     }
     assert bi["area"]["available"] is False
-    assert bi["area"]["unit"] == "not_verified"
+    assert bi["area"]["unit"] == "ha"
+    assert bi["area"]["measured_properties"] == 0
+    assert bi["area"]["distribution"] == []
 
 
 def test_server_bi_marks_complete_only_when_source_set_is_complete():

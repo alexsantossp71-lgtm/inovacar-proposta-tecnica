@@ -4,6 +4,7 @@ import pytest
 
 from app import search_intent_api
 from app.search_intent_api import InterpretRequest
+from app.search_plan import build_search_plan
 
 
 def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkeypatch):
@@ -139,15 +140,79 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
 
 
 
-def test_execute_search_blocks_area_filter_until_source_unit_is_verified(monkeypatch):
-    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
-    result = search_intent_api.execute_search(
-        InterpretRequest(question="Encontre imóveis com mais de 80 hectares em Campinas")
+def test_interpret_question_uses_geometric_area_as_a_candidate_filter():
+    result = search_intent_api.interpret_question(
+        "Encontre imóveis com mais de 80 hectares em Campinas",
+        {"available": True, "concepts": {}},
     )
-    assert result["execution_status"] == "blocked_by_unavailable_criteria"
-    area_criterion = next(item for item in result["unsupported_criteria"] if item["concept"] == "property_area")
-    assert "unidade" in area_criterion["reason"]
-    assert "não foi confirmada documentalmente" in area_criterion["reason"]
+    area_criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
+    assert area_criterion["operator"] == "gt"
+    assert area_criterion["value"] == 80
+    assert area_criterion["measurement_method"] == "unioned_perimeter_geometry_epsg_6933"
+    assert not any(item["concept"] == "property_area" for item in result["unsupported_criteria"])
+    plan = build_search_plan(result)
+    structured_area = next(item for item in plan["criteria"] if item["concept"] == "property_area")
+    assert structured_area["method"] == "unioned_perimeter_geometry_epsg_6933"
+
+
+def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
+    polygon = {
+        "type": "Polygon",
+        "coordinates": [[[-47.06, -22.91], [-47.05, -22.91], [-47.05, -22.90],
+                         [-47.06, -22.90], [-47.06, -22.91]]],
+    }
+    features = [
+        {"geometry": polygon, "properties": {"cod_imovel": "CAR-AREA-1"}},
+        {"geometry": polygon, "properties": {"cod_imovel": "CAR-AREA-1"}},
+    ]
+    areas = search_intent_api._calculate_perimeter_area_ha(features)
+    assert 100 < areas["CAR-AREA-1"] < 130
+
+
+def test_perimeter_area_is_preserved_in_profiles_and_bi_distribution():
+    features = [
+        {"geometry": None, "properties": {
+            "cod_imovel": "CAR-BI-1", "municipio": "Campinas",
+            "feature_kind": "property_perimeter", "perimeter_area_ha": 113.6,
+            "status_imovel": "AT",
+        }},
+        {"geometry": None, "properties": {
+            "cod_imovel": "CAR-BI-2", "municipio": "Campinas",
+            "feature_kind": "property_perimeter", "perimeter_area_ha": 5.0,
+            "status_imovel": "PE",
+        }},
+    ]
+    profiles = list(search_intent_api._aggregate_property_profiles(features).values())
+    assert {profile["perimeter_area_ha"] for profile in profiles} == {113.6, 5.0}
+    bi = search_intent_api._build_research_bi(
+        profiles, source_total=2, perimeter_returned=2,
+        complete=True, truncated=False, source="IBAMA CAR",
+    )
+    assert bi["area"]["available"] is True
+    assert bi["area"]["measured_properties"] == 2
+    assert {item["label"]: item["count"] for item in bi["area"]["distribution"]} == {
+        "Até 10 ha": 1, "100–500 ha": 1,
+    }
+
+
+def test_bi_reports_area_measurement_even_when_no_properties_match():
+    bi = search_intent_api._build_research_bi(
+        [], source_total=10, perimeter_returned=0,
+        complete=True, truncated=False, source="IBAMA CAR",
+        area_calculation_applied=True,
+    )
+    assert bi["area"]["available"] is True
+    assert bi["area"]["measured_properties"] == 0
+    assert bi["area"]["distribution"] == []
+
+
+def test_calculate_perimeter_area_ha_rejects_invalid_geometry():
+    features = [{
+        "geometry": {"type": "Polygon", "coordinates": []},
+        "properties": {"cod_imovel": "CAR-AREA-2"},
+    }]
+    with pytest.raises(ValueError, match="vazia ou inválida"):
+        search_intent_api._calculate_perimeter_area_ha(features)
 
 
 

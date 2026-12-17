@@ -129,7 +129,7 @@ function renderBarChart(id,entries,kind){
 function showPropertyDetail(profile){
  if(smartThemeLayer){smartThemeLayer.remove();smartThemeLayer=null;}
  const root=$("propertyDetail");if(!profile){root.innerHTML='<div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div>';return;}
- const fields=[["Código CAR",profile.cod_imovel],["Município",profile.municipio],["UF",profile.uf],["Área declarada",profile.declared_area_ha==null?"Não informada":fmtNumber(profile.declared_area_ha,2)+" ha"],["Situação declarada",profile.declared_status||"Não informada"],["Tipo",profile.tipo_imovel||"Não informado"],["Feições temáticas",profile.thematic_feature_count??0],["Perímetro",profile.perimeter_available?"Disponível":"Não disponível"]];
+ const fields=[["Código CAR",profile.cod_imovel],["Município",profile.municipio],["UF",profile.uf],["Área declarada no SICAR",profile.declared_area_ha==null?"Não informada":fmtNumber(profile.declared_area_ha,2)+" ha"],["Área geométrica do perímetro",profile.perimeter_area_ha==null?"Não calculada":fmtNumber(profile.perimeter_area_ha,2)+" ha"],["Situação declarada",profile.declared_status||"Não informada"],["Tipo",profile.tipo_imovel||"Não informado"],["Feições temáticas",profile.thematic_feature_count??0],["Perímetro",profile.perimeter_available?"Disponível":"Não disponível"]];
  const canLoadApp=!!(lastSearchResults?.declared_app_filter?.applied&&profile.perimeter_available&&Number(profile.thematic_feature_count||0)>0);
  root.innerHTML='<h3>Perfil territorial do imóvel</h3><div class="detail-grid">'+fields.map(([k,v])=>'<div class="detail-item"><span>'+esc(k)+'</span><b>'+esc(v??"Não informado")+'</b></div>').join("")+'</div><div class="detail-section"><h4>Temas e evidências</h4><ul class="evidence-list">'+((profile.themes||[]).length?(profile.themes||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Não há evidências temáticas vinculadas neste resultado.</li>')+'</ul>'+(canLoadApp?'<button type="button" class="secondary" id="loadAppEvidence">Mostrar geometrias APP no mapa</button><p class="muted" id="appEvidenceStatus">As geometrias serão carregadas somente quando solicitadas.</p>':'')+'</div><div class="detail-section"><h4>Fontes</h4><ul class="evidence-list">'+((profile.sources||[]).length?(profile.sources||[]).map(x=>'<li>'+esc(x)+'</li>').join(""):'<li>Fonte não identificada.</li>')+'</ul></div><div class="detail-section"><h4>Interpretação e limitações</h4><p class="muted">Área, situação e temas ambientais são informações declaradas no cadastro. A presença de APP nesta tela significa apenas que há feição declarada no CAR vinculada ao código do imóvel; não comprova APP legal integral, validação do órgão ambiental ou regularidade. A ausência de feição no conjunto consultado não prova ausência do fenômeno no imóvel. O perímetro CAR não comprova propriedade ou posse.</p></div>';
  const loadButton=root.querySelector("#loadAppEvidence");
@@ -155,15 +155,16 @@ function renderResearchBI(results){
    [appFilter.applied?"Perímetros com APP declarada":"Feições de perímetro recebidas",fmtNumber(perimeterFeatures,0)],
   ["Códigos CAR distintos",fmtNumber(distinctCodes,0)],
   ["Cobertura das estatísticas",bi.complete?"Completa":"Parcial / não confirmada"],
-  ["Área em hectares","Indisponível"]
+  [bi.area?.available?"Área geométrica (perímetro)":"Área em hectares",bi.area?.available?"Calculada":"Indisponível"]
  ].map(([k,v])=>'<div class="bi-kpi"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join("");
  renderBarChart("statusChart",statusEntries,"status");
- renderBarChart("areaChart",[],"area");
+ const areaEntries=(bi.area?.distribution||[]).map(x=>({label:x.label,value:Number(x.count)}));
+ renderBarChart("areaChart",areaEntries,"area");
  renderBarChart("municipalityChart",municipalityEntries.slice(0,8),"municipality");
  $("biScope").textContent=bi.complete?"Escopo: "+loaded.toLocaleString("pt-BR")+" códigos CAR com perfil; conjunto completo":"Escopo: "+loaded.toLocaleString("pt-BR")+" códigos CAR com perfil carregado";
  const sourceCount=sourceTotal==null?"A fonte não informou a contagem total.":(appFilter.applied?"Após o cruzamento pelo código CAR: "+fmtNumber(sourceTotal,0)+" feições de perímetro correspondentes.":"A fonte informou "+fmtNumber(sourceTotal,0)+" registros correspondentes.");
  const quality=" Na consulta original de perímetros: "+fmtNumber(rawPerimeterFeatures,0)+" feições recebidas, "+fmtNumber(withoutCode,0)+" sem código CAR e "+fmtNumber(extraFeatures,0)+" feições adicionais para códigos já contabilizados. Esses números não devem ser confundidos com imóveis distintos."+(appFilter.applied?" O filtro por APP declarada encontrou "+fmtNumber(perimeterFeatures,0)+" perímetros correspondentes; "+fmtNumber(appFilter.app_codes_without_matching_perimeter??0,0)+" códigos com APP na camada não tiveram perímetro correspondente na fonte consultada. Isso não representa validação de APP legal.":"");
- $("biNotice").textContent=(bi.notice||"Estatísticas agregadas no servidor.")+" Denominador das distribuições: "+(bi.denominator_label||"códigos CAR com perfil carregado")+". "+sourceCount+quality+" Fonte: "+(bi.source||results.perimeter_source||"não informada")+". A área não é somada nem distribuída em hectares enquanto a unidade do campo original não for confirmada.";
+ $("biNotice").textContent=(bi.notice||"Estatísticas agregadas no servidor.")+" Denominador das distribuições: "+(bi.denominator_label||"códigos CAR com perfil carregado")+". "+sourceCount+quality+" Fonte: "+(bi.source||results.perimeter_source||"não informada")+". "+(bi.area?.available?(bi.area.reason||"Área geométrica calculada do perímetro declarado."):"A área não é distribuída em hectares porque não foi calculada nesta consulta.");
 }
 function applyBiFilter(kind,value){
  if(!smartFeatureLayer)return;
@@ -174,7 +175,7 @@ function applyBiFilter(kind,value){
   if(kind==="status")match=String(p.status_imovel||profile?.declared_status||"Não informada")===value;
   if(kind==="municipality")match=String(p.municipio||profile?.municipio||"Não informado")===value;
   if(kind==="area"){
-   const area=Number(p.declared_area_ha??profile?.declared_area_ha);
+   const area=Number(p.perimeter_area_ha??profile?.perimeter_area_ha??p.declared_area_ha??profile?.declared_area_ha);
    const bands={"Até 10 ha":area<=10,"10–50 ha":area>10&&area<=50,"50–100 ha":area>50&&area<=100,"100–500 ha":area>100&&area<=500,"Acima de 500 ha":area>500};
    match=Number.isFinite(area)&&!!bands[value];
   }
