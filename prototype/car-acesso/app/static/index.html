@@ -33,20 +33,15 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 </style>
 </head>
 <body>
-<header><div class="eyebrow">InovaCAR · Inteligência territorial</div><h1>Descubra o que existe no território</h1><p>Descreva o que deseja encontrar. O InovaCAR identifica as informações disponíveis, explica as limitações e prepara a pesquisa — sem exigir que você escolha bases ou camadas.</p></header>
+<header><h1>Encontre imóveis rurais em Campinas</h1><p>Descreva o que procura. Veja os imóveis no mapa e explore os dados disponíveis.</p></header>
 <main>
 <section class="panel smart-search" id="smartSearch">
-<h2>O que você deseja descobrir sobre os imóveis rurais?</h2>
-<p class="muted">Escreva sua pergunta como faria a um especialista. Você não precisa conhecer nomes de arquivos, tabelas ou camadas.</p>
-<textarea id="intentQuestion" maxlength="2000" placeholder="Ex.: Encontre imóveis com mais de 80 hectares em Campinas, próximos de cursos d'água."></textarea>
-<div class="smart-examples">
-<button type="button" class="secondary" data-example="Encontre imóveis com mais de 80 hectares em Campinas.">Área dos imóveis</button>
-<button type="button" class="secondary" data-example="Mostre imóveis a até 500 metros de cursos d'água.">Proximidade de rios</button>
-<button type="button" class="secondary" data-example="Localize imóveis com menos de 30% de vegetação nativa.">Vegetação nativa</button>
-</div>
-<div class="actions"><button id="interpretIntent">Analisar minha pesquisa</button></div>
-<div id="intentStatus" class="status" role="status" aria-live="polite">A interpretação inicial informa o que pode ser pesquisado e o que ainda depende de dados ou definições adicionais.</div>
+<label for="intentQuestion"><b>O que você procura?</b></label>
+<textarea id="intentQuestion" maxlength="2000" placeholder="Ex.: Encontre imóveis com APP declarada em Campinas."></textarea>
+<div class="actions"><button id="interpretIntent">Pesquisar imóveis</button></div>
+<div id="intentStatus" class="status" role="status" aria-live="polite">Carregando o mapa de Campinas…</div>
 <div id="intentResult" aria-live="polite"></div>
+</section>
 <section id="researchWorkspace">
  <div class="workspace-head"><div><span class="eyebrow">RESULTADOS DA PESQUISA</span><h2>Imóveis identificados no território</h2><p class="muted" id="workspaceSummary"></p></div><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div>
  <div class="workspace-grid">
@@ -55,7 +50,6 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
  </div>
  <section class="workspace-card bi-card" hidden><div class="workspace-title"><div><span class="eyebrow">BUSINESS INTELLIGENCE</span><h3>Visão analítica dos resultados</h3></div><span id="biScope" class="muted"></span></div><div id="biKpis" class="bi-kpis"></div><div class="bi-charts"><div><h4>Distribuição por situação cadastral</h4><div id="statusChart" class="bar-chart"></div></div><div><h4>Distribuição por faixa de área</h4><div id="areaChart" class="bar-chart"></div></div><div><h4>Imóveis por município</h4><div id="municipalityChart" class="bar-chart"></div></div></div><p class="notice" id="biNotice"></p></section>
 </section>
-<p class="notice">O sistema consulta automaticamente o perímetro público do SICAR e cruza evidências temáticas locais. Os limites são declaratórios e podem conter sobreposições; confira sempre a origem e a situação de cada registro.</p>
 </section>
 <details class="panel legacy-tools">
 <summary>Ferramentas técnicas por camada (modo avançado)</summary>
@@ -107,9 +101,8 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <div id="relatedResults" class="muted" style="margin-top:12px">A busca relaciona registros que compartilham o mesmo código entre os conjuntos migrados para o banco geográfico.</div>
 </section>
 </details>
-<p class="notice">Aviso: os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p>
 </main>
-<footer>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</footer>
+<footer><p>CAR Acesso · Protótipo técnico do InovaCAR · Não é um serviço oficial do SICAR.</p><p>Os dados do CAR têm natureza declaratória e não equivalem à validação oficial de regularidade ambiental, nem comprovam propriedade ou posse. Os limites podem conter sobreposições. Confira a origem e a situação de cada registro. Não insira CPF, CNPJ ou outros dados pessoais. A licença e a autorização de uso de cada arquivo devem ser verificadas antes de qualquer publicação ou redistribuição.</p><p>O sistema consulta automaticamente perímetros públicos e cruza evidências temáticas disponíveis. A ausência de uma informação não significa inexistência do fenômeno no território.</p></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (() => {
@@ -193,7 +186,7 @@ function applyBiFilter(kind,value){
 async function loadInitialCoverageMap(){
  try{
   if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
-  if(!smartMap){smartMap=L.map("smartMap").setView([-15.8,-47.9],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
+  if(!smartMap){smartMap=L.map("smartMap",{preferCanvas:true}).setView([-22.9056,-47.0608],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(smartMap);}
   status("intentStatus","Identificando a cobertura territorial disponível e carregando os perímetros…");
   const allFeatures=[];let coverage=null,offset=0,hasMore=true;const pageSize=500,maxFeatures=10000;
   while(hasMore&&offset<maxFeatures){
@@ -329,7 +322,7 @@ async function interpretIntent(){
  const question=$("intentQuestion").value.trim();
  if(question.length<5){status("intentStatus","Escreva uma pergunta um pouco mais detalhada.",true);return;}
  status("intentStatus","Analisando a pergunta e verificando o catálogo semântico…");
- $("intentResult").innerHTML="";$("researchWorkspace").hidden=true;
+ $("intentResult").innerHTML="";$("researchWorkspace").hidden=false;
  try{
   const response=await fetch("/api/v1/search/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
   const payload=await response.json();
