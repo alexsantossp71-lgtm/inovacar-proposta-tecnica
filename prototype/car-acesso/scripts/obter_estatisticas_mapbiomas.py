@@ -200,7 +200,7 @@ def inspect_xlsx(path: Path) -> dict:
                 archive = zipfile.ZipFile(io.BytesIO(nested_bytes))
                 container_member = nested_info.filename
             else:
-                archive = outer_archive
+                archive = zipfile.ZipFile(io.BytesIO(path.read_bytes()))
                 container_member = None
         with archive:
             members = _safe_members(archive)
