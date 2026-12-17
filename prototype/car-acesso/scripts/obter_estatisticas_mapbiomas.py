@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 from html.parser import HTMLParser
 import http.cookiejar
@@ -143,7 +144,7 @@ def download_file(url: str, destination: Path) -> dict:
     return {"bytes": total, "sha256": digest.hexdigest()}
 
 
-def _safe_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
+def _safe_members(archive: zipfile.ZipFile, *, require_xlsx: bool = True) -> list[zipfile.ZipInfo]:
     members = archive.infolist()
     total = 0
     for member in members:
@@ -160,7 +161,7 @@ def _safe_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     names = {item.filename for item in members}
     required = {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"}
     missing = required - names
-    if missing:
+    if require_xlsx and missing:
         raise AcquisitionError(f"Não é um XLSX válido; faltam membros: {sorted(missing)}")
     return members
 
@@ -181,7 +182,27 @@ def _shared_strings(archive: zipfile.ZipFile) -> list[str]:
 
 def inspect_xlsx(path: Path) -> dict:
     try:
-        with zipfile.ZipFile(path) as archive:
+        with zipfile.ZipFile(path) as outer_archive:
+            outer_members = _safe_members(outer_archive, require_xlsx=False)
+            outer_names = {item.filename for item in outer_members}
+            required = {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"}
+            if not required.issubset(outer_names):
+                candidates = [item for item in outer_members if item.filename.lower().endswith(".xlsx")]
+                if len(candidates) != 1:
+                    raise AcquisitionError(
+                        "O ZIP externo não é XLSX e não contém exatamente uma planilha XLSX; "
+                        f"arquivos XLSX encontrados: {[item.filename for item in candidates]}"
+                    )
+                nested_info = candidates[0]
+                if nested_info.file_size > MAX_DOWNLOAD_BYTES:
+                    raise AcquisitionError("A planilha XLSX interna excede o limite de tamanho.")
+                nested_bytes = outer_archive.read(nested_info)
+                archive = zipfile.ZipFile(io.BytesIO(nested_bytes))
+                container_member = nested_info.filename
+            else:
+                archive = outer_archive
+                container_member = None
+        with archive:
             members = _safe_members(archive)
             shared = _shared_strings(archive)
             workbook = ET.fromstring(archive.read("xl/workbook.xml"))
@@ -223,7 +244,7 @@ def inspect_xlsx(path: Path) -> dict:
                 })
             if not sheets:
                 raise AcquisitionError("O XLSX não contém planilhas.")
-            return {"sheet_count": len(sheets), "sheets": sheets}
+            return {"sheet_count": len(sheets), "sheets": sheets, "container_member": container_member}
     except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError) as exc:
         raise AcquisitionError(f"Arquivo ZIP/XLSX inválido: {exc}") from exc
 
