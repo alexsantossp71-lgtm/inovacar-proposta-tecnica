@@ -375,6 +375,9 @@ def test_property_perimeters_viewport_endpoint_applies_bbox_and_car_codes(monkey
     assert calls["bbox"] == (-47.2, -23.1, -46.8, -22.7)
     assert calls["return_geometry"] is True
     assert calls["include_count"] is False
+    assert calls["generalization_tolerance"] > 0
+    assert result["geometry_generalization"]["display_only"] is True
+    assert result["zoom"] == 10
     assert result["returned_count"] == 1
     assert result["features"][0]["properties"]["cod_imovel"] == "CAR-VIEW-1"
 

@@ -169,7 +169,7 @@ def test_arcgis_viewport_query_uses_bbox_and_skips_count(monkeypatch):
     monkeypatch.setattr(sicar_arcgis, "urlopen", fake_urlopen)
     result = sicar_arcgis.fetch_property_perimeters(
         "Campinas", property_codes=["CAR-VIEW-1"], bbox=(-47.2, -23.1, -46.8, -22.7),
-        return_geometry=True, include_count=False,
+        return_geometry=True, include_count=False, generalization_tolerance=0.0002,
     )
     assert len(captured) == 1
     query = parse_qs(captured[0].data.decode("utf-8"))
@@ -177,6 +177,7 @@ def test_arcgis_viewport_query_uses_bbox_and_skips_count(monkeypatch):
     assert query["geometryType"] == ["esriGeometryEnvelope"]
     assert query["spatialRel"] == ["esriSpatialRelIntersects"]
     assert query["inSR"] == ["4326"]
+    assert query["maxAllowableOffset"] == ["0.0002"]
     assert result["number_matched"] is None
     assert result["number_returned"] == 1
 

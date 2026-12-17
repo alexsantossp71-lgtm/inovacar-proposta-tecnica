@@ -36,6 +36,7 @@ class PropertyPerimeterViewportRequest(BaseModel):
     property_codes: list[str] = Field(min_length=1, max_length=10000)
     bbox: tuple[float, float, float, float]
     limit: int = Field(default=1000, ge=1, le=1000)
+    zoom: int = Field(default=10, ge=8, le=20)
 
 
 def _normalize(value: str) -> str:
@@ -371,10 +372,12 @@ def property_perimeters_viewport(request: PropertyPerimeterViewportRequest) -> d
         raise HTTPException(status_code=422, detail="A lista de códigos CAR contém valores inválidos ou repetidos.")
     try:
         uf = resolve_municipality_uf(request.municipality)
+        tolerance = min(0.0015, max(0.000005, 360 / (256 * (2 ** request.zoom)) * 0.2))
         result = fetch_arcgis_property_perimeters(
             request.municipality, uf=uf, property_codes=request.property_codes,
             bbox=request.bbox, limit=request.limit, offset=0, timeout=20,
             return_geometry=True, include_count=False,
+            generalization_tolerance=tolerance,
         )
         return {
             "type": "FeatureCollection",
@@ -383,6 +386,8 @@ def property_perimeters_viewport(request: PropertyPerimeterViewportRequest) -> d
             "bbox": list(request.bbox),
             "returned_count": result.get("number_returned", 0),
             "limit": request.limit,
+            "zoom": request.zoom,
+            "geometry_generalization": {"method": "ArcGIS maxAllowableOffset", "tolerance_degrees": tolerance, "display_only": True},
             "has_more": result.get("has_more", False),
             "crs": "EPSG:4326",
             "source": result.get("source"),
