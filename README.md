@@ -2,7 +2,7 @@
 
 Repositório de trabalho para estudar o edital InovaCAR (Ciclo 1), compreender os problemas do Cadastro Ambiental Rural (CAR) e do SICAR, comparar os três desafios e desenvolver uma proposta sustentada por evidências e um protótipo funcional.
 
-> **Estado do projeto (12/12/2026):** o Desafio 3 foi priorizado e o produto-alvo do CAR Acesso foi definido como uma plataforma web on-line, acessível pelo navegador e sem instalação para o público. O MVP local permanece como protótipo de validação; não deve ser exposto diretamente à internet. A arquitetura-alvo foi documentada em `docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md`. O PR do MVP local continua em rascunho e não foi mesclado. A plataforma pública ainda não foi implantada e depende de evolução técnica, infraestrutura autorizada e validações institucionais.
+> **Estado do projeto (17/12/2026):** o CAR Acesso possui um protótipo web implantado na Vercel, conectado ao PostgreSQL/PostGIS e com consultas territoriais demonstráveis para Campinas. A versão implantada continua sendo um protótipo técnico: não deve ser tratada como serviço público institucional nem como plataforma pronta para uso amplo. A arquitetura-alvo, com autenticação, autorização, cotas, auditoria, exportações protegidas, observabilidade e homologação, está documentada em `docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md`. A implantação do protótipo não comprova integração autenticada ao SICAR, autorização de redistribuição de todos os dados, segurança operacional completa ou redução da carga dos serviços oficiais.
 
 ## Objetivo
 
