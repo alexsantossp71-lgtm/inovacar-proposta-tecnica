@@ -195,6 +195,17 @@ def test_perimeter_area_is_preserved_in_profiles_and_bi_distribution():
     }
 
 
+def test_bi_reports_area_measurement_even_when_no_properties_match():
+    bi = search_intent_api._build_research_bi(
+        [], source_total=10, perimeter_returned=0,
+        complete=True, truncated=False, source="IBAMA CAR",
+        area_calculation_applied=True,
+    )
+    assert bi["area"]["available"] is True
+    assert bi["area"]["measured_properties"] == 0
+    assert bi["area"]["distribution"] == []
+
+
 def test_calculate_perimeter_area_ha_rejects_invalid_geometry():
     features = [{
         "geometry": {"type": "Polygon", "coordinates": []},
