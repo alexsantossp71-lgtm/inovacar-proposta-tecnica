@@ -245,7 +245,7 @@ def test_execute_search_paginates_all_perimeters_before_building_bi(monkeypatch)
 
     calls = []
 
-    def fake_fetch(_municipality, *, uf, status, limit, offset, timeout):
+    def fake_fetch(_municipality, *, uf, status, limit, offset, timeout, return_geometry=True):
         calls.append((uf, status, limit, offset))
         total = 2001
         count = min(limit, total - offset)
