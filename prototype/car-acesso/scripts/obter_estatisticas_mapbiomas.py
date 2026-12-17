@@ -18,8 +18,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-SOURCE_PAGE = "https://bancobrasileiro.ia.br/fundacao/7d76e021-bbe6-4b85-aef1-abb43dcfbcf8"
-SOURCE_URL = "https://drive.usercontent.google.com/download?confirm=t&export=download&id=1otOqymHuixvkRGVl65zTTNyfaHo46Gqk"
+SOURCE_PAGE = "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/"
+SOURCE_URL = "https://drive.google.com/uc?export=download&id=1otOqymHuixvkRGVl65zTTNyfaHo46Gqk"
 EXPECTED_FILENAME = "MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.zip"
 MAX_DOWNLOAD_BYTES = 1_000_000_000
 MAX_UNCOMPRESSED_BYTES = 2_000_000_000
@@ -160,17 +160,17 @@ def build_manifest(path: Path, download: dict, inspection: dict, source_url: str
         "dataset": "mapbiomas_collection_11_municipal_statistics",
         "filename": path.name,
         "source_organization": "Projeto MapBiomas",
-        "discovery_catalog": SOURCE_PAGE,
+        "official_source_page": SOURCE_PAGE,
         "download_url": source_url,
-        "source_version": "Coleção 11 · série 1985–2025 (conforme catálogo de descoberta; confirmar no arquivo)",
+        "source_version": "Coleção 11 · versão v1 publicada em 12/08/2026; validar período e estrutura no arquivo",
         "captured_at": datetime.now(timezone.utc).isoformat(),
         "bytes": download["bytes"],
         "sha256": download["sha256"],
         "xlsx_inspection": inspection,
         "ingestion_status": "not_ingested",
         "limitations": [
-            "O link foi localizado em catálogo público intermediário e pode mudar; confirmar a procedência com o MapBiomas.",
-            "Não presumir licença/versionamento do arquivo apenas pelo catálogo intermediário.",
+            "O arquivo é hospedado no Google Drive; o link de download está publicado na página oficial do MapBiomas.",
+            "A página oficial identifica a tabela como Coleção 11, versão v1 publicada em 12/08/2026; validar metadados internos do arquivo antes de ingestão.",
             "Nenhuma linha foi carregada no PostGIS ou no BI por este comando.",
             "Validar código IBGE 3509502, duplicidade por bioma, unidades, anos e legenda antes de importar.",
         ],
