@@ -1,6 +1,6 @@
 # CAR Acesso — aplicativo de consulta seletiva ao CAR
 
-**Classificação atual:** protótipo funcional e ambiente de validação. **Não é o produto final nem deve ser exposto sem controles de acesso adequados.** A direção aprovada é evoluir para uma plataforma web pública, acessada pelo navegador e hospedada em ambiente administrado e autorizado. A arquitetura-alvo está documentada em [Arquitetura-alvo — CAR Acesso como plataforma on-line](../../docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md).
+**Classificação atual:** protótipo web de demonstração, implantado na Vercel e conectado ao PostgreSQL/PostGIS. **Não é o produto final nem está homologado como serviço público institucional.** O endereço on-line permite validar a interface e os fluxos técnicos, mas a abertura para uso amplo depende de autenticação, autorização, cotas, auditoria, proteção contra abuso, revisão das licenças e validação operacional. A direção aprovada é evoluir para uma plataforma web pública, hospedada em ambiente administrado e autorizado. Consulte a [Arquitetura-alvo — CAR Acesso como plataforma on-line](../../docs/05-proposta-tecnica/arquitetura-alvo-car-acesso-plataforma-online.md).
 
 Aplicativo de desenvolvimento do Desafio 3 do InovaCAR. Importa conjuntos CSV/TXT e GeoPackage para DuckDB local de preparação, registra proveniência, transfere de forma retomável para PostgreSQL/PostGIS, permite consultas por atributos, busca um código de imóvel em vários temas, realiza interseção espacial e apresenta feições em mapa por GeoJSON.
 
