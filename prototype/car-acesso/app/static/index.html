@@ -198,11 +198,19 @@ async function loadInitialCoverageMap(){
    status("intentStatus","Carregando mapa: "+allFeatures.length.toLocaleString("pt-BR")+" perímetros recebidos…");
   }
   const payload={type:"FeatureCollection",features:allFeatures,coverage};
+  // A cobertura inicial também alimenta o mesmo carregamento por viewport usado nas pesquisas.
+  // Sem estes códigos, o mapa abria visualmente, mas mover/zoom não buscava novos perímetros.
+  smartMunicipality=coverage?.municipality||"Campinas";
+  smartPropertyCodes=Array.from(new Set(allFeatures.map(feature=>String(feature.properties?.cod_imovel||"")).filter(Boolean)));
+  smartProfilesByCode=new Map(allFeatures.filter(feature=>feature.properties?.cod_imovel).map(feature=>{
+   const p=feature.properties||{},code=String(p.cod_imovel);
+   return [code,{cod_imovel:code,municipio:p.municipio||smartMunicipality,uf:p.uf||coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||coverage?.source||"Fonte CAR"],perimeter_available:true}];
+  }));
   if(smartFeatureLayer)smartFeatureLayer.remove();
   smartFeatureLayer=L.geoJSON(payload,{style:{color:"#174ea6",weight:1,fillColor:"#3d85d8",fillOpacity:.10},onEachFeature:(feature,layer)=>{
-   const p=feature.properties||{};
-   layer.bindTooltip("<b>CAR:</b> "+esc(p.cod_imovel||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||coverage?.municipality||"Município não informado")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
-   layer.on("click",()=>{showPropertyDetail({cod_imovel:p.cod_imovel,municipio:p.municipio||coverage?.municipality,uf:p.uf||coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"IBAMA · CAR_NACIONAL"],perimeter_available:true});$("propertyDetail").hidden=false;});
+   const p=feature.properties||{},code=String(p.cod_imovel||""),profile=smartProfilesByCode.get(code);
+   layer.bindTooltip("<b>CAR:</b> "+esc(code||"Não informado")+"<br><b>Município:</b> "+esc(p.municipio||coverage?.municipality||"Município não informado")+"<br><b>Situação:</b> "+esc(p.status_imovel||"Não informada"),{sticky:true,className:"property-hover"});
+   layer.on("click",()=>{showPropertyDetail(profile||{cod_imovel:code,municipio:p.municipio||coverage?.municipality,uf:p.uf||coverage?.uf,declared_area_ha:null,declared_status:p.status_imovel,thematic_feature_count:0,themes:[],sources:[p.source_file||"Fonte CAR"],perimeter_available:true});$("propertyDetail").hidden=false;});
   }}).addTo(smartMap);
   const bounds=smartFeatureLayer.getBounds();if(bounds.isValid())smartMap.fitBounds(bounds,{padding:[18,18],maxZoom:12});
   $("workspaceSummary").textContent="Cobertura inicial: "+esc(coverage?.municipality||"Localidade não informada")+"/"+esc(coverage?.uf||"UF não informada")+" · "+allFeatures.length.toLocaleString("pt-BR")+" perímetros carregados de "+(coverage?.matched_count==null?"total não informado":Number(coverage.matched_count).toLocaleString("pt-BR"))+" encontrados na fonte.";
