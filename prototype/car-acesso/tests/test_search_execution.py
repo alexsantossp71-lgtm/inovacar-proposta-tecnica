@@ -169,6 +169,32 @@ def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
     assert 100 < areas["CAR-AREA-1"] < 130
 
 
+def test_perimeter_area_is_preserved_in_profiles_and_bi_distribution():
+    features = [
+        {"geometry": None, "properties": {
+            "cod_imovel": "CAR-BI-1", "municipio": "Campinas",
+            "feature_kind": "property_perimeter", "perimeter_area_ha": 113.6,
+            "status_imovel": "AT",
+        }},
+        {"geometry": None, "properties": {
+            "cod_imovel": "CAR-BI-2", "municipio": "Campinas",
+            "feature_kind": "property_perimeter", "perimeter_area_ha": 5.0,
+            "status_imovel": "PE",
+        }},
+    ]
+    profiles = list(search_intent_api._aggregate_property_profiles(features).values())
+    assert {profile["perimeter_area_ha"] for profile in profiles} == {113.6, 5.0}
+    bi = search_intent_api._build_research_bi(
+        profiles, source_total=2, perimeter_returned=2,
+        complete=True, truncated=False, source="IBAMA CAR",
+    )
+    assert bi["area"]["available"] is True
+    assert bi["area"]["measured_properties"] == 2
+    assert {item["label"]: item["count"] for item in bi["area"]["distribution"]} == {
+        "Até 10 ha": 1, "100–500 ha": 1,
+    }
+
+
 def test_calculate_perimeter_area_ha_rejects_invalid_geometry():
     features = [{
         "geometry": {"type": "Polygon", "coordinates": []},
