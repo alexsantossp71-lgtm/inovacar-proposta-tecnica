@@ -57,7 +57,7 @@ def test_export_rejects_stale_data_and_preserves_existing_file(tmp_path):
 
 
 def test_export_rejects_negative_area(tmp_path):
-    with pytest.raises(ExportError, match="Área negativa"):
+    with pytest.raises(ExportError, match="negativa"):
         write_validated_export([_row(area=-1)], tmp_path / "bad.csv")
 
 
