@@ -90,3 +90,9 @@ def test_campinas_utb_utr_rejects_schema_drift(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         territory_api.campinas_utb_utr()
     assert exc.value.status_code == 502
+
+
+def test_repair_mojibake_in_source_names():
+    assert territory_api._repair_mojibake("Joaquim EgÃ­dio") == "Joaquim Egídio"
+    assert territory_api._repair_mojibake("Joaquim Egídio") == "Joaquim Egídio"
+    assert territory_api._repair_mojibake("Unidade sem acento") == "Unidade sem acento"
