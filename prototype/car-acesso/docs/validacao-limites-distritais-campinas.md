@@ -18,6 +18,20 @@ A consulta direta ao catálogo legado da Prefeitura, em `https://informacao-didc
 
 Isso é evidência oficial de uma camada municipal de distritos e é mais específica que a antiga referência genérica a “Administrações Regionais”. Entretanto, a linhagem disponível aponta para uma base de 1996, convertida/importada em 2014; a página consultada não informa uma data de atualização recente nem demonstra, por si só, vigência legal atual. Portanto, a camada está **localizada, mas ainda não validada para filtro fundiário**.
 
+### Incompatibilidade temporal identificada
+
+Há uma inconsistência material que impede tratar a descrição do catálogo como prova de cobertura atual dos seis distritos:
+
+- O próprio metadado informa que a camada foi importada ao banco municipal em **12/06/2014**.
+- Os distritos de **Campo Grande** e **Ouro Verde** foram criados posteriormente pelas Leis municipais nº **15.058/2015** e nº **15.059/2015**, sancionadas em setembro de 2015. A Câmara Municipal publicou notícia institucional sobre a sanção e descreveu as novas divisões e suas divisas.
+- Assim, a linhagem registrada no catálogo antecede a criação legal dos dois distritos. A descrição atual do catálogo que lista seis distritos pode estar desatualizada, ter sido complementada posteriormente sem atualização do histórico, ou refletir uma camada diferente da versão importada em 2014. Sem o arquivo e seu histórico de edição, não é possível determinar qual hipótese é correta.
+
+Fontes públicas:
+- Câmara Municipal de Campinas, notícia institucional de 11/09/2015 sobre as Leis nº 15.058/2015 e nº 15.059/2015: https://www.campinas.sp.leg.br/comunicacao/noticias/2015/setembro/leis-de-rafa-zimbaldi-sao-sancionadas-e-campo-grande-e-ouro-verde-agora-sao-distritos-oficializacao-deixa-mais-proxima-a-criacao-dos-cartorios-e-do-corpo-de-bombeiros-regionais
+- Texto da Lei nº 15.059/2015 (Ouro Verde), disponível em repositório de legislação municipal: https://leis.org/municipais/sp/campinas/lei/lei-ordinaria/2015/15059/lei-ordinaria-n-15059-2015-dispoe-sobre-a-criacao-do-distrito-de-ouro-verde-e-da-outras
+
+**Decisão técnica:** não usar a camada de 2014 para delimitar Campo Grande e Ouro Verde, nem assumir que seus seis polígonos representam a divisão legal atual. Exigir verificação do conteúdo real do SHP, datas de edição e confronto com os memoriais descritivos das duas leis de 2015.
+
 ## Fonte municipal prioritária
 
 A Prefeitura mantém o serviço oficial **Metadados Espaciais**, administrado pela Secretaria Municipal de Planejamento e Desenvolvimento Urbano:
