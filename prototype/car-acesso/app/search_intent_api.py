@@ -126,11 +126,17 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         })
 
     area = re.search(
-        r"(mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
+        r"(pelo menos|no minimo|no mínimo|a partir de|maior ou igual a|até|ate|no maximo|no máximo|menor ou igual a|mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
         text,
     )
     if area:
-        operator = ">" if area.group(1) in {"mais de", "acima de", "maior que", "superior a"} else "<"
+        phrase = area.group(1)
+        operator = (
+            "gte" if phrase in {"pelo menos", "no minimo", "no mínimo", "a partir de", "maior ou igual a"}
+            else "lte" if phrase in {"até", "ate", "no maximo", "no máximo", "menor ou igual a"}
+            else "gt" if phrase in {"mais de", "acima de", "maior que", "superior a"}
+            else "lt"
+        )
         value = float(area.group(2).replace(",", "."))
         if value <= 0:
             unsupported.append({
@@ -144,7 +150,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             criteria.append({
                 "concept": "property_area",
                 "value": value,
-                "operator": "gt" if operator == ">" else "lt",
+                "operator": operator,
                 "field": "perimeter_area_ha",
                 "unit": "ha",
                 "status": "candidate",
@@ -1004,13 +1010,23 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 props["perimeter_area_ha"] = areas_by_code.get(str(props.get("cod_imovel") or "").strip())
             threshold = float(area_criterion["value"])
             operator = area_criterion["operator"]
+            comparisons = {
+                "gt": lambda value: value > threshold,
+                "gte": lambda value: value >= threshold,
+                "lt": lambda value: value < threshold,
+                "lte": lambda value: value <= threshold,
+            }
+            compare = comparisons.get(operator)
+            if compare is None:
+                return {
+                    **plan,
+                    "execution_status": "unsupported_area_operator",
+                    "results": None,
+                    "message": "O operador de comparação de área não possui executor validado.",
+                }
             perimeter_features = [
                 feature for feature in perimeter_features
-                if (
-                    float(feature["properties"]["perimeter_area_ha"]) > threshold
-                    if operator == "gt"
-                    else float(feature["properties"]["perimeter_area_ha"]) < threshold
-                )
+                if compare(float(feature["properties"]["perimeter_area_ha"]))
             ]
 
         if app_filter_requested:
