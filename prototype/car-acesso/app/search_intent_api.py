@@ -1033,12 +1033,15 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
         )
 
         if area_criterion is not None:
-            if not raw_perimeter_complete:
+            if not raw_perimeter_complete or raw_perimeter_records_without_code > 0:
                 return {
                     **plan,
                     "execution_status": "area_filter_incomplete_source",
                     "results": None,
-                    "message": "O filtro por área geométrica exige todos os perímetros correspondentes. A fonte não confirmou que o conjunto completo foi carregado; nenhum resultado parcial será apresentado como completo.",
+                    "message": (
+                        "O filtro por área geométrica exige todos os perímetros e um código CAR identificável em cada feição. "
+                        "A fonte não confirmou a completude do conjunto ou retornou feições sem código CAR; nenhum resultado parcial será apresentado como completo."
+                    ),
                     "property_perimeter_total_matched": raw_perimeter_source_total,
                     "property_perimeter_returned_count": raw_perimeter_returned_count,
                     "perimeter_source": perimeter_source,
@@ -1120,8 +1123,15 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             all(item["complete"] for item in thematic_source_stats)
             if thematic_source_stats else None
         )
-        perimeter_complete = raw_perimeter_complete and (
-            not app_filter_requested or all(item.get("complete") for item in app_filter_source_stats)
+        # A contagem de feições da fonte não equivale à contagem de imóveis:
+        # cada perímetro precisa ter código CAR para entrar nos perfis e no BI.
+        # Se houver feição sem identificador, o universo de imóveis consolidados
+        # não pode ser declarado completo, mesmo quando a paginação terminou.
+        property_identity_complete = raw_perimeter_records_without_code == 0
+        perimeter_complete = (
+            raw_perimeter_complete
+            and property_identity_complete
+            and (not app_filter_requested or all(item.get("complete") for item in app_filter_source_stats))
         )
         perimeter_truncated = raw_perimeter_returned_count >= max_perimeters and source_has_more and (raw_perimeter_source_total is None or raw_perimeter_returned_count < raw_perimeter_source_total)
         bi_source_total = perimeter_returned if app_filter_requested else raw_perimeter_source_total
@@ -1166,6 +1176,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     "interpretation": "APP declarada no CAR; não é validação de APP legal nem de regularidade ambiental.",
                 } if app_filter_requested else {"applied": False}),
                 "property_perimeter_complete": perimeter_complete,
+                "property_identity_complete": property_identity_complete,
                 "property_perimeter_truncated": perimeter_truncated,
                 "perimeter_source_error": "; ".join(perimeter_errors) if perimeter_errors else None,
                 "perimeter_source_errors": perimeter_errors,
