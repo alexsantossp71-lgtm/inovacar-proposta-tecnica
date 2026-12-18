@@ -33,6 +33,7 @@ def test_source_health_diagnostic_does_not_expose_property_identifier(monkeypatc
 
 
 def test_source_health_reports_unavailable_without_raising(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda name: "SP")
     monkeypatch.setattr(
         search_intent_api,
         "fetch_arcgis_property_perimeters",
