@@ -4,6 +4,7 @@ from app import search_intent_api
 def test_source_health_diagnostic_does_not_expose_property_identifier(monkeypatch):
     def fake_fetch(municipality, **kwargs):
         assert municipality == "Campinas"
+        assert kwargs["uf"] == "SP"
         assert kwargs["limit"] == 1
         assert kwargs["timeout"] == 20
         return {
@@ -18,11 +19,13 @@ def test_source_health_diagnostic_does_not_expose_property_identifier(monkeypatc
             }],
         }
 
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda name: "SP")
     monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_fetch)
     result = search_intent_api.source_health("Campinas")
 
     assert result["status"] == "available"
     assert result["matched_count"] == 7
+    assert result["uf_tested"] == "SP"
     assert result["timeout_seconds"] == 20
     assert result["required_attributes_present"] is True
     assert result["crs"] == "EPSG:4326"
