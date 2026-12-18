@@ -462,3 +462,90 @@ def test_property_perimeters_viewport_endpoint_rejects_invalid_bbox(monkeypatch)
     with pytest.raises(search_intent_api.HTTPException) as error:
         search_intent_api.property_perimeters_viewport(request)
     assert error.value.status_code == 422
+
+
+def test_execute_search_applies_geometric_area_filter_end_to_end(monkeypatch):
+    from contextlib import contextmanager
+
+    class FakeCursor:
+        def fetchall(self):
+            return []
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *_args): return FakeCursor()
+
+    @contextmanager
+    def fake_connect():
+        yield FakeConnection()
+
+    # Two complete, valid CAR perimeters: one above and one below 80 ha.
+    large_polygon = {
+        "type": "Polygon",
+        "coordinates": [[
+            [-47.06, -22.91], [-47.05, -22.91], [-47.05, -22.90],
+            [-47.06, -22.90], [-47.06, -22.91],
+        ]],
+    }
+    small_polygon = {
+        "type": "Polygon",
+        "coordinates": [[
+            [-47.06, -22.91], [-47.057, -22.91], [-47.057, -22.907],
+            [-47.06, -22.907], [-47.06, -22.91],
+        ]],
+    }
+    requested = {}
+
+    def fake_structured_plan(interpretation, _catalog):
+        return {
+            "source_selection": {
+                "status": "ready_for_source_execution",
+                "primary_sources": [{"source_id": "ibama_car_arcgis"}],
+                "fallback_sources": [],
+                "enrichment_sources": [],
+                "decision_log": [],
+            }
+        }
+
+    def fake_fetch(municipality, **kwargs):
+        requested.update({"municipality": municipality, **kwargs})
+        return {
+            "features": [
+                {"type": "Feature", "geometry": large_polygon,
+                 "properties": {"cod_imovel": "CAR-LARGE", "municipio": "Campinas", "uf": "SP",
+                                "status_imovel": "AT", "feature_kind": "property_perimeter"}},
+                {"type": "Feature", "geometry": small_polygon,
+                 "properties": {"cod_imovel": "CAR-SMALL", "municipio": "Campinas", "uf": "SP",
+                                "status_imovel": "AT", "feature_kind": "property_perimeter"}},
+            ],
+            "number_matched": 2,
+            "has_more": False,
+            "source": "IBAMA CAR test",
+        }
+
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    monkeypatch.setattr(search_intent_api, "_structured_plan", fake_structured_plan)
+    monkeypatch.setattr(search_intent_api, "connect", fake_connect)
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_fetch)
+    monkeypatch.setattr(
+        search_intent_api, "fetch_wfs_property_perimeters",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")),
+    )
+
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis com mais de 80 hectares em Campinas")
+    )
+
+    assert result["execution_status"] == "completed_with_limits"
+    assert requested["return_geometry"] is True
+    assert requested["status"] is None
+    profiles = result["results"]["property_profiles"]
+    assert [profile["cod_imovel"] for profile in profiles] == ["CAR-LARGE"]
+    assert profiles[0]["perimeter_area_ha"] > 80
+    assert result["results"]["property_perimeter_returned_count"] == 2
+    assert result["results"]["property_perimeter_filtered_count"] == 1
+    assert result["results"]["property_perimeter_complete"] is True
+    assert result["results"]["bi"]["area"]["available"] is True
+    assert result["results"]["bi"]["area"]["measured_properties"] == 1
