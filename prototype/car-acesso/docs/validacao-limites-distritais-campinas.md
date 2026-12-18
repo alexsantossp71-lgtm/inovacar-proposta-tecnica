@@ -65,6 +65,19 @@ Referências:
 - Catálogo oficial, entrada “Administrações Regionais” e “Distritos”: https://informacao-didc.campinas.sp.gov.br/metadados.php
 - Bordignon, Isabela Magalhães. *Cartografia e território: análise da disponibilidade e qualidade da cartografia básica existente no município de Campinas (SP)*, Unicamp, 2019: https://www.ige.unicamp.br/geoget/wp-content/uploads/sites/58/2024/06/Bordignon_IsabelaMagalhaes_2019_TCC.pdf
 
+### O que a legislação de 2015 efetivamente define
+
+A Câmara Municipal publicou, em 11/09/2015, a sanção das Leis nº 15.058/2015 (Campo Grande) e nº 15.059/2015 (Ouro Verde). A notícia institucional transcreve as divisas descritas nos atos:
+
+- **Campo Grande × Ouro Verde:** começa no Rio Capivari, na foz do Córrego da Ponte dos Gonçalves, e segue pelo Rio Capivari até o cruzamento com a Rodovia dos Bandeirantes (SP-348).
+- **Ouro Verde × Campinas:** parte do cruzamento do Rio Capivari com a SP-348, segue pelo eixo da rodovia em direção a São Paulo até a SP-075 e acompanha esta até o Rio Capivari-Mirim.
+- **Campo Grande × Campinas:** parte do divisor dos rios Quilombo-Capivari no cruzamento com a SP-348 e segue pelo eixo da rodovia em direção a Campinas até cruzar o Rio Capivari.
+
+As leis adotam como abrangência geográfica o estudo do Instituto Geográfico e Cartográfico do Estado de São Paulo. A descrição textual de divisas não fornece, por si só, uma geometria completa pronta para uso em SIG; tampouco autoriza desenhar os limites por aproximação. O material técnico do IGC citado nas leis e eventuais anexos/memoriais cartográficos precisam ser localizados e confrontados com o SHP municipal antes de qualquer filtro.
+
+Fonte institucional: Câmara Municipal de Campinas, “Leis de Rafa Zimbaldi são sancionadas e Campo Grande e Ouro Verde agora são distritos”, 11/09/2015:
+https://www.campinas.sp.leg.br/comunicacao/noticias/2015/setembro/leis-de-rafa-zimbaldi-sao-sancionadas-e-campo-grande-e-ouro-verde-agora-sao-distritos-oficializacao-deixa-mais-proxima-a-criacao-dos-cartorios-e-do-corpo-de-bombeiros-regionais
+
 **Resultado da reconciliação:** fonte oficial localizada e historicamente documentada; acesso público ao SHP é indicado pelo catálogo, mas a URL de exportação não foi recuperada nesta inspeção. O SHP atual não foi baixado. Nenhuma afirmação sobre completude ou atualização pós-2015 pode ser feita sem o arquivo.
 
 ## Critérios para aceitar uma camada municipal
