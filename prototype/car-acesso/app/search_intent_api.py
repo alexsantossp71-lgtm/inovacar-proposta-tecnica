@@ -527,7 +527,8 @@ def source_health(municipality: str = "Campinas") -> dict[str, Any]:
     if not 2 <= len(name) <= 80 or any(ord(char) < 32 for char in name):
         return {"status": "invalid_request", "message": "Informe um município válido."}
     try:
-        result = fetch_arcgis_property_perimeters(name, uf="SP", limit=1, offset=0, timeout=SOURCE_HEALTH_TIMEOUT_SECONDS)
+        uf = resolve_municipality_uf(name)
+        result = fetch_arcgis_property_perimeters(name, uf=uf, limit=1, offset=0, timeout=SOURCE_HEALTH_TIMEOUT_SECONDS)
         sample = (result.get("features") or [None])[0]
         properties = (sample or {}).get("properties") or {}
         geometry = (sample or {}).get("geometry") or {}
@@ -536,6 +537,7 @@ def source_health(municipality: str = "Campinas") -> dict[str, Any]:
             "source": result.get("source"),
             "layer": result.get("layer"),
             "municipality_tested": name,
+            "uf_tested": uf,
             "timeout_seconds": SOURCE_HEALTH_TIMEOUT_SECONDS,
             "matched_count": result.get("number_matched"),
             "sample_count": result.get("number_returned", 0),
