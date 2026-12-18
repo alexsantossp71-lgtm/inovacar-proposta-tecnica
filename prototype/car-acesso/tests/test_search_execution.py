@@ -145,6 +145,36 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
 
 
 
+def test_interpret_question_defaults_to_campinas_when_location_is_omitted():
+    result = search_intent_api.interpret_question(
+        "Quantas propriedades têm mais de 100 hectares?",
+        {"available": True, "concepts": {}},
+    )
+
+    municipality = next(item for item in result["criteria"] if item["concept"] == "municipality")
+    area = next(item for item in result["criteria"] if item["concept"] == "property_area")
+
+    assert municipality["value"] == "Campinas"
+    assert municipality["status"] == "default"
+    assert municipality["scope_resolution"] == "configured_prototype_default"
+    assert "não representa cobertura nacional" in municipality["caution"]
+    assert area["operator"] == "gt"
+    assert area["value"] == 100
+    assert result["executable"] is True
+
+
+def test_interpret_question_keeps_explicit_municipality_instead_of_default():
+    result = search_intent_api.interpret_question(
+        "Encontre imóveis com mais de 100 hectares em Valinhos",
+        {"available": True, "concepts": {}},
+    )
+
+    municipality = next(item for item in result["criteria"] if item["concept"] == "municipality")
+    assert municipality["value"] == "Valinhos"
+    assert municipality["status"] == "candidate"
+    assert "scope_resolution" not in municipality
+
+
 def test_interpret_question_uses_geometric_area_as_a_candidate_filter():
     result = search_intent_api.interpret_question(
         "Encontre imóveis com mais de 80 hectares em Campinas",
