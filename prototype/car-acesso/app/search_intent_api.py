@@ -125,11 +125,38 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             ),
         })
 
-    area = re.search(
+    area_range = re.search(
+        r"\bentre\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)?\s*(?:e|a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
+        text,
+    )
+    area = None if area_range else re.search(
         r"(pelo menos|no minimo|no mínimo|a partir de|maior ou igual a|até|ate|no maximo|no máximo|menor ou igual a|mais de|acima de|maior que|superior a|menos de|abaixo de|menor que|inferior a)\s*(\d+(?:[.,]\d+)?)\s*(?:ha|hectares?)\b",
         text,
     )
-    if area:
+    if area_range:
+        lower = float(area_range.group(1).replace(",", "."))
+        upper = float(area_range.group(2).replace(",", "."))
+        if lower <= 0 or upper <= 0 or lower > upper:
+            unsupported.append({
+                "concept": "property_area",
+                "requested_value": {"minimum": lower, "maximum": upper},
+                "operator": "within",
+                "unit": "ha",
+                "reason": "O intervalo precisa ter valores positivos e o limite mínimo não pode superar o máximo.",
+            })
+        else:
+            criteria.append({
+                "concept": "property_area",
+                "value": {"minimum": lower, "maximum": upper},
+                "operator": "within",
+                "field": "perimeter_area_ha",
+                "unit": "ha",
+                "status": "candidate",
+                "definition": "Área geométrica calculada a partir da união dos polígonos do perímetro CAR declarado; intervalo inclusivo.",
+                "caution": "É uma medida calculada da geometria declarada, não a área documental declarada no SICAR nem uma certificação fundiária.",
+                "measurement_method": "unioned_perimeter_geometry_epsg_6933",
+            })
+    elif area:
         phrase = area.group(1)
         operator = (
             "gte" if phrase in {"pelo menos", "no minimo", "no mínimo", "a partir de", "maior ou igual a"}
@@ -1008,15 +1035,28 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
             for feature in perimeter_features:
                 props = feature.setdefault("properties", {})
                 props["perimeter_area_ha"] = areas_by_code.get(str(props.get("cod_imovel") or "").strip())
-            threshold = float(area_criterion["value"])
             operator = area_criterion["operator"]
-            comparisons = {
-                "gt": lambda value: value > threshold,
-                "gte": lambda value: value >= threshold,
-                "lt": lambda value: value < threshold,
-                "lte": lambda value: value <= threshold,
-            }
-            compare = comparisons.get(operator)
+            if operator == "within":
+                bounds = area_criterion.get("value") or {}
+                lower = float(bounds.get("minimum", 0))
+                upper = float(bounds.get("maximum", 0))
+                if lower <= 0 or upper <= 0 or lower > upper:
+                    return {
+                        **plan,
+                        "execution_status": "invalid_area_range",
+                        "results": None,
+                        "message": "O intervalo de área é inválido; nenhum resultado foi apresentado.",
+                    }
+                compare = lambda value: lower <= value <= upper
+            else:
+                threshold = float(area_criterion["value"])
+                comparisons = {
+                    "gt": lambda value: value > threshold,
+                    "gte": lambda value: value >= threshold,
+                    "lt": lambda value: value < threshold,
+                    "lte": lambda value: value <= threshold,
+                }
+                compare = comparisons.get(operator)
             if compare is None:
                 return {
                     **plan,
@@ -1026,7 +1066,8 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 }
             perimeter_features = [
                 feature for feature in perimeter_features
-                if compare(float(feature["properties"]["perimeter_area_ha"]))
+                if feature["properties"].get("perimeter_area_ha") is not None
+                and compare(float(feature["properties"]["perimeter_area_ha"]))
             ]
 
         if app_filter_requested:
