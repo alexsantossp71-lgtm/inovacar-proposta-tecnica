@@ -4,6 +4,20 @@
 
 Identificar uma camada pública municipal adequada para comparar os limites distritais de Campinas com a malha estatística do IBGE 2022. Até a conclusão da validação técnica e da revisão da origem jurídica, o sistema **não pode usar nomes de distritos como filtros espaciais de imóveis CAR**.
 
+## Fonte municipal oficial localizada
+
+A consulta direta ao catálogo legado da Prefeitura, em `https://informacao-didc.campinas.sp.gov.br/metadados.php`, localizou a entrada **“Distritos”**. O registro identifica:
+
+- Responsável: Secretaria Municipal de Planejamento e Desenvolvimento Urbano — DEPLAN.
+- Descrição: polígonos dos seis distritos não centrais de Campinas.
+- Origem declarada: camada originalmente desenvolvida em MapInfo pela CSPS/DEPLAN em 1996.
+- Histórico declarado: convertida para SHP, reprojetada para SIRGAS 2000 e importada ao banco municipal em 12/06/2014.
+- Armazenamento informado: PostgreSQL, servidor Fouquet, banco `gis_municipal`, tabela `deplan.orcamento_participativo`.
+- Formato: polígono, SIRGAS 2000 / UTM 23S, UTF-8.
+- O catálogo exibe uma opção pública de download SHP denominada “Distritos”.
+
+Isso é evidência oficial de uma camada municipal de distritos e é mais específica que a antiga referência genérica a “Administrações Regionais”. Entretanto, a linhagem disponível aponta para uma base de 1996, convertida/importada em 2014; a página consultada não informa uma data de atualização recente nem demonstra, por si só, vigência legal atual. Portanto, a camada está **localizada, mas ainda não validada para filtro fundiário**.
+
 ## Fonte municipal prioritária
 
 A Prefeitura mantém o serviço oficial **Metadados Espaciais**, administrado pela Secretaria Municipal de Planejamento e Desenvolvimento Urbano:
@@ -13,7 +27,7 @@ A Prefeitura mantém o serviço oficial **Metadados Espaciais**, administrado pe
 
 A descrição oficial informa que o catálogo permite consultar camadas do banco territorial municipal, metadados técnicos, datas, projeção, origem e método de construção. Informa também que algumas camadas podem ser baixadas em SHP, mas que a disponibilização é gradual. A consulta é pública, gratuita e não exige login.
 
-**Camada candidata a localizar no catálogo:** “Administrações Regionais e distritos” (denominação encontrada em documentação técnica pública histórica). A referência histórica serve apenas para localizar a camada; não prova que o arquivo atual esteja publicado, atualizado ou juridicamente apto.
+A entrada **“Distritos”** foi localizada no catálogo legado; a entrada “Administrações Regionais” também existe, mas não deve ser usada como substituta automática. O arquivo SHP precisa ser baixado diretamente e inspecionado antes de qualquer integração.
 
 ## Evidências e limites
 
@@ -51,7 +65,7 @@ Consultar a ajuda do comando para informar camada, campos e mapeamento de códig
 - Reconhecimento textual dos distritos: habilitado.
 - Exibição das referências UTB/UTR: habilitada como planejamento territorial, não como bairro legal.
 - Filtro espacial por distrito: **bloqueado**.
-- Fonte municipal de limites distritais: **candidata, ainda não baixada nem validada neste projeto**.
+- Fonte municipal de limites distritais: **entrada oficial localizada no catálogo; SHP ainda não baixado nem validado neste projeto**.
 - Filtros por bairro: não inferir bairros a partir de UTB/UTR, IBGE ou regiões administrativas.
 
 Quando uma camada municipal pública direta for identificada, a próxima entrega será registrar sua proveniência, importar em ambiente de teste, executar a comparação e publicar relatório com as divergências. A ativação de filtro continuará bloqueada até a verificação jurídica e técnica.
