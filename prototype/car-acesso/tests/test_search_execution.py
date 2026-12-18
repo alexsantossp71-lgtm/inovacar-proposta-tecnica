@@ -129,6 +129,11 @@ def test_execute_search_applies_sicar_filters_and_joins_thematic_evidence(monkey
     assert result["results"]["property_perimeter_distinct_codes"] == 1
     assert result["results"]["property_perimeter_records_with_code"] == 2
     assert result["results"]["property_perimeter_records_without_code"] == 1
+    assert result["results"]["property_identity_complete"] is False
+    assert result["results"]["property_perimeter_complete"] is False
+    assert result["results"]["bi"]["complete"] is False
+    assert result["results"]["bi"]["scope"] == "returned_subset"
+    assert result["results"]["bi"]["denominator"] == 1
     assert result["results"]["property_perimeter_extra_features_for_existing_codes"] == 1
     assert [item["properties"].get("cod_imovel") for item in result["results"]["features"]] == ["CAR-1"]
     assert result["results"]["returned_feature_count"] == 4
