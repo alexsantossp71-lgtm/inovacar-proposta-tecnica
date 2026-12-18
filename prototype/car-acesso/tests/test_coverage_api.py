@@ -50,3 +50,20 @@ def test_initial_coverage_map_marks_truncated_at_operational_limit(monkeypatch):
     assert result["coverage"]["max_features"] == coverage_api.MAX_FEATURES
     assert result["coverage"]["truncated"] is True
     assert result["coverage"]["has_more"] is False
+
+
+def test_initial_coverage_map_returns_service_unavailable_when_source_times_out(monkeypatch):
+    from fastapi import HTTPException
+    import pytest
+
+    monkeypatch.setattr(coverage_api, "_catalog", _catalog)
+
+    def timeout(*args, **kwargs):
+        raise RuntimeError("Serviço ArcGIS do IBAMA indisponível ou sem resposta no prazo.")
+
+    monkeypatch.setattr(coverage_api, "fetch_property_perimeters", timeout)
+    with pytest.raises(HTTPException) as error:
+        coverage_api.coverage_map(municipality="Campinas", uf="SP", offset=0, limit=500)
+
+    assert error.value.status_code == 503
+    assert "temporariamente indisponível" in error.value.detail
