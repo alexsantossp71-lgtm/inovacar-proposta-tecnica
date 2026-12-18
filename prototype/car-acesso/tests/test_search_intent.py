@@ -361,3 +361,25 @@ def test_area_language_keeps_strict_comparisons_distinct_from_inclusive():
     less = interpret_question("Imóveis com menos de 100 hectares em Campinas", catalog)
     assert next(item for item in greater["criteria"] if item["concept"] == "property_area")["operator"] == "gt"
     assert next(item for item in less["criteria"] if item["concept"] == "property_area")["operator"] == "lt"
+
+
+def test_area_language_supports_inclusive_range_and_rejects_reversed_bounds():
+    catalog = {"available": True, "concepts": {"municipality": {"available": True, "sources": [{"dataset_id": "car"}]}}}
+    result = interpret_question("Imóveis entre 50 e 100 hectares em Campinas", catalog)
+    criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
+    assert criterion["operator"] == "within"
+    assert criterion["value"] == {"minimum": 50.0, "maximum": 100.0}
+    assert criterion["field"] == "perimeter_area_ha"
+    assert result["executable"] is True
+
+    reversed_range = interpret_question("Imóveis entre 100 e 50 hectares em Campinas", catalog)
+    assert any(item["concept"] == "property_area" for item in reversed_range["unsupported_criteria"])
+    assert reversed_range["executable"] is False
+
+
+def test_area_range_accepts_decimal_comma_and_includes_boundaries():
+    catalog = {"available": True, "concepts": {"municipality": {"available": True, "sources": [{"dataset_id": "car"}]}}}
+    result = interpret_question("Imóveis entre 12,5 e 30,75 ha em Campinas", catalog)
+    criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
+    assert criterion["value"] == {"minimum": 12.5, "maximum": 30.75}
+    assert "intervalo inclusivo" in criterion["definition"]
