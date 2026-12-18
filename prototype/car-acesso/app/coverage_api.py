@@ -73,8 +73,10 @@ def coverage_map(
             "offset": offset,
             "has_more": has_more and not truncated,
             "complete": matched is not None and not has_more,
+            # Tamanho da página desta resposta, distinto do teto acumulado do mapa.
+            "page_size": limit,
+            "max_features": MAX_FEATURES,
             "truncated": truncated,
-            "limit": MAX_FEATURES,
         },
         "notice": (
             "Mapa inicial com perímetros CAR declarados disponíveis na fonte consultada. "

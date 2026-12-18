@@ -33,6 +33,9 @@ def test_initial_coverage_map_returns_a_bounded_page(monkeypatch):
     assert result["coverage"]["municipality"] == "Campinas"
     assert result["coverage"]["matched_count"] == 2050
     assert result["coverage"]["offset"] == 1000
+    assert result["coverage"]["page_size"] == 500
+    assert result["coverage"]["max_features"] == coverage_api.MAX_FEATURES
+    assert "limit" not in result["coverage"]
     assert result["coverage"]["has_more"] is True
     assert calls == [("Campinas", "SP", 500, 1000)]
 
@@ -43,5 +46,7 @@ def test_initial_coverage_map_marks_truncated_at_operational_limit(monkeypatch):
         "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []}, "properties": {}}],
         "number_matched": 12000, "has_more": True, "source": "IBAMA test source"})
     result = coverage_api.coverage_map(municipality=None, uf=None, offset=9999, limit=500)
+    assert result["coverage"]["page_size"] == 500
+    assert result["coverage"]["max_features"] == coverage_api.MAX_FEATURES
     assert result["coverage"]["truncated"] is True
     assert result["coverage"]["has_more"] is False
