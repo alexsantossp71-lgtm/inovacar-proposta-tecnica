@@ -272,6 +272,21 @@ async function toggleUtbUtrReference(){
   button.setAttribute("aria-pressed","false");
  }
 }
+async function fetchCoveragePageWithRetry(url,maxAttempts=3){
+ let lastError=null;
+ for(let attempt=1;attempt<=maxAttempts;attempt++){
+  try{
+   const response=await fetch(url);
+   if(response.status!==503||attempt===maxAttempts)return response;
+   lastError=new Error("A fonte pública CAR está temporariamente indisponível (HTTP 503).");
+  }catch(error){
+   lastError=error;
+   if(attempt===maxAttempts)throw error;
+  }
+  await new Promise(resolve=>setTimeout(resolve,attempt*1000));
+ }
+ throw lastError||new Error("Não foi possível consultar a fonte CAR.");
+}
 async function loadInitialCoverageMap(){
  try{
   if(!window.L)throw new Error("Biblioteca cartográfica não carregou.");
@@ -279,7 +294,7 @@ async function loadInitialCoverageMap(){
   status("intentStatus","Carregando os perímetros públicos de Campinas/SP…");
   const allFeatures=[];let coverage=null,offset=0,hasMore=true;const pageSize=500,maxFeatures=10000;
   while(hasMore&&offset<maxFeatures){
-   const response=await fetch("/api/v1/coverage/map?municipality=Campinas&uf=SP&offset="+offset+"&limit="+pageSize);
+   const response=await fetchCoveragePageWithRetry("/api/v1/coverage/map?municipality=Campinas&uf=SP&offset="+offset+"&limit="+pageSize);
    const page=await response.json();if(!response.ok)throw new Error(page.detail||"Falha ao carregar o mapa");
    const batch=page.features||[];coverage=page.coverage||coverage;allFeatures.push(...batch);
    if(!batch.length)break;
