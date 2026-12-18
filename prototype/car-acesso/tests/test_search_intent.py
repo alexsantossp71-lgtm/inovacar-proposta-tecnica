@@ -172,6 +172,26 @@ def test_neighborhood_is_not_mistaken_for_municipality_and_is_blocked_without_bo
     assert result["executable"] is False
 
 
+def test_all_ibge_campinas_district_names_are_recognized_but_blocked():
+    source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv", "coverage_metadata": _coverage()}
+    catalog = {"available": True, "concepts": {"municipality": {"available": True, "sources": [source]}}}
+    examples = {
+        "Barão Geraldo": "Barão Geraldo",
+        "Joaquim Egídio": "Joaquim Egídio",
+        "Nova Aparecida": "Nova Aparecida",
+        "Sousas": "Sousas",
+        "Souzas": "Sousas",
+        "Ouro Verde": "Ouro Verde",
+        "Campo Grande": "Campo Grande",
+    }
+    for phrase, canonical in examples.items():
+        result = interpret_question(f"Encontre imóveis no distrito de {phrase}", catalog)
+        blocked = next(item for item in result["unsupported_criteria"] if item["concept"] == "neighborhood_scope")
+        assert blocked["requested_value"] == canonical
+        assert result["executable"] is False
+        assert any(item["concept"] == "municipality" and item["value"] == "Campinas" for item in result["criteria"])
+
+
 def test_near_rivers_phrase_with_feminine_plural_is_recognized():
     source = {"dataset_id": "campinas_hydro", "file_name": "SP_Campinas_HIDROGRAFIA.csv", "coverage_metadata": _coverage()}
     result = interpret_question(
