@@ -287,7 +287,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     if neighborhood:
         unsupported.append({
             "concept": "neighborhood_scope",
-            "requested_value": neighborhood.group(1),
+            "requested_value": district_names.get(neighborhood.group(1), neighborhood.group(1)),
             "unit": "",
             "reason": "A malha distrital IBGE disponível é uma referência estatística do Censo 2022 e não foi validada contra a legislação municipal vigente. O sistema reconhece a localidade, mas bloqueia o recorte de imóveis até essa validação territorial.",
         })
