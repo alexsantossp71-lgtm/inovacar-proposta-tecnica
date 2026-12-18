@@ -26,6 +26,7 @@ from app.source_orchestration import (
 )
 from app.sicar_wfs import fetch_property_perimeters as fetch_wfs_property_perimeters
 from app.sicar_arcgis import fetch_property_perimeters as fetch_arcgis_property_perimeters, resolve_municipality_uf
+from app.import_ibge_districts import TARGET_DISTRICTS
 
 router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
 SOURCE_HEALTH_TIMEOUT_SECONDS = 20
@@ -89,7 +90,24 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     criteria: list[dict[str, Any]] = []
     unsupported: list[dict[str, str]] = []
 
-    neighborhood_match = re.search(r"\b(?:em|no|na|nos|nas)\s+(Bar[aã]o\s+Geraldo|Sousas|Joaquim\s+Eg[ií]dio)\b", question, re.IGNORECASE)
+    # Reconhece os seis distritos não centrais da malha IBGE 2022 de Campinas.
+    # O reconhecimento serve para bloquear recortes ainda não validados, nunca para
+    # transformar automaticamente a malha estatística em limite administrativo vigente.
+    district_names: dict[str, str] = {}
+    for district_code, district in TARGET_DISTRICTS.items():
+        if district_code == "05":  # "Campinas" é também o nome do município.
+            continue
+        for district_name in [district.get("label", ""), *(district.get("aliases") or [])]:
+            if district_name:
+                district_names[district_name] = str(district.get("label") or district_name)
+    district_pattern = "|".join(
+        re.escape(name) for name in sorted(district_names, key=len, reverse=True)
+    )
+    neighborhood_match = re.search(
+        rf"\\b(?:(?:em|no|na|nos|nas)\\s+|(?:no\\s+)?distrito\\s+de\\s+|bairro\\s+de\\s+)({district_pattern})\\b",
+        question,
+        re.IGNORECASE,
+    )
     municipality = re.search(r"\b(?:em|no município de|no municipio de|na cidade de)\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]{1,60}?)(?:[,.;]|\s+(?:com|que|e|acima|abaixo|maior|menor|proximo|perto|ativos|ativas|ativo|ativa|pendentes|pendente|suspensos|suspensas|suspenso|suspensa|cancelados|canceladas|cancelado|cancelada)\b|$)", question, re.IGNORECASE)
     if municipality and not neighborhood_match:
         name = municipality.group(1).strip(" .,-")
@@ -271,7 +289,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             "concept": "neighborhood_scope",
             "requested_value": neighborhood.group(1),
             "unit": "",
-            "reason": "A base atual não contém limites geográficos oficiais de bairros/distritos de Campinas para recortar os imóveis com precisão. A localidade foi reconhecida, mas não será aproximada por texto ou ponto.",
+            "reason": "A malha distrital IBGE disponível é uma referência estatística do Censo 2022 e não foi validada contra a legislação municipal vigente. O sistema reconhece a localidade, mas bloqueia o recorte de imóveis até essa validação territorial.",
         })
 
     return {
