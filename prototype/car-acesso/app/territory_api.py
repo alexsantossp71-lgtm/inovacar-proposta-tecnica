@@ -33,6 +33,17 @@ MAX_FEATURES = 2000
 REQUIRED_FIELDS = {"FID", "UTB_SIGLA", "DENOMINACA", "DENSIDADE_"}
 
 
+def _repair_mojibake(value: Any) -> Any:
+    """Corrige texto UTF-8 interpretado como Latin-1 pelo serviço de origem."""
+    if not isinstance(value, str) or not any(token in value for token in ("Ã", "Â", "â€")):
+        return value
+    try:
+        repaired = value.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return value
+    return repaired if repaired != value else value
+
+
 def _arcgis_json(params: dict[str, Any], *, timeout: int = 20) -> dict[str, Any]:
     url = SOURCE_URL + "/query?" + urlencode(params)
     request = Request(url, headers={"User-Agent": "InovaCAR/1.0 (public territorial data)"})
@@ -104,7 +115,7 @@ def campinas_utb_utr() -> dict[str, Any]:
                 "properties": {
                     "fid": properties.get("FID"),
                     "utb_code": properties.get("UTB_SIGLA"),
-                    "territorial_unit_name": properties.get("DENOMINACA"),
+                    "territorial_unit_name": _repair_mojibake(properties.get("DENOMINACA")),
                     "density_source_value": properties.get("DENSIDADE_"),
                     "municipality": "Campinas",
                     "uf": "SP",
