@@ -343,3 +343,21 @@ def test_interpret_question_recognizes_declared_app_as_car_declaration_not_legal
     assert criterion["value"] is True
     assert result["executable"] is True
     assert "Não comprova APP legal integral" in criterion["caution"]
+
+
+def test_area_language_supports_inclusive_minimum_and_maximum():
+    catalog = {"available": True, "concepts": {"municipality": {"available": True, "sources": [{"dataset_id": "car"}]}}}
+    minimum = interpret_question("Encontre imóveis com pelo menos 100 hectares em Campinas", catalog)
+    maximum = interpret_question("Encontre imóveis com até 100 hectares em Campinas", catalog)
+    assert next(item for item in minimum["criteria"] if item["concept"] == "property_area")["operator"] == "gte"
+    assert next(item for item in maximum["criteria"] if item["concept"] == "property_area")["operator"] == "lte"
+    assert minimum["executable"] is True
+    assert maximum["executable"] is True
+
+
+def test_area_language_keeps_strict_comparisons_distinct_from_inclusive():
+    catalog = {"available": True, "concepts": {"municipality": {"available": True, "sources": [{"dataset_id": "car"}]}}}
+    greater = interpret_question("Imóveis com mais de 100 hectares em Campinas", catalog)
+    less = interpret_question("Imóveis com menos de 100 hectares em Campinas", catalog)
+    assert next(item for item in greater["criteria"] if item["concept"] == "property_area")["operator"] == "gt"
+    assert next(item for item in less["criteria"] if item["concept"] == "property_area")["operator"] == "lt"
