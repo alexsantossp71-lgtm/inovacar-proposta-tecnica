@@ -104,7 +104,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         re.escape(name) for name in sorted(district_names, key=len, reverse=True)
     )
     neighborhood_match = re.search(
-        rf"\b(?:(?:em|no|na|nos|nas)\s+|(?:no\s+)?distrito\s+de\s+|bairro\s+de\s+)({district_pattern})\b",
+        rf"\b(?:(?:em|no|na|nos|nas)\s+|(?:no\s+)?distrito(?:\s+de)?\s+|bairro(?:\s+de)?\s+)({district_pattern})\b",
         question,
         re.IGNORECASE,
     )
