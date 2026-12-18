@@ -94,5 +94,6 @@ def test_campinas_utb_utr_rejects_schema_drift(monkeypatch):
 
 def test_repair_mojibake_in_source_names():
     assert territory_api._repair_mojibake("Joaquim EgÃ­dio") == "Joaquim Egídio"
+    assert territory_api._repair_mojibake("UTR - Gargantilha / Sousas / Joaquim EgÃ­dio") == "UTR - Gargantilha / Sousas / Joaquim Egídio"
     assert territory_api._repair_mojibake("Joaquim Egídio") == "Joaquim Egídio"
     assert territory_api._repair_mojibake("Unidade sem acento") == "Unidade sem acento"

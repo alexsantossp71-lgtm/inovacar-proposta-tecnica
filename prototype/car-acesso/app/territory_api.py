@@ -114,7 +114,7 @@ def campinas_utb_utr() -> dict[str, Any]:
                 "geometry": feature["geometry"],
                 "properties": {
                     "fid": properties.get("FID"),
-                    "utb_code": properties.get("UTB_SIGLA"),
+                    "utb_code": _repair_mojibake(properties.get("UTB_SIGLA")),
                     "territorial_unit_name": _repair_mojibake(properties.get("DENOMINACA")),
                     "density_source_value": properties.get("DENSIDADE_"),
                     "municipality": "Campinas",
