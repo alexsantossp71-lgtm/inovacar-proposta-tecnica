@@ -49,9 +49,17 @@ def coverage_map(
         municipality, inferred_uf = _infer_single_municipality()
         uf = uf or inferred_uf
     uf = (uf or resolve_municipality_uf(municipality)).upper()
-    page = fetch_property_perimeters(
-        municipality, uf=uf, limit=limit, offset=offset, timeout=12
-    )
+    try:
+        page = fetch_property_perimeters(
+            municipality, uf=uf, limit=limit, offset=offset, timeout=12
+        )
+    except Exception as exc:
+        # A fonte ArcGIS é externa e pode expirar o prazo ou ficar indisponível.
+        # Isso é indisponibilidade temporária, não falha interna da aplicação.
+        raise HTTPException(
+            status_code=503,
+            detail="A fonte pública de perímetros CAR está temporariamente indisponível. Tente novamente em instantes.",
+        ) from exc
     features = page.get("features") or []
     matched = page.get("number_matched")
     has_more = bool(page.get("has_more"))
