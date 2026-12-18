@@ -50,6 +50,23 @@ A entrada **“Distritos”** foi localizada no catálogo legado; a entrada “A
 - O próprio catálogo municipal alerta que as camadas podem ter origens diversas e estar em tratamento.
 - Não solicitar arquivos por e-mail, SEI ou protocolo. O projeto deve utilizar somente arquivos e serviços públicos que possam ser acessados diretamente, sem credenciais ou pedidos de dados.
 
+## Reconciliação das entradas do catálogo e evidência independente
+
+A inspeção integral do catálogo legado em 18/12/2026 revelou duas entradas que precisam ser tratadas em conjunto:
+
+- **“Administrações Regionais”**: lista os seis distritos e aponta para a tabela PostgreSQL `deplan.orcamento_participativo`, com SHP em SIRGAS 2000 / UTM 23S.
+- **“Distritos”**: também lista os seis distritos e aponta para a mesma tabela `deplan.orcamento_participativo`, mas informa que a camada foi originalmente desenvolvida em 1996 e importada em 12/06/2014.
+
+As entradas não constituem duas fontes independentes: ambas apontam para a mesma tabela declarada. O catálogo não esclarece se houve atualização posterior da tabela, se a descrição foi atualizada sem atualização da linhagem ou se o SHP é exportado de uma versão posterior. Portanto, a existência de uma entrada atual que enumera seis nomes não elimina a lacuna temporal identificada.
+
+Uma monografia de 2019 do Instituto de Geociências da Unicamp, que documenta aquisição de cartografia diretamente do portal municipal, também registra a camada “Administrações Regionais e distritos” e mostra o fluxo de download SHP. O trabalho relata limitações de atualização da cartografia básica municipal em seu diagnóstico geral. Essa evidência confirma que a camada era disponibilizada para download naquele período, mas não comprova atualização legal posterior a 2015 nem substitui a inspeção do arquivo atual.
+
+Referências:
+- Catálogo oficial, entrada “Administrações Regionais” e “Distritos”: https://informacao-didc.campinas.sp.gov.br/metadados.php
+- Bordignon, Isabela Magalhães. *Cartografia e território: análise da disponibilidade e qualidade da cartografia básica existente no município de Campinas (SP)*, Unicamp, 2019: https://www.ige.unicamp.br/geoget/wp-content/uploads/sites/58/2024/06/Bordignon_IsabelaMagalhaes_2019_TCC.pdf
+
+**Resultado da reconciliação:** fonte oficial localizada e historicamente documentada; acesso público ao SHP é indicado pelo catálogo, mas a URL de exportação não foi recuperada nesta inspeção. O SHP atual não foi baixado. Nenhuma afirmação sobre completude ou atualização pós-2015 pode ser feita sem o arquivo.
+
 ## Critérios para aceitar uma camada municipal
 
 Antes de ativar qualquer filtro por distrito, registrar e verificar:
