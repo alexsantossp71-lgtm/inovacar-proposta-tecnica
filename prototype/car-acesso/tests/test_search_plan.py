@@ -213,3 +213,17 @@ def test_search_plan_assigns_declared_app_join_method():
     app = next(item for item in result["criteria"] if item["concept"] == "declared_app_presence")
     assert app["method"] == "car_declared_theme_join"
     assert app["status"] == "candidate"
+
+
+def test_configured_campinas_default_is_distinguished_from_explicit_location():
+    interpretation = interpret_question(
+        "Quantas propriedades têm mais de 100 hectares?",
+        {"available": True, "concepts": {}},
+    )
+    plan = build_search_plan(interpretation)
+
+    assert plan["location"]["name"] == "Campinas"
+    assert plan["location"]["resolution"] == "default"
+    assert plan["coverage"]["scope"] == "requested_location"
+    assert "não representa cobertura nacional" in plan["coverage"]["note"]
+    assert plan["execution"]["executable"] is True

@@ -30,7 +30,7 @@ class SourceCandidate(BaseModel):
 class SearchLocation(BaseModel):
     kind: Literal["municipality", "submunicipal_area", "state", "region", "unknown"]
     name: str
-    resolution: Literal["explicit", "inferred", "unresolved"]
+    resolution: Literal["explicit", "inferred", "default", "unresolved"]
     uf: str | None = None
     parent_name: str | None = None
     source_candidates: list[SourceCandidate] = Field(default_factory=list)
@@ -163,10 +163,11 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
         )
     elif municipality:
         inferred = municipality.get("status") == "inferred_scope"
+        defaulted = municipality.get("status") == "default"
         location = SearchLocation(
             kind="municipality",
             name=str(municipality.get("value") or ""),
-            resolution="inferred" if inferred else "explicit",
+            resolution="inferred" if inferred else "default" if defaulted else "explicit",
             source_candidates=_source_candidates(municipality.get("sources")),
             note=str(municipality.get("caution") or "") or None,
         )
@@ -231,6 +232,12 @@ def build_search_plan(interpretation: dict[str, Any]) -> dict[str, Any]:
         coverage = SearchCoverage(
             scope="unknown",
             note="A pergunta não identificou uma localidade nem uma cobertura municipal única.",
+        )
+    elif location.resolution == "default":
+        coverage = SearchCoverage(
+            scope="requested_location",
+            municipality=location.name,
+            note="Campinas/SP foi aplicado como escopo padrão do protótipo porque a pergunta não informou localidade; isso não representa cobertura nacional.",
         )
     elif location.resolution == "inferred":
         coverage = SearchCoverage(
