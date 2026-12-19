@@ -286,7 +286,11 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     # útil. Perguntas genéricas continuam pedindo esclarecimento; critérios
     # reconhecidos sem localidade usam Campinas nesta versão do protótipo.
     # A inferência por cobertura validada acima tem precedência sobre o padrão.
-    if criteria and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
+    executable_filter_present = any(
+        item["concept"] in {"property_area", "declared_app_presence"}
+        for item in criteria
+    )
+    if executable_filter_present and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
         concept = concepts.get("municipality", {})
         criteria.append({
             "concept": "municipality",
