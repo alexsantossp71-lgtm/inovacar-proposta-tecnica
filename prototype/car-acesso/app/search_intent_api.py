@@ -121,21 +121,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
             "definition": concept.get("definition") or "Município informado no perímetro declarado do CAR.",
             "caution": concept.get("caution") or "Nesta versão, o conector territorial está restrito à camada estadual de São Paulo.",
         })
-    elif not municipality and not neighborhood_match:
-        # Escopo padrão explícito do protótipo enquanto a cobertura nacional
-        # ainda não foi validada. Uma localidade informada pelo usuário sempre
-        # prevalece; distritos/bairros não validados continuam bloqueados.
-        concept = concepts.get("municipality", {})
-        criteria.append({
-            "concept": "municipality",
-            "value": "Campinas",
-            "field": "municipio",
-            "status": "default",
-            "scope_resolution": "configured_prototype_default",
-            "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "ibama_car_arcgis", "source": "IBAMA · CAR_NACIONAL · perímetros CAR", "layer": "Campinas/SP"}],
-            "definition": "Município padrão do protótipo, usado quando a pergunta não informa uma localidade.",
-            "caution": "O escopo padrão é Campinas/SP nesta versão; não representa cobertura nacional.",
-        })
+
 
     app_match = re.search(
         r"\b(?:com|que tenham?|possuam?|contendo|com evidencias? de)\s+(?:areas? de preservacao permanente|apps?(?: declarad[ao]s?)?)\b"
@@ -295,6 +281,23 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
                 "definition": "Abrangência municipal identificada por metadados explícitos e validados contra limite oficial.",
                 "caution": "A inferência depende da evidência oficial registrada, da versão do limite e da completude declarada; não representa cobertura nacional.",
             })
+
+    # Aplica o escopo padrão somente depois de reconhecer ao menos um critério
+    # útil. Perguntas genéricas continuam pedindo esclarecimento; critérios
+    # reconhecidos sem localidade usam Campinas nesta versão do protótipo.
+    # A inferência por cobertura validada acima tem precedência sobre o padrão.
+    if criteria and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
+        concept = concepts.get("municipality", {})
+        criteria.append({
+            "concept": "municipality",
+            "value": "Campinas",
+            "field": "municipio",
+            "status": "default",
+            "scope_resolution": "configured_prototype_default",
+            "sources": concept.get("sources", []) if concept.get("available") else [{"dataset_id": "ibama_car_arcgis", "source": "IBAMA · CAR_NACIONAL · perímetros CAR"}],
+            "definition": "Município padrão do protótipo, usado quando a pergunta não informa uma localidade.",
+            "caution": "O escopo padrão é Campinas/SP nesta versão; não representa cobertura nacional.",
+        })
 
     # Localidades menores não são confundidas com municípios. Sem polígono
     # oficial de bairro/distrito cadastrado, a consulta é bloqueada explicitamente.
