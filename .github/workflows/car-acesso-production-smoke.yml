@@ -1,0 +1,30 @@
+name: InovaCAR — smoke test de produção
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prototype/car-acesso/scripts/smoke_test_production.py"
+      - ".github/workflows/car-acesso-production-smoke.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 11 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inovacar-production-smoke
+  cancel-in-progress: false
+
+jobs:
+  production-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Validate production search flow
+        env:
+          INOVACAR_API_BASE_URL: https://inovacar-proposta-tecnica.vercel.app
+        run: python prototype/car-acesso/scripts/smoke_test_production.py
