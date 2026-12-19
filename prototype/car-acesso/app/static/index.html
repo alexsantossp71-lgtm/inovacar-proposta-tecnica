@@ -442,7 +442,7 @@ async function interpretIntent(){
   const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results,plan=payload.structured_plan||{};
   let content='<div class="smart-result"><b>Resultado da pesquisa</b>';
   if(plan.location){
-   const resolutionLabel=plan.location.resolution==="inferred"?" (inferida pela cobertura disponível)":plan.location.resolution==="unresolved"?" (limite geográfico não resolvido)":"";
+   const resolutionLabel=plan.location.resolution==="default"?" (escopo padrão do protótipo)":plan.location.resolution==="inferred"?" (inferida pela cobertura disponível)":plan.location.resolution==="unresolved"?" (limite geográfico não resolvido)":"";
    content+='<h3>Localidade interpretada</h3><p><b>'+esc(plan.location.name)+'</b>'+resolutionLabel+'</p>';
    if(plan.location.parent_name)content+='<p class="muted">Município de referência: '+esc(plan.location.parent_name)+'; a localidade menor ainda não possui limite oficial validado.</p>';
    if(plan.location.note)content+='<p class="muted">'+esc(plan.location.note)+'</p>';
