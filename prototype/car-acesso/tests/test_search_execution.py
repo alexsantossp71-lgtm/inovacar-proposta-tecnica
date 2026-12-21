@@ -636,3 +636,76 @@ def test_recover_malformed_perimeter_geometry_rejects_non_exact_wfs_match(monkey
     })
     with pytest.raises(ValueError):
         search_intent_api._recover_malformed_perimeter_geometry(feature, "Campinas")
+
+
+def test_execute_search_reports_safe_stage_when_wfs_geometry_recovery_fails(monkeypatch):
+    from contextlib import contextmanager
+
+    class FakeCursor:
+        def fetchall(self):
+            return []
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *_args): return FakeCursor()
+
+    @contextmanager
+    def fake_connect():
+        yield FakeConnection()
+
+    malformed = {
+        "type": "MultiPolygon",
+        "coordinates": [[[[1.0, 1.0], [2.0, 2.0]]]],
+    }
+
+    def fake_structured_plan(_interpretation, _catalog):
+        return {
+            "source_selection": {
+                "status": "ready_for_source_execution",
+                "primary_sources": [{"source_id": "ibama_car_arcgis"}],
+                "fallback_sources": [],
+                "enrichment_sources": [],
+                "decision_log": [],
+            }
+        }
+
+    def fake_fetch(_municipality, **_kwargs):
+        return {
+            "features": [{
+                "type": "Feature",
+                "geometry": malformed,
+                "properties": {
+                    "cod_imovel": "CAR-PRIVATE-TEST",
+                    "municipio": "Campinas",
+                    "uf": "SP",
+                    "feature_kind": "property_perimeter",
+                },
+            }],
+            "number_matched": 1,
+            "has_more": False,
+            "source": "IBAMA CAR test",
+        }
+
+    def fail_wfs(*_args, **_kwargs):
+        raise RuntimeError("simulated WFS transport failure")
+
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    monkeypatch.setattr(search_intent_api, "_structured_plan", fake_structured_plan)
+    monkeypatch.setattr(search_intent_api, "connect", fake_connect)
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_fetch)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", fail_wfs)
+
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis com mais de 80 hectares em Campinas")
+    )
+
+    assert result["execution_status"] == "area_calculation_failed"
+    assert result["results"] is None
+    assert result["area_calculation_diagnostic"] == {
+        "reason_code": "unexpected_calculation_error",
+        "stage": "geometry_recovery",
+        "error_type": "RuntimeError",
+    }
+    assert "CAR-PRIVATE-TEST" not in str(result)
