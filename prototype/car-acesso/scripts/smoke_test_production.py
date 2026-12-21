@@ -84,36 +84,69 @@ def main() -> int:
             "a área não está vinculada ao método geométrico validado")
     checks.append("natural_language_default_scope")
 
-    execution = request_json(
-        "/api/v1/search/execute",
-        payload={"question": "Encontre imóveis ativos em Campinas"},
-    )
-    require(execution.get("execution_status") == "completed_with_limits",
-            f"execução real da busca não foi concluída: {execution.get('execution_status')}")
-    results = execution.get("results")
-    require(isinstance(results, dict), "a busca não retornou resultados estruturados")
-    require(results.get("type") == "FeatureCollection", "a busca não retornou uma FeatureCollection")
-    require(isinstance(results.get("features"), list), "a lista de feições não está presente")
-    require(isinstance(results.get("bi"), dict), "o BI da pesquisa não foi produzido")
     sensitive_names = {"cpf", "cnpj", "nome", "proprietario", "proprietário",
                        "possuidor", "email", "telefone"}
-    exposed = sorted({
-        key for feature in results["features"]
-        for key in (feature.get("properties") or {})
-        if str(key).casefold() in sensitive_names
-    })
-    require(not exposed, f"campos pessoais explícitos encontrados na resposta: {exposed}")
-    checks.append("live_search_execution_and_response_shape")
+
+    def run_search(question: str) -> dict:
+        response = request_json("/api/v1/search/execute", payload={"question": question})
+        require(response.get("execution_status") == "completed_with_limits",
+                f"execução real da busca não foi concluída: {response.get('execution_status')}")
+        data = response.get("results")
+        require(isinstance(data, dict), "a busca não retornou resultados estruturados")
+        require(data.get("type") == "FeatureCollection", "a busca não retornou uma FeatureCollection")
+        require(isinstance(data.get("features"), list), "features não é uma lista")
+        require(isinstance(data.get("property_profiles"), list), "perfis de imóveis não estão presentes")
+        require(isinstance(data.get("bi"), dict), "o BI da pesquisa não foi produzido")
+        require(data.get("property_perimeter_complete") is True, "perímetros não foram declarados completos")
+        require(data.get("property_identity_complete") is True, "identidade dos imóveis não foi declarada completa")
+        require(data["bi"].get("complete") is True, "BI não foi marcado como completo")
+        payload = {"features": data["features"], "property_profiles": data["property_profiles"]}
+        exposed = sorted({
+            key for collection in (payload["features"], payload["property_profiles"])
+            for item in collection
+            for key in (item.get("properties") or item).keys()
+            if str(key).casefold() in sensitive_names
+        })
+        require(not exposed, f"campos pessoais explícitos encontrados na resposta: {exposed}")
+        return response
+
+    status_result = run_search("Encontre imóveis ativos em Campinas")
+    status_data = status_result["results"]
+    require(status_data.get("distinct_property_codes", 0) > 0,
+            "busca de imóveis ativos concluiu sem identificar códigos CAR")
+
+    area_result = run_search("Encontre imóveis com mais de 1 hectare")
+    area_data = area_result["results"]
+    require(area_data.get("distinct_property_codes", 0) > 0,
+            "busca geométrica > 1 ha concluiu sem identificar códigos CAR")
+    require(area_data.get("property_perimeter_filtered_count", 0) > 0,
+            "filtro geométrico > 1 ha não retornou perímetros")
+    checks.append("live_search_and_property_profiles")
+    checks.append("live_geometric_area_filter")
     checks.append("no_explicit_personal_identifier_fields")
+
+    def summary(response: dict) -> dict:
+        data = response["results"]
+        bi = data["bi"]
+        return {
+            "execution_status": response.get("execution_status"),
+            "perimeter_source": data.get("perimeter_source"),
+            "perimeter_returned_count": data.get("property_perimeter_returned_count"),
+            "distinct_property_codes": data.get("distinct_property_codes"),
+            "property_profiles_count": len(data.get("property_profiles") or []),
+            "thematic_feature_count": len(data.get("features") or []),
+            "eligible_dataset_count": data.get("eligible_dataset_count"),
+            "bi_denominator": bi.get("denominator"),
+            "bi_complete": bi.get("complete"),
+            "perimeter_complete": data.get("property_perimeter_complete"),
+        }
 
     print(json.dumps({
         "status": "passed",
         "base_url": BASE_URL,
         "checks": checks,
-        "execution_status": execution.get("execution_status"),
-        "returned_features": len(results["features"]),
-        "perimeter_complete": results.get("property_perimeter_complete"),
-        "bi_complete": (results.get("bi") or {}).get("complete"),
+        "declared_status_search": summary(status_result),
+        "geometric_area_search": summary(area_result),
         "note": "Smoke test de leitura; não comprova cobertura integral nem total de imóveis únicos.",
     }, ensure_ascii=False))
     return 0
