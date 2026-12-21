@@ -446,17 +446,32 @@ def _build_research_bi(
         ),
     }
 
+class AreaCalculationError(ValueError):
+    """Falha de cálculo com diagnóstico seguro, sem expor código CAR ou geometria."""
+
+    def __init__(self, reason_code: str, feature_index: int | None = None):
+        self.reason_code = reason_code
+        self.feature_index = feature_index
+        super().__init__(reason_code)
+
+
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
     transformer = Transformer.from_crs("EPSG:4326", "EPSG:6933", always_xy=True)
     geometries_by_code: dict[str, list[Any]] = {}
-    for feature in features:
+    for feature_index, feature in enumerate(features):
         properties = feature.get("properties") or {}
         code = str(properties.get("cod_imovel") or "").strip()
         geometry = feature.get("geometry")
         if not code or not isinstance(geometry, dict):
             raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
-        parsed = shape(geometry)
+        try:
+            parsed = shape(geometry)
+        except Exception as exc:
+            # GeoJSON malformado publicado pela fonte (por exemplo, anel com
+            # menos de quatro coordenadas) não pode ser reparado com make_valid.
+            # Identifica-se apenas o índice da feição; nunca registrar código CAR.
+            raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
         if parsed.is_empty:
             raise ValueError("Perímetro CAR contém geometria vazia ou inválida; área não calculada.")
         # Serviços públicos podem publicar anéis autointersectados. Corrige-se
@@ -1078,12 +1093,25 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 }
             try:
                 areas_by_code = _calculate_perimeter_area_ha(perimeter_features)
+            except AreaCalculationError as exc:
+                return {
+                    **plan,
+                    "execution_status": "area_calculation_failed",
+                    "results": None,
+                    "message": "A fonte pública retornou uma geometria que não pôde ser interpretada; nenhum resultado parcial foi apresentado.",
+                    "area_calculation_diagnostic": {
+                        "reason_code": exc.reason_code,
+                        "feature_index": exc.feature_index,
+                        "feature_count": len(perimeter_features),
+                    },
+                }
             except Exception as exc:
                 return {
                     **plan,
                     "execution_status": "area_calculation_failed",
                     "results": None,
                     "message": f"Não foi possível calcular a área geométrica de todos os perímetros ({type(exc).__name__}).",
+                    "area_calculation_diagnostic": {"reason_code": "unexpected_calculation_error"},
                 }
             for feature in perimeter_features:
                 props = feature.setdefault("properties", {})
