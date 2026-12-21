@@ -1116,9 +1116,11 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 }
             recovered_geometry_count = 0
             recovered_feature_indexes: set[int] = set()
+            calculation_stage = "geometry_calculation"
             try:
                 while True:
                     try:
+                        calculation_stage = "geometry_calculation"
                         areas_by_code = _calculate_perimeter_area_ha(perimeter_features)
                         break
                     except AreaCalculationError as exc:
@@ -1128,6 +1130,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                                 or index in recovered_feature_indexes):
                             raise
                         recovered_feature_indexes.add(index)
+                        calculation_stage = "geometry_recovery"
                         recovered_geometry = _recover_malformed_perimeter_geometry(
                             perimeter_features[index], municipality
                         )
@@ -1152,7 +1155,11 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     "execution_status": "area_calculation_failed",
                     "results": None,
                     "message": f"Não foi possível calcular a área geométrica de todos os perímetros ({type(exc).__name__}).",
-                    "area_calculation_diagnostic": {"reason_code": "unexpected_calculation_error"},
+                    "area_calculation_diagnostic": {
+                        "reason_code": "unexpected_calculation_error",
+                        "stage": calculation_stage,
+                        "error_type": type(exc).__name__,
+                    },
                 }
             for feature in perimeter_features:
                 props = feature.setdefault("properties", {})
