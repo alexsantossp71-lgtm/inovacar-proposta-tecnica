@@ -33,6 +33,42 @@ router = APIRouter(prefix="/api/v1/search", tags=["Pesquisa territorial"])
 SOURCE_HEALTH_TIMEOUT_SECONDS = 20
 
 
+def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]:
+    """Classifica falhas de recuperação sem expor URL, código CAR ou mensagem bruta."""
+    message = str(exc)
+    cause = exc.__cause__
+    cause_type = type(cause).__name__ if cause is not None else None
+    diagnostic: dict[str, Any] = {
+        "reason_code": "recovery_failed",
+        "stage": stage,
+        "error_type": type(exc).__name__,
+    }
+    if cause_type == "HTTPError":
+        diagnostic["reason_code"] = "upstream_http_error"
+        status = getattr(cause, "code", None)
+        if isinstance(status, int) and 100 <= status <= 599:
+            diagnostic["upstream_status"] = status
+    elif cause_type in {"URLError", "TimeoutError", "socket.timeout"}:
+        diagnostic["reason_code"] = "upstream_transport_error"
+    elif "indisponível ou sem resposta" in message:
+        diagnostic["reason_code"] = "upstream_unavailable_or_timeout"
+    elif "resposta inválida" in message:
+        diagnostic["reason_code"] = "upstream_invalid_response"
+    elif "FeatureCollection" in message:
+        diagnostic["reason_code"] = "upstream_invalid_feature_collection"
+    elif "não confirmou uma geometria única" in message:
+        diagnostic["reason_code"] = "fallback_match_not_unique"
+    elif "validação topológica" in message:
+        diagnostic["reason_code"] = "fallback_geometry_invalid"
+    elif "respondeu HTTP" in message:
+        diagnostic["reason_code"] = "upstream_http_error"
+        import re
+        match = re.search(r"HTTP (\d{3})", message)
+        if match:
+            diagnostic["upstream_status"] = int(match.group(1))
+    return diagnostic
+
+
 class InterpretRequest(BaseModel):
     question: str = Field(min_length=5, max_length=2000)
 
@@ -1155,11 +1191,9 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     "execution_status": "area_calculation_failed",
                     "results": None,
                     "message": f"Não foi possível calcular a área geométrica de todos os perímetros ({type(exc).__name__}).",
-                    "area_calculation_diagnostic": {
-                        "reason_code": "unexpected_calculation_error",
-                        "stage": calculation_stage,
-                        "error_type": type(exc).__name__,
-                    },
+                    "area_calculation_diagnostic": _safe_area_recovery_diagnostic(
+                        exc, calculation_stage
+                    ),
                 }
             for feature in perimeter_features:
                 props = feature.setdefault("properties", {})
