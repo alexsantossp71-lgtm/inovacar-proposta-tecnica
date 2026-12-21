@@ -30,6 +30,7 @@ def fetch_property_perimeters(
     limit: int = 100,
     offset: int = 0,
     timeout: int = 20,
+    property_codes: list[str] | None = None,
 ) -> dict[str, Any]:
     """Consulta somente por município, nunca descarrega a camada estadual inteira."""
     name = municipality.strip()
@@ -46,6 +47,14 @@ def fetch_property_perimeters(
         raise ValueError("Informe também o operador para o filtro de área.")
 
     clauses = ["municipio ILIKE " + _literal(name)]
+    if property_codes is not None:
+        normalized_codes = list(dict.fromkeys(str(code).strip() for code in property_codes))
+        if not 1 <= len(normalized_codes) <= 100 or len(normalized_codes) != len(property_codes) or any(
+            not code or len(code) > 128 or any(ord(char) < 32 for char in code)
+            for code in normalized_codes
+        ):
+            raise ValueError("A lista de códigos CAR para recuperação WFS é inválida.")
+        clauses.append("cod_imovel IN (" + ",".join(_literal(code) for code in normalized_codes) + ")")
     if status:
         clauses.append("status_imovel = " + _literal(status))
     if area_operator:

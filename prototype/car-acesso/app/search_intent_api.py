@@ -446,17 +446,32 @@ def _build_research_bi(
         ),
     }
 
+class AreaCalculationError(ValueError):
+    """Falha de cálculo com diagnóstico seguro, sem expor código CAR ou geometria."""
+
+    def __init__(self, reason_code: str, feature_index: int | None = None):
+        self.reason_code = reason_code
+        self.feature_index = feature_index
+        super().__init__(reason_code)
+
+
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
     transformer = Transformer.from_crs("EPSG:4326", "EPSG:6933", always_xy=True)
     geometries_by_code: dict[str, list[Any]] = {}
-    for feature in features:
+    for feature_index, feature in enumerate(features):
         properties = feature.get("properties") or {}
         code = str(properties.get("cod_imovel") or "").strip()
         geometry = feature.get("geometry")
         if not code or not isinstance(geometry, dict):
             raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
-        parsed = shape(geometry)
+        try:
+            parsed = shape(geometry)
+        except Exception as exc:
+            # GeoJSON malformado publicado pela fonte (por exemplo, anel com
+            # menos de quatro coordenadas) não pode ser reparado com make_valid.
+            # Identifica-se apenas o índice da feição; nunca registrar código CAR.
+            raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
         if parsed.is_empty:
             raise ValueError("Perímetro CAR contém geometria vazia ou inválida; área não calculada.")
         # Serviços públicos podem publicar anéis autointersectados. Corrige-se
@@ -479,6 +494,29 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
             raise ValueError("Área geométrica calculada não positiva.")
         areas[code] = area_ha
     return areas
+
+
+def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality: str) -> dict[str, Any]:
+    """Recupera uma geometria malformada do ArcGIS por código exato no SICAR WFS/SP."""
+    properties = feature.get("properties") or {}
+    code = str(properties.get("cod_imovel") or "").strip()
+    if not code:
+        raise ValueError("Não há código CAR para recuperação exata da geometria.")
+    fallback = fetch_wfs_property_perimeters(
+        municipality, limit=1, timeout=20, property_codes=[code]
+    )
+    matches = [
+        item for item in (fallback.get("features") or [])
+        if str((item.get("properties") or {}).get("cod_imovel") or "").strip() == code
+        and isinstance(item.get("geometry"), dict)
+    ]
+    if fallback.get("number_matched") != 1 or len(matches) != 1:
+        raise ValueError("A fonte alternativa não confirmou uma geometria única para o código CAR.")
+    geometry = matches[0]["geometry"]
+    parsed = shape(geometry)
+    if parsed.is_empty or not parsed.is_valid or parsed.area <= 0:
+        raise ValueError("A geometria alternativa não passou na validação topológica.")
+    return geometry
 
 
 def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -1076,14 +1114,45 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     "property_perimeter_returned_count": raw_perimeter_returned_count,
                     "perimeter_source": perimeter_source,
                 }
+            recovered_geometry_count = 0
+            recovered_feature_indexes: set[int] = set()
             try:
-                areas_by_code = _calculate_perimeter_area_ha(perimeter_features)
+                while True:
+                    try:
+                        areas_by_code = _calculate_perimeter_area_ha(perimeter_features)
+                        break
+                    except AreaCalculationError as exc:
+                        index = exc.feature_index
+                        if (exc.reason_code != "geometry_parse_failed" or index is None
+                                or not 0 <= index < len(perimeter_features)
+                                or index in recovered_feature_indexes):
+                            raise
+                        recovered_feature_indexes.add(index)
+                        recovered_geometry = _recover_malformed_perimeter_geometry(
+                            perimeter_features[index], municipality
+                        )
+                        perimeter_features[index]["geometry"] = recovered_geometry
+                        perimeter_features[index].setdefault("properties", {})["geometry_source_fallback"] = "sicar_wfs_sp"
+                        recovered_geometry_count += 1
+            except AreaCalculationError as exc:
+                return {
+                    **plan,
+                    "execution_status": "area_calculation_failed",
+                    "results": None,
+                    "message": "A fonte pública retornou uma geometria que não pôde ser interpretada ou recuperada; nenhum resultado parcial foi apresentado.",
+                    "area_calculation_diagnostic": {
+                        "reason_code": exc.reason_code,
+                        "feature_index": exc.feature_index,
+                        "feature_count": len(perimeter_features),
+                    },
+                }
             except Exception as exc:
                 return {
                     **plan,
                     "execution_status": "area_calculation_failed",
                     "results": None,
                     "message": f"Não foi possível calcular a área geométrica de todos os perímetros ({type(exc).__name__}).",
+                    "area_calculation_diagnostic": {"reason_code": "unexpected_calculation_error"},
                 }
             for feature in perimeter_features:
                 props = feature.setdefault("properties", {})

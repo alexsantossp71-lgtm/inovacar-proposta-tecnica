@@ -66,3 +66,19 @@ def test_wfs_rejects_unsafe_filters_and_limits(kwargs):
     with pytest.raises(ValueError):
         sicar_wfs.fetch_property_perimeters('Campinas', **kwargs)
 
+
+
+def test_wfs_supports_exact_car_code_recovery_filter(monkeypatch):
+    captured = {}
+    def fake_urlopen(request, timeout, context=None):
+        captured["url"] = request.full_url
+        return FakeResponse({"type": "FeatureCollection", "numberMatched": 1, "features": [{
+            "type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[0,0],[1,0],[1,1],[0,0]]]},
+            "properties": {"cod_imovel": "SP-RECOVERY-1", "municipio": "Campinas", "area": 12.5},
+        }]})
+    monkeypatch.setattr(sicar_wfs, "urlopen", fake_urlopen)
+    result = sicar_wfs.fetch_property_perimeters("Campinas", limit=1, property_codes=["SP-RECOVERY-1"])
+    query = parse_qs(urlparse(captured["url"]).query)
+    assert query["CQL_FILTER"] == ["municipio ILIKE 'Campinas' AND cod_imovel IN ('SP-RECOVERY-1')"]
+    assert result["number_matched"] == 1
+    assert result["features"][0]["properties"]["cod_imovel"] == "SP-RECOVERY-1"
