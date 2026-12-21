@@ -250,6 +250,23 @@ def test_calculate_perimeter_area_ha_rejects_invalid_geometry():
         search_intent_api._calculate_perimeter_area_ha(features)
 
 
+def test_calculate_perimeter_area_ha_repairs_self_intersecting_polygon():
+    # Polígono em formato de laço: anel autointersectado, comum em fontes
+    # geoespaciais públicas. O reparo topológico deve produzir área positiva.
+    bowtie = {
+        "type": "Polygon",
+        "coordinates": [[
+            [-47.06, -22.91], [-47.04, -22.89], [-47.06, -22.89],
+            [-47.04, -22.91], [-47.06, -22.91],
+        ]],
+    }
+    areas = search_intent_api._calculate_perimeter_area_ha([{
+        "geometry": bowtie,
+        "properties": {"cod_imovel": "CAR-AREA-REPAIR"},
+    }])
+    assert areas["CAR-AREA-REPAIR"] > 0
+
+
 
 def test_execute_search_filters_to_properties_with_declared_app_by_car_code(monkeypatch):
     from contextlib import contextmanager
