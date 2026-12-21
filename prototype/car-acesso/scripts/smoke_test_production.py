@@ -84,6 +84,99 @@ def main() -> int:
             "a área não está vinculada ao método geométrico validado")
     checks.append("natural_language_default_scope")
 
+    explicit = request_json(
+        "/api/v1/search/interpret",
+        payload={"question": "Encontre imóveis com mais de 100 hectares em Valinhos"},
+    )
+    explicit_criteria = explicit.get("criteria") or []
+    explicit_municipality = next(
+        (item for item in explicit_criteria if item.get("concept") == "municipality"), None
+    )
+    explicit_area = next(
+        (item for item in explicit_criteria if item.get("concept") == "property_area"), None
+    )
+    require(explicit_municipality is not None, "município explícito não foi interpretado")
+    require(explicit_municipality.get("value") == "Valinhos",
+            "o município explícito foi substituído pelo padrão Campinas")
+    require(explicit_municipality.get("status") == "candidate",
+            "o município explícito foi marcado incorretamente como padrão")
+    require("scope_resolution" not in explicit_municipality,
+            "município explícito recebeu resolução de escopo padrão")
+    require(explicit_area is not None and explicit_area.get("operator") == "gt"
+            and explicit_area.get("value") == 100,
+            "o filtro de área foi perdido na consulta com município explícito")
+    checks.append("explicit_municipality_overrides_default")
+
+    area_execution = request_json(
+        "/api/v1/search/execute",
+        payload={"question": "Quantas propriedades têm mais de 100 hectares?"},
+    )
+    area_status = area_execution.get("execution_status")
+    if area_status == "completed_with_limits":
+        area_results = area_execution.get("results")
+        require(isinstance(area_results, dict), "busca por área não retornou resultados estruturados")
+        require(area_results.get("type") == "FeatureCollection",
+                "busca por área não retornou FeatureCollection")
+        area_criteria = area_execution.get("criteria") or []
+        area_municipality = next(
+            (item for item in area_criteria if item.get("concept") == "municipality"), None
+        )
+        require(area_municipality is not None and area_municipality.get("value") == "Campinas"
+                and area_municipality.get("status") == "default",
+                "execução por área não preservou o escopo padrão Campinas")
+        area_profiles = area_results.get("property_profiles") or []
+        for profile in area_profiles:
+            measured = profile.get("perimeter_area_ha")
+            require(measured is not None and float(measured) > 100,
+                    "a busca por >100 ha retornou perfil sem área válida ou abaixo do limite")
+        checks.append("live_geometric_area_filter_gt_100ha")
+    elif area_status == "area_filter_incomplete_source":
+        require(area_execution.get("results") is None,
+                "fonte incompleta apresentou resultados parciais para filtro de área")
+        checks.append("area_filter_fails_closed_on_incomplete_source")
+    else:
+        raise RuntimeError(f"busca real por >100 ha terminou em estado inesperado: {area_status}")
+
+    app_interpretation = request_json(
+        "/api/v1/search/interpret",
+        payload={"question": "Encontre imóveis com APP declarada"},
+    )
+    app_criteria = app_interpretation.get("criteria") or []
+    app_municipality = next(
+        (item for item in app_criteria if item.get("concept") == "municipality"), None
+    )
+    require(app_municipality is not None and app_municipality.get("value") == "Campinas"
+            and app_municipality.get("status") == "default",
+            "busca por APP sem município não recebeu escopo padrão Campinas")
+    require(app_interpretation.get("executable") is True,
+            "busca por APP declarada não foi considerada executável")
+    checks.append("declared_app_default_scope")
+
+    app_execution = request_json(
+        "/api/v1/search/execute",
+        payload={"question": "Encontre imóveis com APP declarada"},
+    )
+    app_status = app_execution.get("execution_status")
+    if app_status == "completed_with_limits":
+        app_results = app_execution.get("results")
+        require(isinstance(app_results, dict), "busca APP não retornou resultados estruturados")
+        app_filter = app_results.get("declared_app_filter") or {}
+        require(app_filter.get("applied") is True,
+                "execução não confirmou aplicação do filtro de APP declarada")
+        require(app_results.get("property_perimeter_query_scope") == "declared_app_car_codes",
+                "perímetros não foram limitados aos códigos CAR com APP declarada")
+        checks.append("live_declared_app_filter")
+    elif app_status == "app_declaration_source_incomplete":
+        require(app_execution.get("results") is None,
+                "camada APP incompleta apresentou resultados parciais")
+        checks.append("app_filter_fails_closed_on_incomplete_source")
+    elif app_status == "perimeter_source_unavailable":
+        require(app_execution.get("results") is None,
+                "fonte de perímetros indisponível apresentou resultados parciais")
+        checks.append("app_filter_fails_closed_on_unavailable_perimeters")
+    else:
+        raise RuntimeError(f"busca real por APP terminou em estado inesperado: {app_status}")
+
     execution = request_json(
         "/api/v1/search/execute",
         payload={"question": "Encontre imóveis ativos em Campinas"},
