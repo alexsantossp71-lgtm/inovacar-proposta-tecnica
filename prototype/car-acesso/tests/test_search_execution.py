@@ -704,8 +704,42 @@ def test_execute_search_reports_safe_stage_when_wfs_geometry_recovery_fails(monk
     assert result["execution_status"] == "area_calculation_failed"
     assert result["results"] is None
     assert result["area_calculation_diagnostic"] == {
-        "reason_code": "unexpected_calculation_error",
+        "reason_code": "recovery_failed",
         "stage": "geometry_recovery",
         "error_type": "RuntimeError",
     }
     assert "CAR-PRIVATE-TEST" not in str(result)
+
+
+def test_safe_area_recovery_diagnostic_classifies_upstream_http_error():
+    from urllib.error import HTTPError
+
+    error = RuntimeError("Serviço público SICAR respondeu HTTP 503.")
+    error.__cause__ = HTTPError("https://example.invalid", 503, "unavailable", {}, None)
+
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        error, "geometry_recovery"
+    )
+
+    assert diagnostic == {
+        "reason_code": "upstream_http_error",
+        "stage": "geometry_recovery",
+        "error_type": "RuntimeError",
+        "upstream_status": 503,
+    }
+    assert "example.invalid" not in str(diagnostic)
+
+
+def test_safe_area_recovery_diagnostic_classifies_transport_failure():
+    from urllib.error import URLError
+
+    error = RuntimeError("Serviço público SICAR indisponível ou sem resposta no prazo.")
+    error.__cause__ = URLError("private transport detail")
+
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        error, "geometry_recovery"
+    )
+
+    assert diagnostic["reason_code"] == "upstream_transport_error"
+    assert diagnostic["stage"] == "geometry_recovery"
+    assert "private transport detail" not in str(diagnostic)
