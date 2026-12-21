@@ -596,3 +596,22 @@ def test_execute_search_applies_geometric_area_filter_end_to_end(monkeypatch):
     assert result["results"]["property_perimeter_complete"] is True
     assert result["results"]["bi"]["area"]["available"] is True
     assert result["results"]["bi"]["area"]["measured_properties"] == 1
+
+
+def test_calculate_perimeter_area_ha_reports_malformed_geojson_without_sensitive_data():
+    malformed = {
+        "type": "MultiPolygon",
+        "coordinates": [[[[1.0, 1.0], [2.0, 2.0]]]],
+    }
+    features = [{
+        "type": "Feature",
+        "properties": {"cod_imovel": "CAR-NAO-EXPOR"},
+        "geometry": malformed,
+    }]
+
+    with pytest.raises(search_intent_api.AreaCalculationError) as error:
+        search_intent_api._calculate_perimeter_area_ha(features)
+
+    assert error.value.reason_code == "geometry_parse_failed"
+    assert error.value.feature_index == 0
+    assert "CAR-NAO-EXPOR" not in str(error.value)
