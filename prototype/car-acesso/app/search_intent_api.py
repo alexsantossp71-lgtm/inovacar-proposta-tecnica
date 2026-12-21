@@ -458,7 +458,7 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
             raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
         parsed = shape(geometry)
         if parsed.is_empty:
-            raise ValueError("Perímetro CAR contém geometria vazia; área não calculada.")
+            raise ValueError("Perímetro CAR contém geometria vazia ou inválida; área não calculada.")
         # Serviços públicos podem publicar anéis autointersectados. Corrige-se
         # topologia com GEOS antes da união, preservando apenas a geometria
         # reparada; se o reparo não produzir geometria válida, falha fechado.
