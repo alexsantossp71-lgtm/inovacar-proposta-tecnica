@@ -50,6 +50,12 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
             diagnostic["upstream_status"] = status
     elif cause_type in {"URLError", "TimeoutError", "socket.timeout"}:
         diagnostic["reason_code"] = "upstream_transport_error"
+        transport_reason = getattr(cause, "reason", None)
+        if transport_reason is not None:
+            diagnostic["transport_reason_type"] = type(transport_reason).__name__
+            transport_errno = getattr(transport_reason, "errno", None)
+            if isinstance(transport_errno, int):
+                diagnostic["transport_errno"] = transport_errno
     elif "indisponível ou sem resposta" in message:
         diagnostic["reason_code"] = "upstream_unavailable_or_timeout"
     elif "resposta inválida" in message:

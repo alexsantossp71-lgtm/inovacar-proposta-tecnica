@@ -743,3 +743,20 @@ def test_safe_area_recovery_diagnostic_classifies_transport_failure():
     assert diagnostic["reason_code"] == "upstream_transport_error"
     assert diagnostic["stage"] == "geometry_recovery"
     assert "private transport detail" not in str(diagnostic)
+
+
+def test_safe_area_recovery_diagnostic_reports_safe_transport_cause():
+    import socket
+    from urllib.error import URLError
+
+    error = RuntimeError("Serviço público SICAR indisponível ou sem resposta no prazo.")
+    error.__cause__ = URLError(socket.gaierror(-3, "private DNS detail"))
+
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        error, "geometry_recovery"
+    )
+
+    assert diagnostic["reason_code"] == "upstream_transport_error"
+    assert diagnostic["transport_reason_type"] == "gaierror"
+    assert diagnostic["transport_errno"] == -3
+    assert "private DNS detail" not in str(diagnostic)
