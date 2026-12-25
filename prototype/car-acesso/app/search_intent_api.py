@@ -39,8 +39,9 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
     normalized_message = message.casefold()
     cause = exc.__cause__
     cause_type = type(cause).__name__ if cause is not None else None
+    stage = getattr(exc, "stage", stage)
     diagnostic: dict[str, Any] = {
-        "reason_code": "recovery_failed",
+        "reason_code": getattr(exc, "reason_code", "recovery_failed"),
         "stage": stage,
         "error_type": type(exc).__name__,
     }
@@ -508,9 +509,21 @@ class AreaCalculationError(ValueError):
         super().__init__(reason_code)
 
 
+class AreaCalculationStageError(RuntimeError):
+    """Identifica a etapa interna que falhou sem reter dados da feição."""
+
+    def __init__(self, stage: str, reason_code: str):
+        self.stage = stage
+        self.reason_code = reason_code
+        super().__init__(reason_code)
+
+
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
-    transformer = Transformer.from_crs("EPSG:4326", "EPSG:6933", always_xy=True)
+    try:
+        transformer = Transformer.from_crs("EPSG:4326", "EPSG:6933", always_xy=True)
+    except Exception as exc:
+        raise AreaCalculationStageError("projection_setup", "projection_transformer_failed") from exc
     geometries_by_code: dict[str, list[Any]] = {}
     for feature_index, feature in enumerate(features):
         properties = feature.get("properties") or {}
@@ -521,33 +534,38 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
         try:
             parsed = shape(geometry)
         except Exception as exc:
-            # GeoJSON malformado publicado pela fonte (por exemplo, anel com
-            # menos de quatro coordenadas) não pode ser reparado com make_valid.
-            # Identifica-se apenas o índice da feição; nunca registrar código CAR.
             raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
         if parsed.is_empty:
             raise ValueError("Perímetro CAR contém geometria vazia ou inválida; área não calculada.")
-        # Serviços públicos podem publicar anéis autointersectados. Corrige-se
-        # topologia com GEOS antes da união, preservando apenas a geometria
-        # reparada; se o reparo não produzir geometria válida, falha fechado.
         if not parsed.is_valid:
-            parsed = make_valid(parsed)
+            try:
+                parsed = make_valid(parsed)
+            except Exception as exc:
+                raise AreaCalculationStageError("geometry_repair", "geometry_repair_failed") from exc
         if parsed.is_empty or not parsed.is_valid:
             raise ValueError("Perímetro CAR continua inválido após reparo topológico.")
         geometries_by_code.setdefault(code, []).append(parsed)
 
     areas: dict[str, float] = {}
     for code, geometries in geometries_by_code.items():
-        merged = unary_union(geometries)
+        try:
+            merged = unary_union(geometries)
+        except Exception as exc:
+            raise AreaCalculationStageError("geometry_union", "geometry_union_failed") from exc
         if merged.is_empty or not merged.is_valid:
             raise ValueError("A união dos perímetros CAR produziu geometria inválida.")
-        projected = transform_geometry(transformer.transform, merged)
-        area_ha = float(projected.area) / 10000.0
+        try:
+            projected = transform_geometry(transformer.transform, merged)
+        except Exception as exc:
+            raise AreaCalculationStageError("geometry_projection", "geometry_projection_failed") from exc
+        try:
+            area_ha = float(projected.area) / 10000.0
+        except Exception as exc:
+            raise AreaCalculationStageError("area_measurement", "geometry_area_measurement_failed") from exc
         if not area_ha > 0:
             raise ValueError("Área geométrica calculada não positiva.")
         areas[code] = area_ha
     return areas
-
 
 def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality: str) -> dict[str, Any]:
     """Recupera uma geometria malformada do ArcGIS por código exato no SICAR WFS/SP."""
