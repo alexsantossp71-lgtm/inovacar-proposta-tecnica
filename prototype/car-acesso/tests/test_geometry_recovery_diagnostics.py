@@ -90,7 +90,7 @@ def test_recovery_accepts_one_valid_exact_polygon(monkeypatch):
     recovered = search_intent_api._recover_malformed_perimeter_geometry(
         {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
     )
-    assert recovered == expected
+    assert recovered == (expected, "sicar_wfs_sp")
 
 
 def test_area_calculation_reports_union_stage_without_exposing_geometry(monkeypatch):
