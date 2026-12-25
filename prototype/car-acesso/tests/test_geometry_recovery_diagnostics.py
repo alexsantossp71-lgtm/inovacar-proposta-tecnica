@@ -134,3 +134,67 @@ def test_area_calculation_reports_projection_setup_stage(monkeypatch):
     )
     assert diagnostic["reason_code"] == "projection_transformer_failed"
     assert diagnostic["stage"] == "projection_setup"
+
+
+def _exact_result(geometry, code="CAR-TEST", total=1, has_more=False):
+    return {
+        "number_matched": total,
+        "has_more": has_more,
+        "features": [{"geometry": geometry, "properties": {"cod_imovel": code}}],
+    }
+
+
+def _polygon():
+    return {"type": "Polygon", "coordinates": [[
+        [-47.0, -22.0], [-47.0, -22.1], [-47.1, -22.1],
+        [-47.1, -22.0], [-47.0, -22.0],
+    ]]}
+
+
+def test_recovery_prefers_exact_unsimplified_primary(monkeypatch):
+    calls = []
+    def primary(*args, **kwargs):
+        calls.append(kwargs)
+        return _exact_result(_polygon())
+    def forbidden(*args, **kwargs):
+        pytest.fail("WFS must not be called when primary recovery succeeds")
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", primary)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", forbidden)
+    assert search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
+    ) == _polygon()
+    assert calls[0]["property_codes"] == ["CAR-TEST"]
+    assert calls[0]["include_count"] is True
+    assert "generalization_tolerance" not in calls[0]
+
+
+def test_recovery_uses_wfs_after_primary_transport_failure(monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("synthetic primary transport failure")
+    calls = []
+    def fallback(*args, **kwargs):
+        calls.append(kwargs)
+        return _exact_result(_polygon())
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", unavailable)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", fallback)
+    assert search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
+    ) == _polygon()
+    assert calls[0]["property_codes"] == ["CAR-TEST"]
+
+
+@pytest.mark.parametrize("result", [
+    _exact_result(_polygon(), total=None),
+    _exact_result(_polygon(), total=2),
+    _exact_result(_polygon(), has_more=True),
+    _exact_result(_polygon(), code="OTHER-CODE"),
+])
+def test_recovery_rejects_unconfirmed_or_wrong_primary_and_fallback(monkeypatch, result):
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *args, **kwargs: result)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters",
+                        lambda *args, **kwargs: result)
+    with pytest.raises(ValueError, match="geometria única"):
+        search_intent_api._recover_malformed_perimeter_geometry(
+            {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
+        )
