@@ -582,9 +582,13 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
         if result.get("number_matched") != 1 or result.get("has_more") or len(matches) != 1:
             raise ValueError("A fonte não confirmou uma geometria única para o código CAR.")
         geometry = matches[0]["geometry"]
-        parsed = shape(geometry)
-        if (parsed.geom_type not in {"Polygon", "MultiPolygon"}
-                or parsed.is_empty or not parsed.is_valid or parsed.area <= 0):
+        try:
+            parsed = shape(geometry)
+        except Exception as exc:
+            raise ValueError("A geometria recuperada não pôde ser interpretada.") from exc
+        if parsed.geom_type not in {"Polygon", "MultiPolygon"}:
+            raise ValueError("A geometria recuperada não equivale a uma geometria poligonal.")
+        if parsed.is_empty or not parsed.is_valid or parsed.area <= 0:
             raise ValueError("A geometria recuperada não passou na validação topológica.")
         return geometry
 
