@@ -567,7 +567,7 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
         areas[code] = area_ha
     return areas
 
-def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality: str) -> dict[str, Any]:
+def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality: str) -> tuple[dict[str, Any], str]:
     """Recupera uma geometria malformada do ArcGIS por código exato no SICAR WFS/SP."""
     properties = feature.get("properties") or {}
     code = str(properties.get("cod_imovel") or "").strip()
@@ -601,14 +601,14 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             property_codes=[code], limit=2, timeout=20,
             return_geometry=True, include_count=True,
         )
-        return validated_geometry(primary)
+        return validated_geometry(primary), "sicar_arcgis"
     except Exception:
         # A fonte secundária continua disponível, mas nunca é aceita sem prova de unicidade.
         pass
     fallback = fetch_wfs_property_perimeters(
         municipality, limit=2, timeout=20, property_codes=[code]
     )
-    return validated_geometry(fallback)
+    return validated_geometry(fallback), "sicar_wfs_sp"
 
 
 def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -1223,11 +1223,11 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                             raise
                         recovered_feature_indexes.add(index)
                         calculation_stage = "geometry_recovery"
-                        recovered_geometry = _recover_malformed_perimeter_geometry(
+                        recovered_geometry, recovery_source = _recover_malformed_perimeter_geometry(
                             perimeter_features[index], municipality
                         )
                         perimeter_features[index]["geometry"] = recovered_geometry
-                        perimeter_features[index].setdefault("properties", {})["geometry_source_fallback"] = "sicar_wfs_sp"
+                        perimeter_features[index].setdefault("properties", {})["geometry_source_fallback"] = recovery_source
                         recovered_geometry_count += 1
             except AreaCalculationError as exc:
                 return {
