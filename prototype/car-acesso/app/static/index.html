@@ -539,6 +539,26 @@ async function interpretIntent(){
    renderSearchSummary(results);renderResearchMap(results);renderResearchBI(results);showPropertyDetail(null);
    status("mapStatus","Mapa principal atualizado com perímetros CAR e evidências temáticas separadas.");
   }
+  if(!results&&payload.execution_status){
+   const diagnostics=payload.area_calculation_diagnostic||{};
+   const reasonLabels={recovery_failed:"Falha ao recuperar uma geometria publicada",upstream_transport_error:"A fonte de perímetros não respondeu",upstream_http_error:"A fonte de perímetros respondeu com erro",fallback_geometry_invalid:"A geometria alternativa também é inválida"};
+   content+='<div class="status error"><b>Não foi possível concluir o filtro por área.</b><p>'+esc(payload.message||"A consulta não retornou resultados consolidados.")+'</p><p>O total de imóveis abaixo do limite não será estimado sem calcular as geometrias necessárias.</p>'+(diagnostics.reason_code?'<p class="muted">Diagnóstico: '+esc(reasonLabels[diagnostics.reason_code]||"Falha no processamento geométrico")+'. Etapa: '+esc(diagnostics.stage||"não informada")+'.</p>':"")+'</div>';
+   $("researchWorkspace").hidden=false;
+   $("searchSummary").hidden=false;
+   $("analyticsPanel").hidden=false;
+   $("searchCountTitle").textContent="Resultado indisponível";
+   $("searchCountValue").innerHTML='<strong>Não calculado</strong><span>o sistema não inventará uma contagem</span>';
+   $("searchCountScope").textContent=plan.location?.name||"Campinas/SP";
+   $("searchCountNotice").textContent="A fonte respondeu, mas o cálculo geométrico falhou. O total solicitado permanece indisponível até a correção da geometria.";
+   $("biKpis").innerHTML='<div class="bi-kpi"><strong>Indisponível</strong><span>Contagem de imóveis</span></div><div class="bi-kpi"><strong>Indisponível</strong><span>Área geométrica</span></div><div class="bi-kpi"><strong>Campinas/SP</strong><span>Escopo da consulta</span></div><div class="bi-kpi"><strong>Não confirmada</strong><span>Completude</span></div>';
+   $("statusChart").innerHTML='<p class="muted">Distribuição indisponível nesta consulta.</p>';
+   $("areaChart").innerHTML='<p class="muted">Distribuição por área indisponível: cálculo geométrico não concluído.</p>';
+   $("municipalityChart").innerHTML='<p class="muted">Distribuição municipal não calculada.</p>';
+   $("biScope").textContent="Consulta não concluída";
+   $("biNotice").textContent="O mapa inicial de perímetros continua disponível como referência territorial. Ele não representa o resultado filtrado por área.";
+   $("workspaceSummary").textContent="Mapa de referência de Campinas/SP. O filtro solicitado não foi concluído.";
+   if(smartMap){setTimeout(()=>smartMap.invalidateSize(),100);}
+  }
   if(!supported.length&&!unsupported.length){content+='<p>Não identifiquei critérios objetivos nesta pergunta. Tente informar um município ou característica mensurável.</p>';}
   content+='<p class="muted">'+esc(payload.message||"")+'</p>';
   if(payload.results&&payload.results.perimeter_source_error)content+='<p class="unsupported">A consulta ao perímetro público falhou ('+esc(payload.results.perimeter_source_error)+'). As geometrias exibidas podem ser apenas temáticas.</p>';
