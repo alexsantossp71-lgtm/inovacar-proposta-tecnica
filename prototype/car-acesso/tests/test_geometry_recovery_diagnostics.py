@@ -162,7 +162,7 @@ def test_recovery_prefers_exact_unsimplified_primary(monkeypatch):
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", forbidden)
     assert search_intent_api._recover_malformed_perimeter_geometry(
         {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
-    ) == _polygon()
+    ) == (_polygon(), "sicar_arcgis")
     assert calls[0]["property_codes"] == ["CAR-TEST"]
     assert calls[0]["include_count"] is True
     assert "generalization_tolerance" not in calls[0]
@@ -179,7 +179,7 @@ def test_recovery_uses_wfs_after_primary_transport_failure(monkeypatch):
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", fallback)
     assert search_intent_api._recover_malformed_perimeter_geometry(
         {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
-    ) == _polygon()
+    ) == (_polygon(), "sicar_wfs_sp")
     assert calls[0]["property_codes"] == ["CAR-TEST"]
 
 
