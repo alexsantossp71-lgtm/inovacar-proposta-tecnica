@@ -44,6 +44,7 @@ textarea{width:100%;min-height:118px;padding:13px;border:1px solid #cbd8d1;borde
 <div id="intentResult" aria-live="polite"></div>
 </section>
 <section id="researchWorkspace">
+ <section class="workspace-card bi-card" id="searchSummary" hidden><div class="workspace-title"><div><span class="eyebrow">RESPOSTA À SUA PESQUISA</span><h3 id="searchCountTitle">Resultado da consulta</h3></div><span id="searchCountScope" class="muted"></span></div><div id="searchCountValue" class="bi-kpi" role="status"></div><p id="searchCountNotice" class="notice"></p></section>
  <div class="workspace-grid">
   <section class="workspace-card"><div class="workspace-title"><h3>Mapa de Campinas</h3><span id="mapViewportStatus" class="muted">Carregando os imóveis do território…</span><button type="button" class="secondary" id="toggleDistricts" aria-pressed="false">Mostrar distritos IBGE</button><button type="button" class="secondary" id="toggleUtbUtr" aria-pressed="false">Mostrar UTB/UTR Prefeitura</button><button type="button" class="secondary" id="clearSelection">Limpar seleção</button></div><p class="muted" id="workspaceSummary"></p><div id="smartMap" role="application" aria-label="Mapa interativo dos imóveis encontrados"></div><div class="map-legend"><span><i class="legend-parcel"></i> Perímetro CAR</span><span><i class="legend-theme"></i> Evidência temática</span><span><i class="legend-district"></i> Limite distrital IBGE (referência 2022)</span><span><i class="legend-utb"></i> UTB/UTR Prefeitura (planejamento)</span></div><p id="districtReferenceStatus" class="muted" aria-live="polite">Os limites distritais são uma referência estatística, não limites legais de bairros.</p></section>
   <aside class="workspace-card detail-card" id="propertyDetail" aria-live="polite" hidden><div class="empty">Selecione um imóvel no mapa para consultar seu perfil territorial.</div></aside>
@@ -160,6 +161,19 @@ function showPropertyDetail(profile){
    statusNode.textContent=Number(payload.returned_count||0).toLocaleString("pt-BR")+" de "+Number(payload.source_total||0).toLocaleString("pt-BR")+" feições APP exibidas. "+(payload.has_more?"Há mais feições; a visualização está limitada a 200.":"Consulta completa para este código CAR.")+" Área e condição são declaradas na fonte.";
   }catch(error){statusNode.textContent=error.message;loadButton.disabled=false;}
  });
+}
+function renderSearchSummary(results){
+ const bi=results.bi||{}, profiles=results.property_profiles||[], area=(results.criteria||[]).find(c=>c.concept==="property_area");
+ const count=Number(bi.denominator??bi.profiles_count??results.distinct_property_codes??profiles.length);
+ const complete=bi.complete===true&&results.property_identity_complete!==false;
+ const measured=Number(bi.area?.measured_properties??0);
+ const operators={lt:"menos de",lte:"até",gt:"mais de",gte:"pelo menos"};
+ const label=area&&operators[area.operator]?operators[area.operator]+" "+fmtNumber(Number(area.value),2)+" hectares":"";
+ $("searchCountTitle").textContent=label?"Imóveis com "+label:"Imóveis encontrados";
+ $("searchCountValue").innerHTML='<strong>'+esc(fmtNumber(count,0))+'</strong><span>códigos CAR distintos '+(complete?'no conjunto consultado':'no subconjunto retornado')+'</span>';
+ $("searchCountScope").textContent=results.perimeter_source||bi.source||"Fonte não informada";
+ $("searchCountNotice").textContent=(complete?'Contagem do conjunto consultado.':'Contagem parcial ou não confirmada; não representa o total municipal.')+(area?' Área geométrica do perímetro CAR, não área documental ou comprovação de propriedade. '+fmtNumber(measured,0)+' perfis com área calculada.':'');
+ $("searchSummary").hidden=false;
 }
 function renderResearchBI(results){
  const bi=results.bi||{},sourceTotal=bi.source_total??results.property_perimeter_total_matched,loaded=Number(bi.profiles_count??(results.property_profiles||[]).length),appFilter=results.declared_app_filter||{},rawPerimeterFeatures=Number(results.property_perimeter_returned_count??0),perimeterFeatures=appFilter.applied?Number(results.property_perimeter_filtered_count??0):rawPerimeterFeatures,distinctCodes=appFilter.applied?loaded:Number(results.property_perimeter_distinct_codes??results.distinct_property_codes??loaded),withoutCode=Number(results.property_perimeter_records_without_code??0),extraFeatures=Number(results.property_perimeter_extra_features_for_existing_codes??Math.max(0,rawPerimeterFeatures-Number(results.property_perimeter_distinct_codes??distinctCodes)-withoutCode)),statusEntries=(bi.status_distribution||[]).map(x=>({label:x.label,value:Number(x.count)})),municipalityEntries=(bi.municipality_distribution||[]).map(x=>({label:x.label,value:Number(x.count)}));
@@ -516,9 +530,9 @@ async function interpretIntent(){
     }).join("")+'</ul><p class="muted">Camadas temáticas podem ter mais registros do que os carregados. A API informa paginação, completude e eventuais limites por conjunto.</p></details>';
    }
    if(results.failed_datasets&&results.failed_datasets.length)content+='<p class="unsupported">Falhas em '+results.failed_datasets.length+' conjunto(s); confira a disponibilidade das fontes.</p>';
-   lastSearchResults=results;$("researchWorkspace").hidden=false;$("propertyDetail").hidden=false;document.querySelector(".bi-card").hidden=false;
+   results.criteria=payload.criteria||[];lastSearchResults=results;$("researchWorkspace").hidden=false;$("propertyDetail").hidden=false;document.querySelector(".bi-card").hidden=false;
    $("workspaceSummary").textContent=Number(results.distinct_property_codes||0).toLocaleString("pt-BR")+" imóveis carregados · fonte: "+(results.perimeter_source||"fonte não informada")+".";
-   renderResearchMap(results);renderResearchBI(results);showPropertyDetail(null);
+   renderSearchSummary(results);renderResearchMap(results);renderResearchBI(results);showPropertyDetail(null);
    status("mapStatus","Mapa principal atualizado com perímetros CAR e evidências temáticas separadas.");
   }
   if(!supported.length&&!unsupported.length){content+='<p>Não identifiquei critérios objetivos nesta pergunta. Tente informar um município ou característica mensurável.</p>';}
