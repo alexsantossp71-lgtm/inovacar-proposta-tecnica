@@ -152,6 +152,7 @@ def _polygon():
 
 
 def test_recovery_prefers_exact_unsimplified_primary(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda municipality: "SP")
     calls = []
     def primary(*args, **kwargs):
         calls.append(kwargs)
