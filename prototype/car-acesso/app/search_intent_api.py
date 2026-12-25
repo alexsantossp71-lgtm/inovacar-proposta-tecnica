@@ -682,38 +682,92 @@ def property_perimeters_viewport(request: PropertyPerimeterViewportRequest) -> d
 
 @router.get("/source-health")
 def source_health(municipality: str = "Campinas") -> dict[str, Any]:
-    """Diagnóstico leve da fonte pública IBAMA; não expõe identificadores CAR."""
+    """Diagnostica a fonte primária e o fallback público elegível sem expor códigos CAR."""
     name = municipality.strip()
     if not 2 <= len(name) <= 80 or any(ord(char) < 32 for char in name):
         return {"status": "invalid_request", "message": "Informe um município válido."}
     try:
         uf = resolve_municipality_uf(name)
-        result = fetch_arcgis_property_perimeters(name, uf=uf, limit=1, offset=0, timeout=SOURCE_HEALTH_TIMEOUT_SECONDS)
-        sample = (result.get("features") or [None])[0]
-        properties = (sample or {}).get("properties") or {}
-        geometry = (sample or {}).get("geometry") or {}
-        return {
-            "status": "available" if sample and geometry else "no_matching_features",
-            "source": result.get("source"),
-            "layer": result.get("layer"),
-            "municipality_tested": name,
-            "uf_tested": uf,
-            "timeout_seconds": SOURCE_HEALTH_TIMEOUT_SECONDS,
-            "matched_count": result.get("number_matched"),
-            "sample_count": result.get("number_returned", 0),
-            "geometry_type": geometry.get("type"),
-            "required_attributes_present": all(properties.get(key) is not None for key in ("cod_imovel", "municipio", "uf")),
-            "crs": result.get("crs"),
-            "notice": "Diagnóstico de disponibilidade; não representa uma pesquisa completa nem valida os atributos declaratórios.",
-        }
     except Exception as exc:
         return {
             "status": "unavailable",
-            "source": "IBAMA ArcGIS REST",
+            "source": "IBGE geocoding",
             "municipality_tested": name,
             "error_type": type(exc).__name__,
-            "message": "A fonte não respondeu à consulta diagnóstica. Nenhum dado de imóvel foi retornado.",
+            "message": "Não foi possível resolver o município. Nenhum dado de imóvel foi retornado.",
         }
+
+    primary_error: Exception | None = None
+    try:
+        result = fetch_arcgis_property_perimeters(
+            name, uf=uf, limit=1, offset=0, timeout=SOURCE_HEALTH_TIMEOUT_SECONDS
+        )
+        sample = (result.get("features") or [None])[0]
+        if sample and sample.get("geometry"):
+            properties = sample.get("properties") or {}
+            return {
+                "status": "available",
+                "source": result.get("source"),
+                "layer": result.get("layer"),
+                "municipality_tested": name,
+                "uf_tested": uf,
+                "timeout_seconds": SOURCE_HEALTH_TIMEOUT_SECONDS,
+                "matched_count": result.get("number_matched"),
+                "sample_count": result.get("number_returned", 0),
+                "geometry_type": sample["geometry"].get("type"),
+                "required_attributes_present": all(
+                    properties.get(key) is not None for key in ("cod_imovel", "municipio", "uf")
+                ),
+                "crs": result.get("crs"),
+                "fallback_used": False,
+                "notice": "Diagnóstico de disponibilidade; não representa uma pesquisa completa nem valida os atributos declaratórios.",
+            }
+        primary_error = RuntimeError("Fonte primária sem feição geométrica para o município.")
+    except Exception as exc:
+        primary_error = exc
+
+    # O WFS do SICAR é o fallback de perímetros somente para municípios paulistas.
+    if uf == "SP":
+        try:
+            fallback = fetch_wfs_property_perimeters(
+                name, limit=1, offset=0, timeout=SOURCE_HEALTH_TIMEOUT_SECONDS
+            )
+            sample = (fallback.get("features") or [None])[0]
+            if sample and sample.get("geometry"):
+                properties = sample.get("properties") or {}
+                return {
+                    "status": "available",
+                    "source": fallback.get("source"),
+                    "layer": fallback.get("layer"),
+                    "municipality_tested": name,
+                    "uf_tested": uf,
+                    "timeout_seconds": SOURCE_HEALTH_TIMEOUT_SECONDS,
+                    "matched_count": fallback.get("number_matched"),
+                    "sample_count": fallback.get("number_returned", 0),
+                    "geometry_type": sample["geometry"].get("type"),
+                    "required_attributes_present": all(
+                        properties.get(key) is not None for key in ("cod_imovel", "municipio", "uf")
+                    ),
+                    "crs": fallback.get("crs"),
+                    "fallback_used": True,
+                    "primary_source_error_type": type(primary_error).__name__,
+                    "notice": "Fonte primária indisponível; diagnóstico atendido pelo fallback SICAR WFS. Não representa pesquisa completa nem valida atributos declaratórios.",
+                }
+            fallback_error = RuntimeError("Fallback SICAR WFS sem feição geométrica para o município.")
+        except Exception as exc:
+            fallback_error = exc
+    else:
+        fallback_error = None
+
+    return {
+        "status": "unavailable",
+        "source": "IBAMA ArcGIS REST" if fallback_error is None else "IBAMA ArcGIS REST + SICAR WFS",
+        "municipality_tested": name,
+        "uf_tested": uf,
+        "primary_error_type": type(primary_error).__name__,
+        "fallback_error_type": type(fallback_error).__name__ if fallback_error else None,
+        "message": "As fontes públicas de perímetros não responderam à consulta diagnóstica. Nenhum dado de imóvel foi retornado.",
+    }
 
 
 @router.get("/property-themes")
