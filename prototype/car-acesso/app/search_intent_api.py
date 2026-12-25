@@ -36,6 +36,7 @@ SOURCE_HEALTH_TIMEOUT_SECONDS = 20
 def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]:
     """Classifica falhas de recuperação sem expor URL, código CAR ou mensagem bruta."""
     message = str(exc)
+    normalized_message = message.casefold()
     cause = exc.__cause__
     cause_type = type(cause).__name__ if cause is not None else None
     diagnostic: dict[str, Any] = {
@@ -56,17 +57,27 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
             transport_errno = getattr(transport_reason, "errno", None)
             if isinstance(transport_errno, int):
                 diagnostic["transport_errno"] = transport_errno
-    elif "indisponível ou sem resposta" in message:
+    elif "indisponível ou sem resposta" in normalized_message:
         diagnostic["reason_code"] = "upstream_unavailable_or_timeout"
-    elif "resposta inválida" in message:
+    elif "resposta inválida" in normalized_message:
         diagnostic["reason_code"] = "upstream_invalid_response"
-    elif "FeatureCollection" in message:
+    elif "featurecollection" in normalized_message:
         diagnostic["reason_code"] = "upstream_invalid_feature_collection"
-    elif "não confirmou uma geometria única" in message:
+    elif "não confirmou uma geometria única" in normalized_message:
         diagnostic["reason_code"] = "fallback_match_not_unique"
-    elif "validação topológica" in message:
+    elif "validação topológica" in normalized_message:
         diagnostic["reason_code"] = "fallback_geometry_invalid"
-    elif "respondeu HTTP" in message:
+    elif "não há código car" in normalized_message:
+        diagnostic["reason_code"] = "fallback_car_code_missing"
+    elif "não pôde ser interpretada" in normalized_message:
+        diagnostic["reason_code"] = "fallback_geometry_parse_failed"
+    elif "não equivale a uma geometria poligonal" in normalized_message:
+        diagnostic["reason_code"] = "fallback_geometry_not_polygon"
+    elif stage == "geometry_calculation" and type(exc).__name__ in {"GEOSException", "TopologicalError"}:
+        diagnostic["reason_code"] = "geometry_engine_error"
+    elif stage == "geometry_recovery" and type(exc).__name__ in {"GEOSException", "TopologicalError"}:
+        diagnostic["reason_code"] = "fallback_geometry_engine_error"
+    elif "respondeu http" in normalized_message:
         diagnostic["reason_code"] = "upstream_http_error"
         import re
         match = re.search(r"HTTP (\d{3})", message)
@@ -555,7 +566,12 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
     if fallback.get("number_matched") != 1 or len(matches) != 1:
         raise ValueError("A fonte alternativa não confirmou uma geometria única para o código CAR.")
     geometry = matches[0]["geometry"]
-    parsed = shape(geometry)
+    try:
+        parsed = shape(geometry)
+    except Exception as exc:
+        raise ValueError("A geometria alternativa não pôde ser interpretada.") from exc
+    if parsed.geom_type not in {"Polygon", "MultiPolygon"}:
+        raise ValueError("A geometria alternativa não equivale a uma geometria poligonal.")
     if parsed.is_empty or not parsed.is_valid or parsed.area <= 0:
         raise ValueError("A geometria alternativa não passou na validação topológica.")
     return geometry
