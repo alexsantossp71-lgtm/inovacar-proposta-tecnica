@@ -625,7 +625,7 @@ def test_recover_malformed_perimeter_geometry_uses_exact_wfs_match(monkeypatch):
         assert kwargs["property_codes"] == ["CAR-EXACT-1"]
         return {"number_matched": 1, "features": [{"properties": {"cod_imovel": "CAR-EXACT-1"}, "geometry": replacement}]}
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", fake_fetch)
-    assert search_intent_api._recover_malformed_perimeter_geometry(feature, "Campinas") == replacement
+    assert search_intent_api._recover_malformed_perimeter_geometry(feature, "Campinas") == (replacement, "sicar_wfs_sp")
 
 
 def test_recover_malformed_perimeter_geometry_rejects_non_exact_wfs_match(monkeypatch):
