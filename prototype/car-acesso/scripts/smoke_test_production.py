@@ -107,6 +107,41 @@ def main() -> int:
             "o filtro de área foi perdido na consulta com município explícito")
     checks.append("explicit_municipality_overrides_default")
 
+    # Executa primeiro a consulta que reproduziu a falha relatada pelo usuário.
+    small_area_execution = request_json(
+        "/api/v1/search/execute",
+        payload={"question": "Quantos imóveis têm menos de 3 hectares?"},
+    )
+    small_area_status = small_area_execution.get("execution_status")
+    if small_area_status == "completed_with_limits":
+        small_results = small_area_execution.get("results")
+        require(isinstance(small_results, dict), "busca por <3 ha não retornou resultados estruturados")
+        require(small_results.get("type") == "FeatureCollection",
+                "busca por <3 ha não retornou FeatureCollection")
+        for profile in small_results.get("property_profiles") or []:
+            measured = profile.get("perimeter_area_ha")
+            require(measured is not None and float(measured) < 3,
+                    "a busca por <3 ha retornou perfil sem área válida ou acima do limite")
+        checks.append("live_geometric_area_filter_lt_3ha")
+    elif small_area_status == "area_filter_incomplete_source":
+        require(small_area_execution.get("results") is None,
+                "fonte incompleta apresentou resultados parciais para filtro <3 ha")
+        checks.append("lt_3ha_fails_closed_on_incomplete_source")
+    elif small_area_status == "area_calculation_failed":
+        diagnostic = small_area_execution.get("area_calculation_diagnostic") or {}
+        raise RuntimeError(
+            "busca real por <3 ha falhou no cálculo geométrico: "
+            + json.dumps({
+                "stage": diagnostic.get("stage"),
+                "reason_code": diagnostic.get("reason_code"),
+                "error_type": diagnostic.get("error_type"),
+            }, ensure_ascii=False)
+        )
+    else:
+        raise RuntimeError(
+            f"busca real por <3 ha terminou em estado inesperado: {small_area_status}"
+        )
+
     area_execution = request_json(
         "/api/v1/search/execute",
         payload={"question": "Quantas propriedades têm mais de 100 hectares?"},
@@ -134,6 +169,16 @@ def main() -> int:
         require(area_execution.get("results") is None,
                 "fonte incompleta apresentou resultados parciais para filtro de área")
         checks.append("area_filter_fails_closed_on_incomplete_source")
+    elif area_status == "area_calculation_failed":
+        diagnostic = area_execution.get("area_calculation_diagnostic") or {}
+        raise RuntimeError(
+            "busca real por >100 ha falhou no cálculo geométrico: "
+            + json.dumps({
+                "stage": diagnostic.get("stage"),
+                "reason_code": diagnostic.get("reason_code"),
+                "error_type": diagnostic.get("error_type"),
+            }, ensure_ascii=False)
+        )
     else:
         raise RuntimeError(f"busca real por >100 ha terminou em estado inesperado: {area_status}")
 
