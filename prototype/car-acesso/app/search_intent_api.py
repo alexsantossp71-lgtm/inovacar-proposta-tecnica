@@ -66,6 +66,16 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
         diagnostic["reason_code"] = "fallback_match_not_unique"
     elif "validação topológica" in message:
         diagnostic["reason_code"] = "fallback_geometry_invalid"
+    elif "não há código CAR" in message:
+        diagnostic["reason_code"] = "fallback_car_code_missing"
+    elif "não pôde ser interpretada" in message:
+        diagnostic["reason_code"] = "fallback_geometry_parse_failed"
+    elif "não equivale a uma geometria poligonal" in message:
+        diagnostic["reason_code"] = "fallback_geometry_not_polygon"
+    elif stage == "geometry_calculation" and type(exc).__name__ in {"GEOSException", "TopologicalError"}:
+        diagnostic["reason_code"] = "geometry_engine_error"
+    elif stage == "geometry_recovery" and type(exc).__name__ in {"GEOSException", "TopologicalError"}:
+        diagnostic["reason_code"] = "fallback_geometry_engine_error"
     elif "respondeu HTTP" in message:
         diagnostic["reason_code"] = "upstream_http_error"
         import re
@@ -555,7 +565,12 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
     if fallback.get("number_matched") != 1 or len(matches) != 1:
         raise ValueError("A fonte alternativa não confirmou uma geometria única para o código CAR.")
     geometry = matches[0]["geometry"]
-    parsed = shape(geometry)
+    try:
+        parsed = shape(geometry)
+    except Exception as exc:
+        raise ValueError("A geometria alternativa não pôde ser interpretada.") from exc
+    if parsed.geom_type not in {"Polygon", "MultiPolygon"}:
+        raise ValueError("A geometria alternativa não equivale a uma geometria poligonal.")
     if parsed.is_empty or not parsed.is_valid or parsed.area <= 0:
         raise ValueError("A geometria alternativa não passou na validação topológica.")
     return geometry
