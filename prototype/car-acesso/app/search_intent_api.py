@@ -67,7 +67,7 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
         diagnostic["reason_code"] = "fallback_match_not_unique"
     elif "validação topológica" in normalized_message:
         diagnostic["reason_code"] = "fallback_geometry_invalid"
-    elif "não há código CAR" in normalized_message:
+    elif "não há código car" in normalized_message:
         diagnostic["reason_code"] = "fallback_car_code_missing"
     elif "não pôde ser interpretada" in normalized_message:
         diagnostic["reason_code"] = "fallback_geometry_parse_failed"
