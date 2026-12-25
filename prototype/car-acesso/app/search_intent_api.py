@@ -61,7 +61,7 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
         diagnostic["reason_code"] = "upstream_unavailable_or_timeout"
     elif "resposta inválida" in normalized_message:
         diagnostic["reason_code"] = "upstream_invalid_response"
-    elif "FeatureCollection" in normalized_message:
+    elif "featurecollection" in normalized_message:
         diagnostic["reason_code"] = "upstream_invalid_feature_collection"
     elif "não confirmou uma geometria única" in normalized_message:
         diagnostic["reason_code"] = "fallback_match_not_unique"
@@ -77,7 +77,7 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
         diagnostic["reason_code"] = "geometry_engine_error"
     elif stage == "geometry_recovery" and type(exc).__name__ in {"GEOSException", "TopologicalError"}:
         diagnostic["reason_code"] = "fallback_geometry_engine_error"
-    elif "respondeu HTTP" in normalized_message:
+    elif "respondeu http" in normalized_message:
         diagnostic["reason_code"] = "upstream_http_error"
         import re
         match = re.search(r"HTTP (\d{3})", message)
