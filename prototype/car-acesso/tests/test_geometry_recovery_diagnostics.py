@@ -91,3 +91,46 @@ def test_recovery_accepts_one_valid_exact_polygon(monkeypatch):
         {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
     )
     assert recovered == expected
+
+
+def test_area_calculation_reports_union_stage_without_exposing_geometry(monkeypatch):
+    feature = {
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[
+                [-47.0, -22.0], [-47.0, -22.1],
+                [-47.1, -22.1], [-47.1, -22.0],
+                [-47.0, -22.0],
+            ]],
+        },
+        "properties": {"cod_imovel": "PRIVATE-CAR-CODE"},
+    }
+
+    def fail_union(_geometries):
+        raise RuntimeError("synthetic GEOS failure")
+
+    monkeypatch.setattr(search_intent_api, "unary_union", fail_union)
+    with pytest.raises(search_intent_api.AreaCalculationStageError) as error:
+        search_intent_api._calculate_perimeter_area_ha([feature])
+
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        error.value, "geometry_calculation"
+    )
+    assert diagnostic["reason_code"] == "geometry_union_failed"
+    assert diagnostic["stage"] == "geometry_union"
+    assert "PRIVATE-CAR-CODE" not in str(diagnostic)
+
+
+def test_area_calculation_reports_projection_setup_stage(monkeypatch):
+    def fail_transformer(*args, **kwargs):
+        raise RuntimeError("synthetic projection failure")
+
+    monkeypatch.setattr(search_intent_api.Transformer, "from_crs", fail_transformer)
+    with pytest.raises(search_intent_api.AreaCalculationStageError) as error:
+        search_intent_api._calculate_perimeter_area_ha([])
+
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        error.value, "geometry_calculation"
+    )
+    assert diagnostic["reason_code"] == "projection_transformer_failed"
+    assert diagnostic["stage"] == "projection_setup"
