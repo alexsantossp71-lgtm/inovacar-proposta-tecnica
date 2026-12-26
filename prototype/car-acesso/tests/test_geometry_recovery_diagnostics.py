@@ -143,6 +143,8 @@ def test_area_calculation_reports_projection_setup_stage(monkeypatch):
 def _exact_result(geometry, code="CAR-TEST", total=1, has_more=False):
     return {
         "number_matched": total,
+        "number_returned": 1,
+        "limit": 2,
         "has_more": has_more,
         "features": [{"geometry": geometry, "properties": {"cod_imovel": code}}],
     }
@@ -189,7 +191,6 @@ def test_recovery_uses_wfs_after_primary_transport_failure(monkeypatch):
 
 
 @pytest.mark.parametrize("result", [
-    _exact_result(_polygon(), total=None),
     _exact_result(_polygon(), total=2),
     _exact_result(_polygon(), has_more=True),
     _exact_result(_polygon(), code="OTHER-CODE"),
@@ -242,3 +243,31 @@ def test_recovery_reports_both_failed_sources_without_raw_messages(monkeypatch):
     assert diagnostic["fallback_error_type"] == "TimeoutError"
     assert "SECRET-CAR" not in str(diagnostic)
     assert "private" not in str(diagnostic)
+
+def test_recovery_accepts_one_exact_primary_when_count_endpoint_is_unavailable(monkeypatch):
+    result = _exact_result(_polygon(), total=None)
+    monkeypatch.setattr(
+        search_intent_api, "fetch_arcgis_property_perimeters",
+        lambda *args, **kwargs: result,
+    )
+    monkeypatch.setattr(
+        search_intent_api, "fetch_wfs_property_perimeters",
+        lambda *args, **kwargs: pytest.fail("WFS must not run when bounded exact primary result is unique"),
+    )
+
+    assert search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", uf="SP"
+    ) == (_polygon(), "sicar_arcgis")
+
+
+def test_recovery_diagnostic_exposes_only_safe_primary_and_fallback_reason_codes():
+    error = RuntimeError("As fontes primária e secundária falharam na recuperação exata da geometria.")
+    error.primary_error_type = "ValueError"
+    error.fallback_error_type = "RuntimeError"
+    error.primary_reason_code = "exact_match_not_unique"
+    error.fallback_reason_code = "wfs_transport_error"
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(error, "geometry_recovery")
+
+    assert diagnostic["primary_reason_code"] == "exact_match_not_unique"
+    assert diagnostic["fallback_reason_code"] == "wfs_transport_error"
+    assert "secret" not in str(diagnostic)
