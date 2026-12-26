@@ -611,6 +611,13 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
         )
         return validated_geometry(fallback), "sicar_wfs_sp"
     except Exception as fallback_error:
+        # Erros de validação da resposta WFS devem preservar sua classificação
+        # (geometria inválida, código divergente etc.); falhas de transporte
+        # continuam encapsuladas sem expor mensagens da fonte.
+        if isinstance(fallback_error, ValueError):
+            fallback_error.primary_error_type = primary_error_type
+            fallback_error.fallback_error_type = type(fallback_error).__name__
+            raise
         error = RuntimeError("As fontes primária e secundária falharam na recuperação exata da geometria.")
         error.primary_error_type = primary_error_type
         error.fallback_error_type = type(fallback_error).__name__
