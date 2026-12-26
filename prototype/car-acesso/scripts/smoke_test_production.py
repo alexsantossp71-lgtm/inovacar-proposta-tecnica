@@ -180,6 +180,10 @@ def main() -> int:
                 "fallback_error_type": diagnostic.get("fallback_error_type"),
                 "primary_reason_code": diagnostic.get("primary_reason_code"),
                 "fallback_reason_code": diagnostic.get("fallback_reason_code"),
+                "primary_cause_type": diagnostic.get("primary_cause_type"),
+                "fallback_cause_type": diagnostic.get("fallback_cause_type"),
+                "fallback_transport_reason_type": diagnostic.get("fallback_transport_reason_type"),
+                "fallback_transport_errno": diagnostic.get("fallback_transport_errno"),
             }, ensure_ascii=False)
         )
     else:
