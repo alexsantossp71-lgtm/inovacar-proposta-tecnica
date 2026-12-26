@@ -457,7 +457,8 @@ async function interpretIntent(){
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.detail||"Não foi possível interpretar a pergunta.");
   const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results,plan=payload.structured_plan||{};
-  let content='<div class="smart-result"><b>Resultado da pesquisa</b>';
+  const blockedPlan=plan.execution?.status==="blocked"||plan.execution?.executable===false;
+  let content='<div class="smart-result"><b>'+(blockedPlan?"Busca não executada":"Resultado da pesquisa")+'</b>';
   if(plan.location){
    const resolutionLabel=plan.location.resolution==="default"?" (escopo padrão do protótipo)":plan.location.resolution==="inferred"?" (inferida pela cobertura disponível)":plan.location.resolution==="unresolved"?" (limite geográfico não resolvido)":"";
    content+='<h3>Localidade interpretada</h3><p><b>'+esc(plan.location.name)+'</b>'+resolutionLabel+'</p>';
@@ -565,7 +566,7 @@ async function interpretIntent(){
   if(payload.map_notice)content+='<p class="unsupported">'+esc(payload.map_notice)+'</p>';
   content+='</div>';
   $("intentResult").innerHTML=content;
-  status("intentStatus",payload.execution_status==="completed_with_limits"?"Pesquisa executada com limites e evidências.":(payload.message||"Pesquisa não executada."));
+  status("intentStatus",blockedPlan?"Busca não executada: há critérios que ainda não podem ser calculados com segurança.":payload.execution_status==="completed_with_limits"?"Pesquisa executada com limites e evidências.":(payload.message||"Pesquisa não executada."));
  }catch(error){status("intentStatus","Falha ao analisar a pergunta: "+error.message,true);}
 }
 function renderFilters(){
