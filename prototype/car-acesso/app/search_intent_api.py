@@ -84,6 +84,12 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
         match = re.search(r"HTTP (\d{3})", message)
         if match:
             diagnostic["upstream_status"] = int(match.group(1))
+    # As classes das duas fontes são úteis para operação e permanecem sanitizadas:
+    # nunca incluir mensagens, URLs, códigos CAR ou payloads retornados pelos provedores.
+    for attribute in ("primary_error_type", "fallback_error_type"):
+        error_type = getattr(exc, attribute, None)
+        if isinstance(error_type, str) and error_type and len(error_type) <= 80:
+            diagnostic[attribute] = error_type
     return diagnostic
 
 
