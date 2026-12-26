@@ -19,7 +19,10 @@ from pydantic import BaseModel, Field, ValidationError
 
 router = APIRouter(prefix="/api/v1/ai", tags=["Assistente de pesquisa com IA"])
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
+DEPRECATED_MODEL_REPLACEMENTS = {
+    "llama-3.3-70b-versatile": DEFAULT_MODEL,
+}
 TIMEOUT_SECONDS = 15
 
 
@@ -29,6 +32,28 @@ class AIInterpretRequest(BaseModel):
 
 class _NormalizedQuestion(BaseModel):
     normalized_question: str = Field(min_length=5, max_length=2000)
+
+
+def _configured_model() -> str:
+    configured = os.getenv("GROQ_MODEL", "").strip()
+    if not configured:
+        return DEFAULT_MODEL
+    return DEPRECATED_MODEL_REPLACEMENTS.get(configured, configured)
+
+
+def _safe_error_code(exc: Exception) -> str:
+    if isinstance(exc, HTTPError):
+        return "upstream_http_" + str(exc.code)
+    if isinstance(exc, TimeoutError):
+        return "upstream_timeout"
+    if isinstance(exc, URLError):
+        return "upstream_transport_error"
+    if isinstance(exc, ValidationError):
+        return "invalid_provider_json"
+    if isinstance(exc, ValueError):
+        known = {"numeric_tokens_changed", "location_added"}
+        return str(exc) if str(exc) in known else "invalid_provider_response"
+    return "provider_request_failed"
 
 
 def _numeric_tokens(value: str) -> list[str]:
@@ -48,9 +73,24 @@ def _explicit_location_phrases(value: str) -> set[str]:
 def _normalize_with_groq(question: str, api_key: str, model: str) -> str:
     payload = {
         "model": model,
-        "temperature": 0,
-        "max_tokens": 350,
-        "response_format": {"type": "json_object"},
+        "max_completion_tokens": 600,
+        "reasoning_effort": "low",
+        "reasoning_format": "hidden",
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "normalized_question",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "normalized_question": {"type": "string"}
+                    },
+                    "required": ["normalized_question"],
+                    "additionalProperties": False,
+                },
+            },
+        },
         "messages": [
             {
                 "role": "system",
@@ -96,7 +136,7 @@ def ai_status() -> dict[str, Any]:
     return {
         "provider": "groq",
         "configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
-        "model": os.getenv("GROQ_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
+        "model": _configured_model(),
     }
 
 
@@ -104,9 +144,10 @@ def ai_status() -> dict[str, Any]:
 def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
     """Normaliza a pergunta; a rota de pesquisa existente executa a validação real."""
     api_key = os.getenv("GROQ_API_KEY", "").strip()
-    model = os.getenv("GROQ_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    model = _configured_model()
     ai_status = "fallback"
     error_type: str | None = None
+    error_code: str | None = None
     interpreted_question = request.question
     if api_key:
         try:
@@ -114,6 +155,7 @@ def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
             ai_status = "used"
         except Exception as exc:  # mantém a pesquisa determinística em qualquer falha do provedor
             error_type = type(exc).__name__
+            error_code = _safe_error_code(exc)
     else:
         ai_status = "not_configured"
 
@@ -124,6 +166,7 @@ def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
         "ai_model": model,
         "ai_status": ai_status,
         "ai_error_type": error_type,
+        "ai_error_code": error_code,
         "ai_notice": (
             "A IA apenas normaliza a linguagem. A interpretação dos critérios, a disponibilidade "
             "das fontes e a execução permanecem no motor determinístico e no PostGIS."
