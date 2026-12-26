@@ -34,6 +34,31 @@ def test_property_area_is_not_confused_with_theme_area():
     assert result["executable"] is True
 
 
+def test_native_vegetation_percentage_is_blocked_with_explanation_and_default_scope():
+    result = interpret_question(
+        "Imóveis que têm menos de 20% de vegetação natural",
+        {"available": True, "concepts": {}},
+    )
+
+    blocked = next(
+        item for item in result["unsupported_criteria"]
+        if item["concept"] == "native_vegetation_percentage"
+    )
+    assert blocked["requested_value"] == "20"
+    assert blocked["operator"] == "lt"
+    assert any(
+        item["concept"] == "municipality"
+        and item["value"] == "Campinas"
+        and item["status"] == "default"
+        for item in result["criteria"]
+    )
+    assert result["executable"] is False
+    assert result["execution_status"] == "not_implemented"
+    assert "não foi executada" in result["message"]
+    assert "perímetro CAR" in result["message"]
+    assert "Nenhuma contagem" in result["message"]
+
+
 def test_hydrography_distance_requires_property_perimeter():
     result = interpret_question(
         "Mostre imóveis a até 500 metros de cursos d'água",
