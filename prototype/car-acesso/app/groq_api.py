@@ -90,6 +90,16 @@ def _normalize_with_groq(question: str, api_key: str, model: str) -> str:
     return normalized
 
 
+@router.get("/status")
+def ai_status() -> dict[str, Any]:
+    """Expõe apenas se a integração está configurada; nunca revela a chave."""
+    return {
+        "provider": "groq",
+        "configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
+        "model": os.getenv("GROQ_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
+    }
+
+
 @router.post("/interpret")
 def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
     """Normaliza a pergunta; a rota de pesquisa existente executa a validação real."""
