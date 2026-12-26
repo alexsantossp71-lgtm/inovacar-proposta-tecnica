@@ -7,17 +7,12 @@ from app import groq_api
 
 def test_ai_endpoint_falls_back_without_groq_key(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.setattr(
-        groq_api,
-        "_deterministic_result",
-        lambda question: {"question": question, "criteria": [], "executable": False},
-    )
-
     result = groq_api.interpret_with_ai(groq_api.AIInterpretRequest(question="Imóveis maiores que 20 hectares"))
 
     assert result["ai_status"] == "not_configured"
     assert result["question"] == "Imóveis maiores que 20 hectares"
-    assert result["executable"] is False
+    assert result["normalized_question"] == "Imóveis maiores que 20 hectares"
+    assert result["ai_error_type"] is None
     assert result["ai_provider"] == "groq"
 
 
