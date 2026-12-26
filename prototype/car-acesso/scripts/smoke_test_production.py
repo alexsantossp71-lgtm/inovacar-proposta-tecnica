@@ -66,6 +66,40 @@ def main() -> int:
     require(source.get("uf_tested") == "SP", "diagnóstico não resolveu SP")
     checks.append("car_source_health")
 
+    ai_configuration = request_json("/api/v1/ai/status")
+    require(ai_configuration.get("provider") == "groq", "provedor de IA inesperado")
+    if ai_configuration.get("configured") is True:
+        ai_result = request_json(
+            "/api/v1/ai/interpret",
+            payload={"question": "Imóveis com mais de 20 hectares em Campinas"},
+        )
+        require(ai_result.get("ai_status") == "used",
+                "Groq está configurado, mas não normalizou a pergunta em produção")
+        normalized_question = ai_result.get("normalized_question")
+        require(isinstance(normalized_question, str) and "20" in normalized_question,
+                "normalização Groq perdeu o valor numérico da consulta")
+        ai_interpretation = request_json(
+            "/api/v1/search/interpret",
+            payload={"question": normalized_question},
+        )
+        ai_criteria = ai_interpretation.get("criteria") or []
+        ai_municipality = next(
+            (item for item in ai_criteria if item.get("concept") == "municipality"), None
+        )
+        ai_area = next(
+            (item for item in ai_criteria if item.get("concept") == "property_area"), None
+        )
+        require(ai_interpretation.get("executable") is True,
+                "a pergunta normalizada pelo Groq não gerou plano executável")
+        require(ai_municipality is not None and ai_municipality.get("value") == "Campinas",
+                "a normalização Groq alterou o município")
+        require(ai_area is not None and ai_area.get("operator") == "gt"
+                and ai_area.get("value") == 20,
+                "a normalização Groq alterou o filtro de área")
+        checks.append("groq_live_normalization_to_deterministic_plan")
+    else:
+        checks.append("groq_not_configured_deterministic_fallback")
+
     interpretation = request_json(
         "/api/v1/search/interpret",
         payload={"question": "Quantas propriedades têm mais de 100 hectares?"},
@@ -135,6 +169,8 @@ def main() -> int:
                 "stage": diagnostic.get("stage"),
                 "reason_code": diagnostic.get("reason_code"),
                 "error_type": diagnostic.get("error_type"),
+                "primary_error_type": diagnostic.get("primary_error_type"),
+                "fallback_error_type": diagnostic.get("fallback_error_type"),
             }, ensure_ascii=False)
         )
     else:
