@@ -29,6 +29,8 @@ def test_recovery_diagnostic_distinguishes_non_polygon_fallback():
 
 
 def test_recovery_rejects_non_polygon_even_when_wfs_matches_exactly(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("primary unavailable")))
     monkeypatch.setattr(
         search_intent_api,
         "fetch_wfs_property_perimeters",
@@ -50,6 +52,8 @@ def test_recovery_rejects_non_polygon_even_when_wfs_matches_exactly(monkeypatch)
 
 
 def test_recovery_rejects_unreadable_fallback_geometry(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("primary unavailable")))
     monkeypatch.setattr(
         search_intent_api,
         "fetch_wfs_property_perimeters",
@@ -199,3 +203,40 @@ def test_recovery_rejects_unconfirmed_or_wrong_primary_and_fallback(monkeypatch,
         search_intent_api._recover_malformed_perimeter_geometry(
             {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas"
         )
+
+
+
+def test_recovery_reuses_resolved_uf_and_does_not_resolve_again(monkeypatch):
+    calls = []
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf",
+                        lambda municipality: pytest.fail("UF should be reused"))
+    def primary(*args, **kwargs):
+        calls.append(kwargs)
+        return _exact_result(_polygon())
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", primary)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters",
+                        lambda *args, **kwargs: pytest.fail("WFS must not run"))
+    assert search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", uf="SP"
+    ) == (_polygon(), "sicar_arcgis")
+    assert calls[0]["uf"] == "SP"
+
+
+def test_recovery_reports_both_failed_sources_without_raw_messages(monkeypatch):
+    def primary(*args, **kwargs):
+        raise RuntimeError("private URL and upstream detail")
+    def fallback(*args, **kwargs):
+        raise TimeoutError("private endpoint detail")
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", primary)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", fallback)
+    with pytest.raises(RuntimeError, match="fontes primária e secundária") as caught:
+        search_intent_api._recover_malformed_perimeter_geometry(
+            {"properties": {"cod_imovel": "SECRET-CAR"}}, "Campinas", uf="SP"
+        )
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        caught.value, "geometry_recovery"
+    )
+    assert caught.value.primary_error_type == "RuntimeError"
+    assert caught.value.fallback_error_type == "TimeoutError"
+    assert "SECRET-CAR" not in str(diagnostic)
+    assert "private" not in str(diagnostic)

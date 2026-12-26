@@ -629,6 +629,8 @@ def test_recover_malformed_perimeter_geometry_uses_exact_wfs_match(monkeypatch):
 
 
 def test_recover_malformed_perimeter_geometry_rejects_non_exact_wfs_match(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("primary unavailable")))
     feature = {"properties": {"cod_imovel": "CAR-EXACT-1"}, "geometry": {"type": "MultiPolygon", "coordinates": [[[[1,1],[2,2]]]]}}
     replacement = {"type": "Polygon", "coordinates": [[[0,0],[1,0],[1,1],[0,0]]]}
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", lambda *a, **k: {
