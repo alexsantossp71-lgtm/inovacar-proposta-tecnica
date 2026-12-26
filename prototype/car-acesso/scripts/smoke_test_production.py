@@ -178,6 +178,8 @@ def main() -> int:
                 "error_type": diagnostic.get("error_type"),
                 "primary_error_type": diagnostic.get("primary_error_type"),
                 "fallback_error_type": diagnostic.get("fallback_error_type"),
+                "primary_reason_code": diagnostic.get("primary_reason_code"),
+                "fallback_reason_code": diagnostic.get("fallback_reason_code"),
             }, ensure_ascii=False)
         )
     else:

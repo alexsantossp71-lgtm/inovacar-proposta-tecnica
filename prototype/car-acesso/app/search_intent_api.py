@@ -86,9 +86,12 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
             diagnostic["upstream_status"] = int(match.group(1))
     # As classes das duas fontes são úteis para operação e permanecem sanitizadas:
     # nunca incluir mensagens, URLs, códigos CAR ou payloads retornados pelos provedores.
-    for attribute in ("primary_error_type", "fallback_error_type"):
+    for attribute in ("primary_error_type", "fallback_error_type", "primary_reason_code", "fallback_reason_code"):
         error_type = getattr(exc, attribute, None)
-        if isinstance(error_type, str) and error_type and len(error_type) <= 80:
+        if (
+            isinstance(error_type, str) and error_type and len(error_type) <= 80
+            and all(char.isalnum() or char == "_" for char in error_type)
+        ):
             diagnostic[attribute] = error_type
     return diagnostic
 
@@ -607,24 +610,54 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
     properties = feature.get("properties") or {}
     code = str(properties.get("cod_imovel") or "").strip()
     if not code:
-        raise ValueError("Não há código CAR para recuperação exata da geometria.")
+        error = ValueError("Não há código CAR para recuperação exata da geometria.")
+        error.reason_code = "car_code_missing"
+        raise error
+
     def validated_geometry(result: dict[str, Any]) -> dict[str, Any]:
+        source_features = result.get("features") or []
         matches = [
-            item for item in (result.get("features") or [])
+            item for item in source_features
             if str((item.get("properties") or {}).get("cod_imovel") or "").strip() == code
             and isinstance(item.get("geometry"), dict)
         ]
-        if result.get("number_matched") != 1 or result.get("has_more") or len(matches) != 1:
-            raise ValueError("A fonte não confirmou uma geometria única para o código CAR.")
+        number_matched = result.get("number_matched")
+        number_returned = result.get("number_returned", len(source_features))
+        limit = result.get("limit")
+        # A consulta usa limite 2 e código CAR exato. Se a API não fornecer a
+        # contagem agregada, uma única feição retornada, sem paginação excedida,
+        # ainda comprova unicidade dentro da resposta. Nunca aceitar 2 feições,
+        # resultado parcial ou contagem maior que 1.
+        count_unavailable_but_bounded = (
+            number_matched is None and number_returned == 1
+            and len(source_features) == 1 and limit is not None
+            and int(limit) >= 2 and not result.get("has_more")
+        )
+        if (
+            result.get("has_more")
+            or len(source_features) != 1
+            or number_returned != 1
+            or len(matches) != 1
+            or (number_matched != 1 and not count_unavailable_but_bounded)
+        ):
+            error = ValueError("A fonte não confirmou uma geometria única para o código CAR.")
+            error.reason_code = "exact_match_not_unique"
+            raise error
         geometry = matches[0]["geometry"]
         try:
             parsed = shape(geometry)
         except Exception as exc:
-            raise ValueError("A geometria recuperada não pôde ser interpretada.") from exc
+            error = ValueError("A geometria recuperada não pôde ser interpretada.")
+            error.reason_code = "geometry_parse_failed"
+            raise error from exc
         if parsed.geom_type not in {"Polygon", "MultiPolygon"}:
-            raise ValueError("A geometria recuperada não equivale a uma geometria poligonal.")
+            error = ValueError("A geometria recuperada não equivale a uma geometria poligonal.")
+            error.reason_code = "geometry_not_polygon"
+            raise error
         if parsed.is_empty or not parsed.is_valid or parsed.area <= 0:
-            raise ValueError("A geometria recuperada não passou na validação topológica.")
+            error = ValueError("A geometria recuperada não passou na validação topológica.")
+            error.reason_code = "geometry_topology_invalid"
+            raise error
         return geometry
 
     # Primeiro reconsulta o mesmo registro público sem generalização, por código exato.
@@ -638,24 +671,37 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
         )
         return validated_geometry(primary), "sicar_arcgis"
     except Exception as primary_error:
-        # Registra apenas a classe da falha, nunca a mensagem bruta da fonte.
+        # Registra somente classe e código de diagnóstico, nunca mensagem bruta.
         primary_error_type = type(primary_error).__name__
+        primary_reason_code = getattr(
+            primary_error,
+            "reason_code",
+            "primary_geometry_validation_failed" if isinstance(primary_error, ValueError) else "primary_source_failed",
+        )
     try:
         fallback = fetch_wfs_property_perimeters(
             municipality, limit=2, timeout=20, property_codes=[code]
         )
         return validated_geometry(fallback), "sicar_wfs_sp"
     except Exception as fallback_error:
-        # Erros de validação da resposta WFS devem preservar sua classificação
-        # (geometria inválida, código divergente etc.); falhas de transporte
-        # continuam encapsuladas sem expor mensagens da fonte.
+        # Erros de validação da resposta WFS preservam sua classificação; falhas
+        # de transporte ficam encapsuladas sem mensagens ou URLs da fonte.
+        fallback_reason_code = getattr(
+            fallback_error,
+            "reason_code",
+            "fallback_geometry_validation_failed" if isinstance(fallback_error, ValueError) else "fallback_source_failed",
+        )
         if isinstance(fallback_error, ValueError):
             fallback_error.primary_error_type = primary_error_type
             fallback_error.fallback_error_type = type(fallback_error).__name__
+            fallback_error.primary_reason_code = primary_reason_code
+            fallback_error.fallback_reason_code = fallback_reason_code
             raise
         error = RuntimeError("As fontes primária e secundária falharam na recuperação exata da geometria.")
         error.primary_error_type = primary_error_type
         error.fallback_error_type = type(fallback_error).__name__
+        error.primary_reason_code = primary_reason_code
+        error.fallback_reason_code = fallback_reason_code
         raise error from fallback_error
 
 
