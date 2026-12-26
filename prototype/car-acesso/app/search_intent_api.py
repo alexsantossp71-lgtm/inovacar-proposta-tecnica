@@ -567,7 +567,7 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
         areas[code] = area_ha
     return areas
 
-def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality: str) -> tuple[dict[str, Any], str]:
+def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality: str, uf: str | None = None) -> tuple[dict[str, Any], str]:
     """Recupera uma geometria malformada do ArcGIS por código exato no SICAR WFS/SP."""
     properties = feature.get("properties") or {}
     code = str(properties.get("cod_imovel") or "").strip()
@@ -597,18 +597,24 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
     # um subconjunto ou múltiplas feições como se fosse um único perímetro.
     try:
         primary = fetch_arcgis_property_perimeters(
-            municipality, uf=resolve_municipality_uf(municipality),
+            municipality, uf=(uf or properties.get("uf") or resolve_municipality_uf(municipality)),
             property_codes=[code], limit=2, timeout=20,
             return_geometry=True, include_count=True,
         )
         return validated_geometry(primary), "sicar_arcgis"
-    except Exception:
-        # A fonte secundária continua disponível, mas nunca é aceita sem prova de unicidade.
-        pass
-    fallback = fetch_wfs_property_perimeters(
-        municipality, limit=2, timeout=20, property_codes=[code]
-    )
-    return validated_geometry(fallback), "sicar_wfs_sp"
+    except Exception as primary_error:
+        # Registra apenas a classe da falha, nunca a mensagem bruta da fonte.
+        primary_error_type = type(primary_error).__name__
+    try:
+        fallback = fetch_wfs_property_perimeters(
+            municipality, limit=2, timeout=20, property_codes=[code]
+        )
+        return validated_geometry(fallback), "sicar_wfs_sp"
+    except Exception as fallback_error:
+        error = RuntimeError("As fontes primária e secundária falharam na recuperação exata da geometria.")
+        error.primary_error_type = primary_error_type
+        error.fallback_error_type = type(fallback_error).__name__
+        raise error from fallback_error
 
 
 def _aggregate_property_profiles(features: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -1278,7 +1284,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                         recovered_feature_indexes.add(index)
                         calculation_stage = "geometry_recovery"
                         recovered_geometry, recovery_source = _recover_malformed_perimeter_geometry(
-                            perimeter_features[index], municipality
+                            perimeter_features[index], municipality, uf=municipality_uf
                         )
                         perimeter_features[index]["geometry"] = recovered_geometry
                         perimeter_features[index].setdefault("properties", {})["geometry_source_fallback"] = recovery_source
