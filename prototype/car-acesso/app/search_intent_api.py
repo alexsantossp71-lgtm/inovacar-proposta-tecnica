@@ -351,10 +351,14 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         item["concept"] in {"property_area", "declared_app_presence"}
         for item in criteria
     )
-    blocked_environmental_search = any(
-        item.get("concept") == "native_vegetation_percentage"
-        for item in unsupported
+    vegetation_percentage_criterion = next(
+        (
+            item for item in unsupported
+            if item.get("concept") == "native_vegetation_percentage"
+        ),
+        None,
     )
+    blocked_environmental_search = vegetation_percentage_criterion is not None
     if (executable_filter_present or blocked_environmental_search) and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
         concept = concepts.get("municipality", {})
         criteria.append({
@@ -388,7 +392,16 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
-            "A consulta por percentual de vegetação natural foi reconhecida, mas não foi executada. Para classificar imóveis abaixo de 20%, é necessário cruzar cada perímetro CAR com uma camada de cobertura e uso da terra de período definido, calcular a área de vegetação natural dentro do perímetro e dividir pela área geométrica do imóvel. A camada temática isolada ou a área declarada no CAR não permite obter esse percentual. Nenhuma contagem ou imóvel foi estimado."
+            (
+                f"A consulta por percentual de vegetação natural foi reconhecida, mas não foi executada. "
+                f"O critério solicitado é {vegetation_percentage_criterion.get('operator', 'lt')} "
+                f"{vegetation_percentage_criterion.get('requested_value', 'valor não informado')}%. "
+                "Para classificar os imóveis, é necessário cruzar cada perímetro CAR com uma camada "
+                "de cobertura e uso da terra de período definido, calcular a área de vegetação natural "
+                "dentro do perímetro e dividir pela área geométrica do imóvel. A camada temática isolada "
+                "ou a área declarada no CAR não permite obter esse percentual. Nenhuma contagem ou imóvel "
+                "foi estimado."
+            )
             if blocked_environmental_search else
             "A consulta identificou registros na camada temática APP do CAR e relaciona esses registros aos perímetros pelo código CAR. "
             "O resultado indica somente APP declarada; não certifica APP legal integral, validação ambiental ou regularidade."
