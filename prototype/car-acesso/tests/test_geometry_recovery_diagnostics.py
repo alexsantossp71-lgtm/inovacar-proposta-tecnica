@@ -29,6 +29,8 @@ def test_recovery_diagnostic_distinguishes_non_polygon_fallback():
 
 
 def test_recovery_rejects_non_polygon_even_when_wfs_matches_exactly(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("primary unavailable")))
     monkeypatch.setattr(
         search_intent_api,
         "fetch_wfs_property_perimeters",
@@ -50,6 +52,8 @@ def test_recovery_rejects_non_polygon_even_when_wfs_matches_exactly(monkeypatch)
 
 
 def test_recovery_rejects_unreadable_fallback_geometry(monkeypatch):
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("primary unavailable")))
     monkeypatch.setattr(
         search_intent_api,
         "fetch_wfs_property_perimeters",
