@@ -418,3 +418,27 @@ def test_area_range_accepts_decimal_comma_and_includes_boundaries():
     criterion = next(item for item in result["criteria"] if item["concept"] == "property_area")
     assert criterion["value"] == {"minimum": 12.5, "maximum": 30.75}
     assert "intervalo inclusivo" in criterion["definition"]
+
+def test_native_vegetation_percentage_is_blocked_with_explanation_and_default_scope():
+    result = interpret_question(
+        "Imóveis que têm menos de 20% de vegetação natural",
+        {"available": True, "concepts": {}},
+    )
+
+    blocked = next(
+        item for item in result["unsupported_criteria"]
+        if item["concept"] == "native_vegetation_percentage"
+    )
+    assert blocked["requested_value"] == "20"
+    assert blocked["operator"] == "lt"
+    assert any(
+        item["concept"] == "municipality"
+        and item["value"] == "Campinas"
+        and item["status"] == "default"
+        for item in result["criteria"]
+    )
+    assert result["executable"] is False
+    assert result["execution_status"] == "not_implemented"
+    assert "não foi executada" in result["message"]
+    assert "perímetro CAR" in result["message"]
+    assert "Nenhuma contagem" in result["message"]
