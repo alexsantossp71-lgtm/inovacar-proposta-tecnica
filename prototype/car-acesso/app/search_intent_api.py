@@ -359,6 +359,16 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         None,
     )
     blocked_environmental_search = vegetation_percentage_criterion is not None
+    vegetation_operator_label = {
+        "lt": "menor que",
+        "lte": "no máximo",
+        "gt": "maior que",
+        "gte": "pelo menos",
+    }.get(
+        vegetation_percentage_criterion.get("operator", "lt")
+        if vegetation_percentage_criterion else "lt",
+        "com limite",
+    )
     if (executable_filter_present or blocked_environmental_search) and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
         concept = concepts.get("municipality", {})
         criteria.append({
@@ -394,7 +404,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "message": (
             (
                 f"A consulta por percentual de vegetação natural foi reconhecida, mas não foi executada. "
-                f"O critério solicitado é {vegetation_percentage_criterion.get('operator', 'lt')} "
+                f"O critério solicitado é {vegetation_operator_label} "
                 f"{vegetation_percentage_criterion.get('requested_value', 'valor não informado')}%. "
                 "Para classificar os imóveis, é necessário cruzar cada perímetro CAR com uma camada "
                 "de cobertura e uso da terra de período definido, calcular a área de vegetação natural "
