@@ -685,6 +685,10 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             "reason_code",
             "primary_geometry_validation_failed" if isinstance(primary_error, ValueError) else "primary_source_failed",
         )
+        primary_cause = primary_error.__cause__
+        primary_cause_type = (
+            type(primary_cause).__name__ if primary_cause is not None else None
+        )
     try:
         fallback = fetch_wfs_property_perimeters(
             municipality, limit=2, timeout=20, property_codes=[code]
@@ -698,9 +702,7 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             "reason_code",
             "fallback_geometry_validation_failed" if isinstance(fallback_error, ValueError) else "fallback_source_failed",
         )
-        primary_cause = primary_error.__cause__
         fallback_cause = fallback_error.__cause__
-        primary_cause_type = type(primary_cause).__name__ if primary_cause is not None else None
         fallback_cause_type = type(fallback_cause).__name__ if fallback_cause is not None else None
         transport_reason = getattr(fallback_cause, "reason", None)
         transport_reason_type = (
