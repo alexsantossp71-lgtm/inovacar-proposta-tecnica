@@ -34,6 +34,7 @@ from app.postgis_api import (
 from app.postgis import dsn_configured, ensure_schema_if_missing
 from app.semantic_api import router as semantic_router
 from app.search_intent_api import router as search_intent_router
+from app.groq_api import router as groq_router
 from app.coverage_api import router as coverage_router
 from app.ibge_districts_api import router as ibge_districts_router
 from app.mapbiomas_api import router as mapbiomas_router
@@ -80,6 +81,7 @@ app.add_middleware(
 app.include_router(postgis_router)
 app.include_router(semantic_router)
 app.include_router(search_intent_router)
+app.include_router(groq_router)
 app.include_router(coverage_router)
 app.include_router(ibge_districts_router)
 app.include_router(mapbiomas_router)
