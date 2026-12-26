@@ -16,7 +16,6 @@ from urllib.request import Request as UrlRequest, urlopen
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, ValidationError
 
-from app.search_intent_api import _catalog, _structured_plan, interpret_question
 
 router = APIRouter(prefix="/api/v1/ai", tags=["Assistente de pesquisa com IA"])
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -44,15 +43,6 @@ def _explicit_location_phrases(value: str) -> set[str]:
         re.IGNORECASE,
     )
     return {re.sub(r"\s+", " ", item.strip(" .,-")).casefold() for item in matches}
-
-
-def _deterministic_result(question: str) -> dict[str, Any]:
-    catalog = _catalog()
-    interpretation = interpret_question(question, catalog)
-    return {
-        **interpretation,
-        "structured_plan": _structured_plan(interpretation, catalog),
-    }
 
 
 def _normalize_with_groq(question: str, api_key: str, model: str) -> str:
@@ -102,7 +92,7 @@ def _normalize_with_groq(question: str, api_key: str, model: str) -> str:
 
 @router.post("/interpret")
 def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
-    """Normaliza linguagem com Groq e delega todo o plano ao interpretador seguro."""
+    """Normaliza a pergunta; a rota de pesquisa existente executa a validação real."""
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     model = os.getenv("GROQ_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
     ai_status = "fallback"
@@ -112,31 +102,12 @@ def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
         try:
             interpreted_question = _normalize_with_groq(request.question, api_key, model)
             ai_status = "used"
-        except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
-            error_type = type(exc).__name__
-        except Exception as exc:  # fail closed to the existing deterministic parser
+        except Exception as exc:  # mantém a pesquisa determinística em qualquer falha do provedor
             error_type = type(exc).__name__
     else:
         ai_status = "not_configured"
 
-    try:
-        result = _deterministic_result(interpreted_question)
-    except Exception as exc:
-        return {
-            "question": request.question,
-            "normalized_question": interpreted_question,
-            "ai_provider": "groq",
-            "ai_model": model,
-            "ai_status": "fallback_error",
-            "ai_error_type": error_type,
-            "execution_status": "catalog_unavailable",
-            "executable": False,
-            "results": None,
-            "message": f"Não foi possível interpretar a consulta ({type(exc).__name__}).",
-        }
-
     return {
-        **result,
         "question": request.question,
         "normalized_question": interpreted_question,
         "ai_provider": "groq",
@@ -144,7 +115,7 @@ def interpret_with_ai(request: AIInterpretRequest) -> dict[str, Any]:
         "ai_status": ai_status,
         "ai_error_type": error_type,
         "ai_notice": (
-            "A IA apenas normalizou a linguagem. Os critérios, a disponibilidade das fontes "
-            "e a execução continuam sob validação determinística; nenhum resultado foi gerado pela IA."
+            "A IA apenas normaliza a linguagem. A interpretação dos critérios, a disponibilidade "
+            "das fontes e a execução permanecem no motor determinístico e no PostGIS."
         ),
     }
