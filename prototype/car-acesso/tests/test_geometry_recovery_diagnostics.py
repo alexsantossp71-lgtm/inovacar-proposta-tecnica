@@ -271,3 +271,39 @@ def test_recovery_diagnostic_exposes_only_safe_primary_and_fallback_reason_codes
     assert diagnostic["primary_reason_code"] == "exact_match_not_unique"
     assert diagnostic["fallback_reason_code"] == "wfs_transport_error"
     assert "secret" not in str(diagnostic)
+
+def test_recovery_diagnostic_exposes_nested_transport_cause_without_raw_details(monkeypatch):
+    from urllib.error import URLError
+
+    def primary(*_args, **_kwargs):
+        try:
+            raise TypeError("private geometry payload")
+        except TypeError as cause:
+            error = ValueError("A geometria recuperada não pôde ser interpretada.")
+            error.reason_code = "geometry_parse_failed"
+            raise error from cause
+
+    def fallback(*_args, **_kwargs):
+        try:
+            raise ConnectionResetError(104, "private connection detail")
+        except ConnectionResetError as cause:
+            error = RuntimeError("Serviço público SICAR indisponível ou sem resposta no prazo.")
+            error.reason_code = "wfs_transport_error"
+            raise error from URLError(cause)
+
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", primary)
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters", fallback)
+    with pytest.raises(RuntimeError) as caught:
+        search_intent_api._recover_malformed_perimeter_geometry(
+            {"properties": {"cod_imovel": "PRIVATE-CAR"}}, "Campinas", uf="SP"
+        )
+
+    diagnostic = search_intent_api._safe_area_recovery_diagnostic(
+        caught.value, "geometry_recovery"
+    )
+    assert diagnostic["primary_cause_type"] == "TypeError"
+    assert diagnostic["fallback_cause_type"] == "URLError"
+    assert diagnostic["fallback_transport_reason_type"] == "ConnectionResetError"
+    assert diagnostic["fallback_transport_errno"] == 104
+    assert "private" not in str(diagnostic)
+    assert "PRIVATE-CAR" not in str(diagnostic)
