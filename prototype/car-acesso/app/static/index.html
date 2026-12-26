@@ -469,7 +469,7 @@ async function interpretIntent(){
   if(!response.ok)throw new Error(payload.detail||"Não foi possível interpretar a pergunta.");
   payload.ai_assistance=aiMeta;
   const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results,plan=payload.structured_plan||{};
-  const blockedPlan=payload.executable===false&&unsupported.some(item=>item.concept==="native_vegetation_percentage")||payload.execution_status==="not_implemented"&&unsupported.some(item=>item.concept==="native_vegetation_percentage");
+  const blockedPlan=unsupported.some(item=>item.concept==="native_vegetation_percentage");
   let content='<div class="smart-result"><b>'+(blockedPlan?"Busca não executada":"Resultado da pesquisa")+'</b><p class="muted">'+(aiMeta.status==="used"?"Interpretação assistida pelo Groq; execução e resultados validados pelo motor geoespacial.":"Interpretação determinística utilizada; a IA não estava disponível.")+'</p>';
   if(plan.location){
    const resolutionLabel=plan.location.resolution==="default"?" (escopo padrão do protótipo)":plan.location.resolution==="inferred"?" (inferida pela cobertura disponível)":plan.location.resolution==="unresolved"?" (limite geográfico não resolvido)":"";
