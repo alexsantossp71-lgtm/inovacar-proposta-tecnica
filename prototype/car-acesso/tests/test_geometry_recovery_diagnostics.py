@@ -238,5 +238,7 @@ def test_recovery_reports_both_failed_sources_without_raw_messages(monkeypatch):
     )
     assert caught.value.primary_error_type == "RuntimeError"
     assert caught.value.fallback_error_type == "TimeoutError"
+    assert diagnostic["primary_error_type"] == "RuntimeError"
+    assert diagnostic["fallback_error_type"] == "TimeoutError"
     assert "SECRET-CAR" not in str(diagnostic)
     assert "private" not in str(diagnostic)
