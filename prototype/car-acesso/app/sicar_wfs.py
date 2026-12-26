@@ -51,31 +51,59 @@ def fetch_property_perimeters(
     elif area_hectares is not None:
         raise ValueError("Informe também o operador para o filtro de área.")
 
-    clauses = ["municipio ILIKE " + _literal(name)]
-    if property_codes is not None:
+    exact_code_lookup = property_codes is not None
+    if exact_code_lookup:
         normalized_codes = list(dict.fromkeys(str(code).strip() for code in property_codes))
-        if not 1 <= len(normalized_codes) <= 100 or len(normalized_codes) != len(property_codes) or any(
-            not code or len(code) > 128 or any(ord(char) < 32 for char in code)
-            for code in normalized_codes
+        if (
+            not 1 <= len(normalized_codes) <= 100
+            or len(normalized_codes) != len(property_codes)
+            or any(
+                not code or len(code) > 128 or any(ord(char) < 32 for char in code)
+                for code in normalized_codes
+            )
+            or offset != 0
         ):
             raise ValueError("A lista de códigos CAR para recuperação WFS é inválida.")
-        clauses.append("cod_imovel IN (" + ",".join(_literal(code) for code in normalized_codes) + ")")
+        code_clause = (
+            "cod_imovel = " + _literal(normalized_codes[0])
+            if len(normalized_codes) == 1
+            else "cod_imovel IN (" + ",".join(_literal(code) for code in normalized_codes) + ")"
+        )
+        clauses = [code_clause]
+    else:
+        clauses = ["municipio ILIKE " + _literal(name)]
     if status:
         clauses.append("status_imovel = " + _literal(status))
     if area_operator:
         clauses.append("area " + area_operator + " " + format(float(area_hectares), ".12g"))
-    params = {
-        "service": "WFS",
-        "version": "2.0.0",
-        "request": "GetFeature",
-        "typeNames": WFS_LAYER,
-        "outputFormat": "application/json",
-        "srsName": "EPSG:4326",
-        "count": str(limit),
-        "startIndex": str(offset),
-        "sortBy": "area D",
-        "CQL_FILTER": " AND ".join(clauses),
-    }
+
+    if exact_code_lookup:
+        # O SICAR WFS 1.0.0 responde mais rápido à busca pontual por cod_imovel.
+        # Não solicita contagem, ordenação ou paginação: apenas até duas feições
+        # para confirmar unicidade e recuperar a geometria exata.
+        params = {
+            "service": "WFS",
+            "version": "1.0.0",
+            "request": "GetFeature",
+            "typeName": WFS_LAYER,
+            "outputFormat": "application/json",
+            "srsName": "EPSG:4326",
+            "maxFeatures": str(limit),
+            "CQL_FILTER": " AND ".join(clauses),
+        }
+    else:
+        params = {
+            "service": "WFS",
+            "version": "2.0.0",
+            "request": "GetFeature",
+            "typeNames": WFS_LAYER,
+            "outputFormat": "application/json",
+            "srsName": "EPSG:4326",
+            "count": str(limit),
+            "startIndex": str(offset),
+            "sortBy": "area D",
+            "CQL_FILTER": " AND ".join(clauses),
+        }
     url = WFS_ENDPOINT + "?" + urlencode(params)
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:

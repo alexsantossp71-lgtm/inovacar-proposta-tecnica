@@ -81,6 +81,9 @@ def test_wfs_supports_exact_car_code_recovery_filter(monkeypatch):
     monkeypatch.setattr(sicar_wfs, "urlopen", fake_urlopen)
     result = sicar_wfs.fetch_property_perimeters("Campinas", limit=1, property_codes=["SP-RECOVERY-1"])
     query = parse_qs(urlparse(captured["url"]).query)
-    assert query["CQL_FILTER"] == ["municipio ILIKE 'Campinas' AND cod_imovel IN ('SP-RECOVERY-1')"]
+    assert query["version"] == ["1.0.0"]
+    assert query["typeName"] == ["sicar:sicar_imoveis_sp"]
+    assert query["maxFeatures"] == ["1"]
+    assert query["CQL_FILTER"] == ["cod_imovel = 'SP-RECOVERY-1'"]
     assert result["number_matched"] == 1
     assert result["features"][0]["properties"]["cod_imovel"] == "SP-RECOVERY-1"
