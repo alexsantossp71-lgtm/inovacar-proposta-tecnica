@@ -450,14 +450,26 @@ async function loadVisiblePerimeters(){
 async function interpretIntent(){
  const question=$("intentQuestion").value.trim();
  if(question.length<5){status("intentStatus","Escreva uma pergunta um pouco mais detalhada.",true);return;}
- status("intentStatus","Analisando a pergunta e verificando o catálogo semântico…");
+ status("intentStatus","A IA está interpretando a pergunta; o motor geoespacial validará os critérios…");
  $("intentResult").innerHTML="";$("researchWorkspace").hidden=true;
  try{
-  const response=await fetch("/api/v1/search/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+  let executionQuestion=question;
+  let aiMeta={status:"fallback",provider:"groq",model:null};
+  try{
+   const aiResponse=await fetch("/api/v1/ai/interpret",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+   if(aiResponse.ok){
+    const aiPayload=await aiResponse.json();
+    executionQuestion=aiPayload.normalized_question||question;
+    aiMeta={status:aiPayload.ai_status||"fallback",provider:aiPayload.ai_provider||"groq",model:aiPayload.ai_model||null,errorType:aiPayload.ai_error_type||null};
+   }else{aiMeta.status="fallback";}
+  }catch(_aiError){aiMeta.status="fallback";}
+  status("intentStatus",aiMeta.status==="used"?"Pergunta normalizada pelo Groq; validando fontes e critérios…":"IA indisponível ou não configurada; usando o interpretador determinístico…");
+  const response=await fetch("/api/v1/search/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:executionQuestion})});
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.detail||"Não foi possível interpretar a pergunta.");
+  payload.ai_assistance=aiMeta;
   const supported=payload.criteria||[],unsupported=payload.unsupported_criteria||[],results=payload.results,plan=payload.structured_plan||{};
-  let content='<div class="smart-result"><b>Resultado da pesquisa</b>';
+  let content='<div class="smart-result"><b>Resultado da pesquisa</b><p class="muted">'+(aiMeta.status==="used"?"Interpretação assistida pelo Groq; execução e resultados validados pelo motor geoespacial.":"Interpretação determinística utilizada; a IA não estava disponível.")+'</p>';
   if(plan.location){
    const resolutionLabel=plan.location.resolution==="default"?" (escopo padrão do protótipo)":plan.location.resolution==="inferred"?" (inferida pela cobertura disponível)":plan.location.resolution==="unresolved"?" (limite geográfico não resolvido)":"";
    content+='<h3>Localidade interpretada</h3><p><b>'+esc(plan.location.name)+'</b>'+resolutionLabel+'</p>';
