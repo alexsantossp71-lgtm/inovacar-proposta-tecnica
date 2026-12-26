@@ -307,3 +307,37 @@ def test_recovery_diagnostic_exposes_nested_transport_cause_without_raw_details(
     assert diagnostic["fallback_transport_errno"] == 104
     assert "private" not in str(diagnostic)
     assert "PRIVATE-CAR" not in str(diagnostic)
+
+
+def test_primary_recovers_four_ordinate_polygon_as_xy(monkeypatch):
+    geometry = {"type": "Polygon", "coordinates": [[
+        [-47, -22, 0, 9], [-47, -22.1, 0, 9],
+        [-47.1, -22.1, 0, 9], [-47.1, -22, 0, 9], [-47, -22, 0, 9],
+    ]]}
+    real_shape = search_intent_api.shape
+    def reject_four(g):
+        if len(g["coordinates"][0][0]) == 4:
+            raise ValueError("unsupported dimension")
+        return real_shape(g)
+    monkeypatch.setattr(search_intent_api, "shape", reject_four)
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *a, **k: _exact_result(geometry))
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters",
+                        lambda *a, **k: pytest.fail("unexpected fallback"))
+    recovered, source = search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", "SP")
+    assert recovered == _polygon()
+    assert source == "sicar_arcgis"
+
+
+def test_primary_does_not_accept_invalid_xy_after_dimension_fallback(monkeypatch):
+    geometry = _polygon()
+    geometry["coordinates"][0][0] = [999, -22, 0, 9]
+    monkeypatch.setattr(search_intent_api, "shape", lambda g: (_ for _ in ()).throw(ValueError("invalid")))
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
+                        lambda *a, **k: _exact_result(geometry))
+    monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters",
+                        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unavailable")))
+    with pytest.raises(RuntimeError):
+        search_intent_api._recover_malformed_perimeter_geometry(
+            {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", "SP")
