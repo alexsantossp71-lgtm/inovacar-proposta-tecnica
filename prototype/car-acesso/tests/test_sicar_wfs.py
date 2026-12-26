@@ -39,6 +39,8 @@ def test_wfs_requires_municipality_and_builds_bounded_filter(monkeypatch):
     assert captured['timeout'] == 20
     assert captured['context'].check_hostname is True
     assert captured['context'].verify_mode == ssl.CERT_REQUIRED
+    assert captured['context'].maximum_version == ssl.TLSVersion.TLSv1_2
+    assert captured['context'].security_level == 1
     assert 'InovaCAR' in captured['user_agent']
     assert result['number_matched'] == 1
     assert result['features'][0]['properties']['feature_kind'] == 'property_perimeter'
