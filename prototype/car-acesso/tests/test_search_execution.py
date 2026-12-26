@@ -709,6 +709,8 @@ def test_execute_search_reports_safe_stage_when_wfs_geometry_recovery_fails(monk
         "reason_code": "recovery_failed",
         "stage": "geometry_recovery",
         "error_type": "RuntimeError",
+        "primary_error_type": "ValueError",
+        "fallback_error_type": "RuntimeError",
     }
     assert "CAR-PRIVATE-TEST" not in str(result)
 
