@@ -106,3 +106,18 @@ def test_groq_rejects_added_explicit_location(monkeypatch):
         assert str(exc) == "location_added"
     else:
         raise AssertionError("A IA não pode inventar uma localidade.")
+
+
+
+def test_status_reports_configuration_without_exposing_secret(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "never-return-this-secret")
+    monkeypatch.setenv("GROQ_MODEL", "test-model")
+
+    result = groq_api.ai_status()
+
+    assert result == {
+        "provider": "groq",
+        "configured": True,
+        "model": "test-model",
+    }
+    assert "never-return-this-secret" not in str(result)
