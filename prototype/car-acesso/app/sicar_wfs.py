@@ -11,6 +11,11 @@ from urllib.request import Request, urlopen
 WFS_ENDPOINT = "https://geoserver.car.gov.br/geoserver/sicar/ows"
 TLS_CONTEXT = ssl.create_default_context()
 TLS_CONTEXT.maximum_version = ssl.TLSVersion.TLSv1_2
+# O GeoServer SICAR usa parâmetros RSA/DH legados que falham no OpenSSL
+# SECLEVEL=2 dos runtimes Debian. Reduzimos somente o nível de cifra deste
+# endpoint público; verificação da cadeia e hostname continuam obrigatórias.
+# Não usar CERT_NONE nem desativar check_hostname.
+TLS_CONTEXT.set_ciphers("DEFAULT@SECLEVEL=1")
 WFS_LAYER = "sicar:sicar_imoveis_sp"
 WFS_SOURCE = "SICAR público · GeoServer · perímetros declarados de SP"
 USER_AGENT = "InovaCAR/0.2 (+https://github.com/alexsantossp71-lgtm/inovacar-proposta-tecnica)"
