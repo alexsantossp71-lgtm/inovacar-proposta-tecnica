@@ -77,13 +77,21 @@ def fetch_property_perimeters(
         with urlopen(request, timeout=timeout, context=TLS_CONTEXT) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
-        raise RuntimeError(f"Serviço público SICAR respondeu HTTP {exc.code}.") from exc
+        error = RuntimeError(f"Serviço público SICAR respondeu HTTP {exc.code}.")
+        error.reason_code = "wfs_http_" + str(exc.code)
+        raise error from exc
     except (URLError, TimeoutError) as exc:
-        raise RuntimeError("Serviço público SICAR indisponível ou sem resposta no prazo.") from exc
+        error = RuntimeError("Serviço público SICAR indisponível ou sem resposta no prazo.")
+        error.reason_code = "wfs_transport_error"
+        raise error from exc
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise RuntimeError("Serviço público SICAR retornou uma resposta inválida.") from exc
+        error = RuntimeError("Serviço público SICAR retornou uma resposta inválida.")
+        error.reason_code = "wfs_invalid_response"
+        raise error from exc
     if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
-        raise RuntimeError("Resposta WFS não é uma FeatureCollection GeoJSON válida.")
+        error = RuntimeError("Resposta WFS não é uma FeatureCollection GeoJSON válida.")
+        error.reason_code = "wfs_invalid_feature_collection"
+        raise error
     features = []
     for feature in payload["features"]:
         if not isinstance(feature, dict) or not isinstance(feature.get("geometry"), dict):
