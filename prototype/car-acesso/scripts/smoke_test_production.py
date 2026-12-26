@@ -73,8 +73,15 @@ def main() -> int:
             "/api/v1/ai/interpret",
             payload={"question": "Imóveis com mais de 20 hectares em Campinas"},
         )
-        require(ai_result.get("ai_status") == "used",
-                "Groq está configurado, mas não normalizou a pergunta em produção")
+        require(
+            ai_result.get("ai_status") == "used",
+            "Groq configurado, mas falhou: "
+            + json.dumps({
+                "model": ai_result.get("ai_model"),
+                "error_type": ai_result.get("ai_error_type"),
+                "error_code": ai_result.get("ai_error_code"),
+            }, ensure_ascii=False),
+        )
         normalized_question = ai_result.get("normalized_question")
         require(isinstance(normalized_question, str) and "20" in normalized_question,
                 "normalização Groq perdeu o valor numérico da consulta")
