@@ -86,13 +86,20 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
             diagnostic["upstream_status"] = int(match.group(1))
     # As classes das duas fontes são úteis para operação e permanecem sanitizadas:
     # nunca incluir mensagens, URLs, códigos CAR ou payloads retornados pelos provedores.
-    for attribute in ("primary_error_type", "fallback_error_type", "primary_reason_code", "fallback_reason_code"):
+    for attribute in (
+        "primary_error_type", "fallback_error_type", "primary_reason_code",
+        "fallback_reason_code", "primary_cause_type", "fallback_cause_type",
+        "fallback_transport_reason_type",
+    ):
         error_type = getattr(exc, attribute, None)
         if (
             isinstance(error_type, str) and error_type and len(error_type) <= 80
             and all(char.isalnum() or char == "_" for char in error_type)
         ):
             diagnostic[attribute] = error_type
+    transport_errno = getattr(exc, "fallback_transport_errno", None)
+    if isinstance(transport_errno, int):
+        diagnostic["fallback_transport_errno"] = transport_errno
     return diagnostic
 
 
@@ -678,6 +685,10 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             "reason_code",
             "primary_geometry_validation_failed" if isinstance(primary_error, ValueError) else "primary_source_failed",
         )
+        primary_cause = primary_error.__cause__
+        primary_cause_type = (
+            type(primary_cause).__name__ if primary_cause is not None else None
+        )
     try:
         fallback = fetch_wfs_property_perimeters(
             municipality, limit=2, timeout=20, property_codes=[code]
@@ -691,17 +702,35 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             "reason_code",
             "fallback_geometry_validation_failed" if isinstance(fallback_error, ValueError) else "fallback_source_failed",
         )
+        fallback_cause = fallback_error.__cause__
+        fallback_cause_type = type(fallback_cause).__name__ if fallback_cause is not None else None
+        transport_reason = getattr(fallback_cause, "reason", None)
+        transport_reason_type = (
+            type(transport_reason).__name__ if transport_reason is not None else None
+        )
+        transport_errno = getattr(transport_reason, "errno", None)
+        safe_transport_errno = (
+            transport_errno if isinstance(transport_errno, int) else None
+        )
+        diagnostic_attributes = {
+            "primary_error_type": primary_error_type,
+            "fallback_error_type": type(fallback_error).__name__,
+            "primary_reason_code": primary_reason_code,
+            "fallback_reason_code": fallback_reason_code,
+            "primary_cause_type": primary_cause_type,
+            "fallback_cause_type": fallback_cause_type,
+            "fallback_transport_reason_type": transport_reason_type,
+            "fallback_transport_errno": safe_transport_errno,
+        }
         if isinstance(fallback_error, ValueError):
-            fallback_error.primary_error_type = primary_error_type
-            fallback_error.fallback_error_type = type(fallback_error).__name__
-            fallback_error.primary_reason_code = primary_reason_code
-            fallback_error.fallback_reason_code = fallback_reason_code
+            for attribute, value in diagnostic_attributes.items():
+                if value is not None:
+                    setattr(fallback_error, attribute, value)
             raise
         error = RuntimeError("As fontes primária e secundária falharam na recuperação exata da geometria.")
-        error.primary_error_type = primary_error_type
-        error.fallback_error_type = type(fallback_error).__name__
-        error.primary_reason_code = primary_reason_code
-        error.fallback_reason_code = fallback_reason_code
+        for attribute, value in diagnostic_attributes.items():
+            if value is not None:
+                setattr(error, attribute, value)
         raise error from fallback_error
 
 
