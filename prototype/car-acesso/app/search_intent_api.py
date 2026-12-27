@@ -563,6 +563,30 @@ class AreaCalculationStageError(RuntimeError):
         super().__init__(reason_code)
 
 
+def _normalize_polygon_coordinates_xy(geometry: dict[str, Any]) -> dict[str, Any]:
+    """Normaliza posições GeoJSON poligonais para XY, mantendo anéis e partes."""
+    if not isinstance(geometry, dict) or geometry.get("type") not in {"Polygon", "MultiPolygon"}:
+        return geometry
+
+    def xy(value):
+        if not isinstance(value, (list, tuple)):
+            raise ValueError("Coordenadas poligonais inválidas.")
+        # Preserva coordenadas vazias para que Shapely classifique a geometria.
+        if not value:
+            return value
+        if isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
+            if len(value) < 2 or any(
+                not isinstance(number, (int, float)) or isinstance(number, bool)
+                or not __import__("math").isfinite(number)
+                for number in value
+            ):
+                raise ValueError("Posição GeoJSON inválida.")
+            return [float(value[0]), float(value[1])]
+        return [xy(child) for child in value]
+
+    return {**geometry, "coordinates": xy(geometry.get("coordinates"))}
+
+
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
     try:
@@ -577,6 +601,8 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
         if not code or not isinstance(geometry, dict):
             raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
         try:
+            # A área usa somente XY; algumas respostas CAR trazem ordenadas extras.
+            geometry = _normalize_polygon_coordinates_xy(geometry)
             parsed = shape(geometry)
         except Exception as exc:
             raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
@@ -651,19 +677,9 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             error.reason_code = "exact_match_not_unique"
             raise error
         geometry = matches[0]["geometry"]
-        # GeoJSON pode trazer ordenadas adicionais não suportadas pelo Shapely.
-        # A área é estritamente 2D: preservar somente XY, sem alterar anéis.
-        def xy(value):
-            if not isinstance(value, (list, tuple)) or not value:
-                raise ValueError("Coordenadas inválidas")
-            if isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
-                if len(value) < 2 or any(not isinstance(v, (int, float)) or isinstance(v, bool) or not __import__("math").isfinite(v) for v in value):
-                    raise ValueError("Posição inválida")
-                return list(value[:2])
-            return [xy(child) for child in value]
+        # Aplicar a mesma normalização usada no cálculo primário e na recuperação.
         try:
-            if geometry.get("type") in {"Polygon", "MultiPolygon"}:
-                geometry = {**geometry, "coordinates": xy(geometry.get("coordinates"))}
+            geometry = _normalize_polygon_coordinates_xy(geometry)
             parsed = shape(geometry)
         except Exception as exc:
             error = ValueError("A geometria recuperada não pôde ser interpretada.")
