@@ -578,32 +578,6 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
             raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
         try:
             parsed = shape(geometry)
-        except Exception as first_exc:
-            # GeoJSON providers may include Z/M ordinates unsupported by Shapely.
-            # Area is strictly 2D: retain only finite, in-range longitude/latitude.
-            import math
-
-            def xy(value):
-                if not isinstance(value, (list, tuple)) or not value:
-                    raise ValueError("Coordenadas ausentes.")
-                if isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
-                    if len(value) < 2 or isinstance(value[1], bool):
-                        raise ValueError("Coordenada XY inválida.")
-                    x, y = value[:2]
-                    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (x, y)) or not (-180 <= x <= 180 and -90 <= y <= 90):
-                        raise ValueError("Coordenada XY fora de EPSG:4326.")
-                    return [x, y]
-                return [xy(child) for child in value]
-
-            try:
-                if geometry.get("type") not in {"Polygon", "MultiPolygon"}:
-                    raise ValueError("Geometria não poligonal.")
-                geometry = {**geometry, "coordinates": xy(geometry.get("coordinates"))}
-                parsed = shape(geometry)
-            except Exception as exc:
-                error = ValueError("A geometria recuperada não pôde ser interpretada.")
-                error.reason_code = "geometry_parse_failed"
-                raise error from exc
         except Exception as exc:
             raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
         if parsed.is_empty:
