@@ -190,6 +190,24 @@ def test_interpret_question_uses_geometric_area_as_a_candidate_filter():
     assert structured_area["method"] == "unioned_perimeter_geometry_epsg_6933"
 
 
+def test_calculate_perimeter_area_ha_normalizes_extra_geojson_ordinates_to_xy():
+    polygon_3d = {
+        "type": "Polygon",
+        "coordinates": [[
+            [-47.06, -22.91, 812.0], [-47.05, -22.91, 813.0],
+            [-47.05, -22.90, 814.0], [-47.06, -22.90, 815.0],
+            [-47.06, -22.91, 812.0],
+        ]],
+    }
+    normalized = search_intent_api._normalize_polygon_coordinates_xy(polygon_3d)
+    assert all(len(position) == 2 for position in normalized["coordinates"][0])
+    areas = search_intent_api._calculate_perimeter_area_ha([{
+        "geometry": polygon_3d,
+        "properties": {"cod_imovel": "CAR-AREA-3D"},
+    }])
+    assert areas["CAR-AREA-3D"] > 0
+
+
 def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
     polygon = {
         "type": "Polygon",
