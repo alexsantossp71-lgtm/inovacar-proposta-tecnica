@@ -575,10 +575,13 @@ def _normalize_polygon_coordinates_xy(geometry: dict[str, Any]) -> dict[str, Any
         if not value:
             return value
         if isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
+            # GeoJSON pode trazer Z/M ou outras ordenadas adicionais.
+            # Para área planimétrica, valide somente X e Y; ordenadas extras
+            # não participam do cálculo e não devem invalidar a posição.
             if len(value) < 2 or any(
                 not isinstance(number, (int, float)) or isinstance(number, bool)
                 or not __import__("math").isfinite(number)
-                for number in value
+                for number in value[:2]
             ):
                 raise ValueError("Posição GeoJSON inválida.")
             return [float(value[0]), float(value[1])]
