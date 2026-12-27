@@ -208,6 +208,26 @@ def test_calculate_perimeter_area_ha_normalizes_extra_geojson_ordinates_to_xy():
     assert areas["CAR-AREA-3D"] > 0
 
 
+def test_calculate_perimeter_area_ha_ignores_non_xy_ordinates():
+    # A medição planimétrica usa XY. A fonte pode publicar valores auxiliares
+    # em Z/M; eles não podem invalidar coordenadas XY válidas.
+    polygon = {
+        "type": "Polygon",
+        "coordinates": [[
+            [-47.06, -22.91, None], [-47.05, -22.91, "M"],
+            [-47.05, -22.90, 814.0], [-47.06, -22.90, 815.0],
+            [-47.06, -22.91, None],
+        ]],
+    }
+    normalized = search_intent_api._normalize_polygon_coordinates_xy(polygon)
+    assert all(len(position) == 2 for position in normalized["coordinates"][0])
+    areas = search_intent_api._calculate_perimeter_area_ha([{
+        "geometry": polygon,
+        "properties": {"cod_imovel": "CAR-AREA-XY-ONLY"},
+    }])
+    assert areas["CAR-AREA-XY-ONLY"] > 0
+
+
 def test_calculate_perimeter_area_ha_unions_duplicate_geometries_by_car_code():
     polygon = {
         "type": "Polygon",
