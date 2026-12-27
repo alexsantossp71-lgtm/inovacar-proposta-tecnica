@@ -88,7 +88,9 @@ def _safe_area_recovery_diagnostic(exc: Exception, stage: str) -> dict[str, Any]
     # nunca incluir mensagens, URLs, códigos CAR ou payloads retornados pelos provedores.
     for attribute in (
         "primary_error_type", "fallback_error_type", "primary_reason_code",
-        "fallback_reason_code", "primary_cause_type", "fallback_cause_type",
+        "fallback_reason_code", "primary_cause_type", "primary_geometry_type",
+        "primary_coordinates_type", "primary_parse_cause_type",
+        "primary_parse_cause_reason", "fallback_cause_type",
         "fallback_transport_reason_type",
     ):
         error_type = getattr(exc, attribute, None)
@@ -687,6 +689,17 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
         except Exception as exc:
             error = ValueError("A geometria recuperada não pôde ser interpretada.")
             error.reason_code = "geometry_parse_failed"
+            # Metadados estruturais sanitizados; nunca registrar CAR, coordenadas ou mensagem bruta.
+            error.geometry_type = str(geometry.get("type") or "missing")[:40]
+            error.coordinates_type = type(geometry.get("coordinates")).__name__
+            error.parse_cause_type = type(exc).__name__
+            error.parse_cause_reason = (
+                "unsupported_geometry_type"
+                if geometry.get("type") not in {"Polygon", "MultiPolygon"}
+                else "missing_or_invalid_coordinates"
+                if not isinstance(geometry.get("coordinates"), (list, tuple))
+                else "geometry_library_rejected_coordinates"
+            )
             raise error from exc
         if parsed.geom_type not in {"Polygon", "MultiPolygon"}:
             error = ValueError("A geometria recuperada não equivale a uma geometria poligonal.")
@@ -720,6 +733,10 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
         primary_cause_type = (
             type(primary_cause).__name__ if primary_cause is not None else None
         )
+        primary_geometry_type = getattr(primary_error, "geometry_type", None)
+        primary_coordinates_type = getattr(primary_error, "coordinates_type", None)
+        primary_parse_cause_type = getattr(primary_error, "parse_cause_type", None)
+        primary_parse_cause_reason = getattr(primary_error, "parse_cause_reason", None)
     try:
         fallback = fetch_wfs_property_perimeters(
             municipality, limit=2, timeout=20, property_codes=[code]
@@ -749,6 +766,10 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             "primary_reason_code": primary_reason_code,
             "fallback_reason_code": fallback_reason_code,
             "primary_cause_type": primary_cause_type,
+            "primary_geometry_type": primary_geometry_type,
+            "primary_coordinates_type": primary_coordinates_type,
+            "primary_parse_cause_type": primary_parse_cause_type,
+            "primary_parse_cause_reason": primary_parse_cause_reason,
             "fallback_cause_type": fallback_cause_type,
             "fallback_transport_reason_type": transport_reason_type,
             "fallback_transport_errno": safe_transport_errno,
