@@ -651,7 +651,19 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             error.reason_code = "exact_match_not_unique"
             raise error
         geometry = matches[0]["geometry"]
+        # GeoJSON pode trazer ordenadas adicionais não suportadas pelo Shapely.
+        # A área é estritamente 2D: preservar somente XY, sem alterar anéis.
+        def xy(value):
+            if not isinstance(value, (list, tuple)) or not value:
+                raise ValueError("Coordenadas inválidas")
+            if isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
+                if len(value) < 2 or any(not isinstance(v, (int, float)) or isinstance(v, bool) or not __import__("math").isfinite(v) for v in value):
+                    raise ValueError("Posição inválida")
+                return list(value[:2])
+            return [xy(child) for child in value]
         try:
+            if geometry.get("type") in {"Polygon", "MultiPolygon"}:
+                geometry = {**geometry, "coordinates": xy(geometry.get("coordinates"))}
             parsed = shape(geometry)
         except Exception as exc:
             error = ValueError("A geometria recuperada não pôde ser interpretada.")
