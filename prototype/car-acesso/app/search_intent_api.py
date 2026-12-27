@@ -569,8 +569,11 @@ def _normalize_polygon_coordinates_xy(geometry: dict[str, Any]) -> dict[str, Any
         return geometry
 
     def xy(value):
-        if not isinstance(value, (list, tuple)) or not value:
+        if not isinstance(value, (list, tuple)):
             raise ValueError("Coordenadas poligonais inválidas.")
+        # Preserva coordenadas vazias para que Shapely classifique a geometria.
+        if not value:
+            return value
         if isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
             if len(value) < 2 or any(
                 not isinstance(number, (int, float)) or isinstance(number, bool)
