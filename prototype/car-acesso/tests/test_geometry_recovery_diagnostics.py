@@ -315,8 +315,10 @@ def test_primary_recovers_four_ordinate_polygon_as_xy(monkeypatch):
         [-47.1, -22.1, 0, 9], [-47.1, -22, 0, 9], [-47, -22, 0, 9],
     ]]}
     real_shape = search_intent_api.shape
+    calls = []
     def reject_four(g):
-        if len(g["coordinates"][0][0]) == 4:
+        calls.append(g)
+        if len(calls) == 1:
             raise ValueError("unsupported dimension")
         return real_shape(g)
     monkeypatch.setattr(search_intent_api, "shape", reject_four)
