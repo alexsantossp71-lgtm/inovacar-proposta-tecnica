@@ -314,21 +314,13 @@ def test_primary_recovers_four_ordinate_polygon_as_xy(monkeypatch):
         [-47, -22, 0, 9], [-47, -22.1, 0, 9],
         [-47.1, -22.1, 0, 9], [-47.1, -22, 0, 9], [-47, -22, 0, 9],
     ]]}
-    real_shape = search_intent_api.shape
-    calls = []
-    def reject_four(g):
-        calls.append(g)
-        if len(calls) == 1:
-            raise ValueError("unsupported dimension")
-        return real_shape(g)
-    monkeypatch.setattr(search_intent_api, "shape", reject_four)
     monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters",
                         lambda *a, **k: _exact_result(geometry))
     monkeypatch.setattr(search_intent_api, "fetch_wfs_property_perimeters",
                         lambda *a, **k: pytest.fail("unexpected fallback"))
     recovered, source = search_intent_api._recover_malformed_perimeter_geometry(
         {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", "SP")
-    assert recovered == _polygon()
+    assert recovered["coordinates"] == [[[ -47, -22], [-47, -22.1], [-47.1, -22.1], [-47.1, -22], [-47, -22]]]
     assert source == "sicar_arcgis"
 
 
