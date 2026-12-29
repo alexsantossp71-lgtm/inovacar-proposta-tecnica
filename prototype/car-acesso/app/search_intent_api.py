@@ -595,8 +595,6 @@ def _polygon_coordinate_structure_reason(geometry: dict[str, Any]) -> str:
                     for v in position[:2]
                 ):
                     return "position_xy_not_finite_number"
-            if position is None:
-                return "position_not_xy_array"
             if list(ring[0][:2]) != list(ring[-1][:2]):
                 return "ring_not_closed"
     return "geometry_library_rejected_coordinates"
