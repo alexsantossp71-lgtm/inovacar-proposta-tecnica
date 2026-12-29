@@ -627,6 +627,32 @@ def _normalize_polygon_coordinates_xy(geometry: dict[str, Any]) -> dict[str, Any
     return {**geometry, "coordinates": xy(geometry.get("coordinates"))}
 
 
+def _close_unclosed_polygon_rings(geometry: dict[str, Any]) -> dict[str, Any]:
+    """Fecha anéis XY abertos sem alterar vértices; não inventa polígonos."""
+    if geometry.get("type") not in {"Polygon", "MultiPolygon"}:
+        return geometry
+    coordinates = geometry.get("coordinates")
+    if not isinstance(coordinates, (list, tuple)):
+        return geometry
+    def close_ring(ring):
+        if not isinstance(ring, (list, tuple)) or len(ring) < 3:
+            return ring
+        if any(not isinstance(p, (list, tuple)) or len(p) < 2 for p in ring):
+            return ring
+        if len({tuple(p[:2]) for p in ring}) < 3:
+            return ring
+        if list(ring[0][:2]) == list(ring[-1][:2]):
+            return ring
+        return [*ring, ring[0]]
+    def close_polygon(polygon):
+        if not isinstance(polygon, (list, tuple)):
+            return polygon
+        return [close_ring(ring) for ring in polygon]
+    polygons = [coordinates] if geometry["type"] == "Polygon" else coordinates
+    closed = [close_polygon(p) for p in polygons]
+    return {**geometry, "coordinates": closed[0] if geometry["type"] == "Polygon" else closed}
+
+
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
     try:
@@ -641,8 +667,11 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
         if not code or not isinstance(geometry, dict):
             raise ValueError("Perímetro sem código CAR ou geometria válida para cálculo de área.")
         try:
-            # A área usa somente XY; algumas respostas CAR trazem ordenadas extras.
+            # Fechar anéis com três vértices distintos é uma reparação exata:
+            # não acrescenta área. Nunca descartar uma casca inválida ou aceitar
+            # coordenadas não finitas; falhar fechado nesses casos.
             geometry = _normalize_polygon_coordinates_xy(geometry)
+            geometry = _close_unclosed_polygon_rings(geometry)
             parsed = shape(geometry)
         except Exception as exc:
             raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
