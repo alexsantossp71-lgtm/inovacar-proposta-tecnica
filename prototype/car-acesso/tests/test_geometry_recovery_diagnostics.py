@@ -381,3 +381,43 @@ def test_open_multipolygon_ring_is_closed_without_dropping_other_parts():
     closed = search_intent_api._close_unclosed_polygon_rings(geometry)
     assert closed["coordinates"][0][0] == [*ring, ring[0]]
     assert geometry["coordinates"][0][0] == ring
+
+
+def test_recovery_closes_open_exact_primary_polygon_ring(monkeypatch):
+    open_geometry = {"type": "Polygon", "coordinates": [[
+        [-47.0, -22.0], [-47.0, -22.1], [-47.1, -22.0],
+    ]]}
+    monkeypatch.setattr(
+        search_intent_api, "fetch_arcgis_property_perimeters",
+        lambda *args, **kwargs: _exact_result(open_geometry),
+    )
+    monkeypatch.setattr(
+        search_intent_api, "fetch_wfs_property_perimeters",
+        lambda *args, **kwargs: pytest.fail("WFS must not run when exact primary geometry is repaired"),
+    )
+    recovered, source = search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", uf="SP"
+    )
+    assert source == "sicar_arcgis"
+    assert recovered["coordinates"][0][-1] == recovered["coordinates"][0][0]
+    assert len(recovered["coordinates"][0]) == 4
+
+
+def test_recovery_closes_open_exact_wfs_fallback_polygon_ring(monkeypatch):
+    open_geometry = {"type": "Polygon", "coordinates": [[
+        [-47.0, -22.0], [-47.0, -22.1], [-47.1, -22.0],
+    ]]}
+    monkeypatch.setattr(
+        search_intent_api, "fetch_arcgis_property_perimeters",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("primary unavailable")),
+    )
+    monkeypatch.setattr(
+        search_intent_api, "fetch_wfs_property_perimeters",
+        lambda *args, **kwargs: _exact_result(open_geometry),
+    )
+    recovered, source = search_intent_api._recover_malformed_perimeter_geometry(
+        {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", uf="SP"
+    )
+    assert source == "sicar_wfs_sp"
+    assert recovered["coordinates"][0][-1] == recovered["coordinates"][0][0]
+    assert len(recovered["coordinates"][0]) == 4
