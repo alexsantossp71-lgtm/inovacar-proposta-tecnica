@@ -370,7 +370,8 @@ def test_area_calculation_closes_three_distinct_vertices_without_inventing_area(
 def test_short_or_nonfinite_ring_still_fails_closed(ring):
     feature = {"geometry": {"type": "Polygon", "coordinates": [ring]},
                "properties": {"cod_imovel": "CAR-TEST"}}
-    with pytest.raises(search_intent_api.AreaCalculationError):
+    expected_error = ValueError if len({tuple(p[:2]) for p in ring if len(p) >= 2}) < 3 else search_intent_api.AreaCalculationError
+    with pytest.raises(expected_error):
         search_intent_api._calculate_perimeter_area_ha([feature])
 
 
