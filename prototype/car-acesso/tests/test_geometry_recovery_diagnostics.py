@@ -349,3 +349,35 @@ def test_primary_does_not_accept_invalid_xy_after_dimension_fallback(monkeypatch
 def test_polygon_structure_diagnostic_does_not_expose_coordinates(coordinates, reason):
     geometry = {"type": "MultiPolygon", "coordinates": coordinates}
     assert search_intent_api._polygon_coordinate_structure_reason(geometry) == reason
+
+
+def test_area_calculation_closes_three_distinct_vertices_without_inventing_area():
+    open_ring = [[-47.0, -22.0], [-47.0, -22.1], [-47.1, -22.0]]
+    closed_ring = [*open_ring, open_ring[0]]
+    def feature(ring):
+        return {"geometry": {"type": "Polygon", "coordinates": [ring]},
+                "properties": {"cod_imovel": "CAR-TEST"}}
+    assert search_intent_api._calculate_perimeter_area_ha([feature(open_ring)]) == pytest.approx(
+        search_intent_api._calculate_perimeter_area_ha([feature(closed_ring)])
+    )
+
+
+@pytest.mark.parametrize("ring", [
+    [[-47.0, -22.0], [-47.0, -22.1]],
+    [[-47.0, -22.0], [-47.0, -22.0], [-47.1, -22.0]],
+    [[-47.0, -22.0], [-47.0, float("nan")], [-47.1, -22.0]],
+])
+def test_short_or_nonfinite_ring_still_fails_closed(ring):
+    feature = {"geometry": {"type": "Polygon", "coordinates": [ring]},
+               "properties": {"cod_imovel": "CAR-TEST"}}
+    expected_error = ValueError if len({tuple(p[:2]) for p in ring if len(p) >= 2}) < 3 else search_intent_api.AreaCalculationError
+    with pytest.raises(expected_error):
+        search_intent_api._calculate_perimeter_area_ha([feature])
+
+
+def test_open_multipolygon_ring_is_closed_without_dropping_other_parts():
+    ring = [[-47.0, -22.0], [-47.0, -22.1], [-47.1, -22.0]]
+    geometry = {"type": "MultiPolygon", "coordinates": [[[ *ring ]]]}
+    closed = search_intent_api._close_unclosed_polygon_rings(geometry)
+    assert closed["coordinates"][0][0] == [*ring, ring[0]]
+    assert geometry["coordinates"][0][0] == ring
