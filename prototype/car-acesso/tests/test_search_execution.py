@@ -755,7 +755,7 @@ def test_execute_search_reports_safe_stage_when_wfs_geometry_recovery_fails(monk
         "primary_geometry_type": "MultiPolygon",
         "primary_coordinates_type": "list",
         "primary_parse_cause_type": "ValueError",
-        "primary_parse_cause_reason": "geometry_library_rejected_coordinates",
+        "primary_parse_cause_reason": "ring_too_short",
     }
     assert "CAR-PRIVATE-TEST" not in str(result)
 

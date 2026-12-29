@@ -335,3 +335,17 @@ def test_primary_does_not_accept_invalid_xy_after_dimension_fallback(monkeypatch
     with pytest.raises(RuntimeError):
         search_intent_api._recover_malformed_perimeter_geometry(
             {"properties": {"cod_imovel": "CAR-TEST"}}, "Campinas", "SP")
+
+
+@pytest.mark.parametrize(("coordinates", "reason"), [
+    ([], "empty_coordinates"),
+    ([[]], "empty_polygon_component"),
+    ([["invalid"]], "ring_not_array"),
+    ([[[[1, 2], [3, 4], [5, 6]]]], "ring_too_short"),
+    ([[[[1, 2], [3, 4], [5, 6], [7, 8]]]], "ring_not_closed"),
+    ([[[[1, 2], [3, 4], [5, 6], [None, 8]]]], "position_xy_not_finite_number"),
+    ([[[[1, 2], [3, 4], [5, 6], [1, 2]]]], "geometry_library_rejected_coordinates"),
+])
+def test_polygon_structure_diagnostic_does_not_expose_coordinates(coordinates, reason):
+    geometry = {"type": "MultiPolygon", "coordinates": coordinates}
+    assert search_intent_api._polygon_coordinate_structure_reason(geometry) == reason

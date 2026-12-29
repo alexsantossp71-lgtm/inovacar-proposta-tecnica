@@ -565,6 +565,41 @@ class AreaCalculationStageError(RuntimeError):
         super().__init__(reason_code)
 
 
+def _polygon_coordinate_structure_reason(geometry: dict[str, Any]) -> str:
+    """Classifica somente a estrutura, sem registrar posições ou identificadores."""
+    kind = geometry.get("type")
+    coords = geometry.get("coordinates")
+    if kind not in {"Polygon", "MultiPolygon"}:
+        return "unsupported_geometry_type"
+    if not isinstance(coords, (list, tuple)):
+        return "coordinates_not_array"
+    if not coords:
+        return "empty_coordinates"
+    polygons = [coords] if kind == "Polygon" else coords
+    for polygon in polygons:
+        if not isinstance(polygon, (list, tuple)):
+            return "polygon_not_array"
+        if not polygon:
+            return "empty_polygon_component"
+        for ring in polygon:
+            if not isinstance(ring, (list, tuple)):
+                return "ring_not_array"
+            if len(ring) < 4:
+                return "ring_too_short"
+            for position in ring:
+                if not isinstance(position, (list, tuple)) or len(position) < 2:
+                    return "position_not_xy_array"
+                if any(
+                    isinstance(v, bool) or not isinstance(v, (int, float))
+                    or not __import__("math").isfinite(v)
+                    for v in position[:2]
+                ):
+                    return "position_xy_not_finite_number"
+            if list(ring[0][:2]) != list(ring[-1][:2]):
+                return "ring_not_closed"
+    return "geometry_library_rejected_coordinates"
+
+
 def _normalize_polygon_coordinates_xy(geometry: dict[str, Any]) -> dict[str, Any]:
     """Normaliza posições GeoJSON poligonais para XY, mantendo anéis e partes."""
     if not isinstance(geometry, dict) or geometry.get("type") not in {"Polygon", "MultiPolygon"}:
@@ -693,13 +728,7 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             error.geometry_type = str(geometry.get("type") or "missing")[:40]
             error.coordinates_type = type(geometry.get("coordinates")).__name__
             error.parse_cause_type = type(exc).__name__
-            error.parse_cause_reason = (
-                "unsupported_geometry_type"
-                if geometry.get("type") not in {"Polygon", "MultiPolygon"}
-                else "missing_or_invalid_coordinates"
-                if not isinstance(geometry.get("coordinates"), (list, tuple))
-                else "geometry_library_rejected_coordinates"
-            )
+            error.parse_cause_reason = _polygon_coordinate_structure_reason(geometry)
             raise error from exc
         if parsed.geom_type not in {"Polygon", "MultiPolygon"}:
             error = ValueError("A geometria recuperada não equivale a uma geometria poligonal.")
