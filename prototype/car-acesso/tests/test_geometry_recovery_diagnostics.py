@@ -451,7 +451,7 @@ def test_degenerate_interior_ring_is_removed_without_changing_polygon_area():
     geometry["coordinates"].append([[-47.05, -22.05], [-47.05, -22.05]])
     cleaned = search_intent_api._remove_degenerate_zero_area_rings(geometry)
     assert len(cleaned["coordinates"]) == 1
-    assert len(cleaned["coordinates"][0]) == 1
+    assert len(cleaned["coordinates"][0]) == len(_polygon()["coordinates"][0])
     assert search_intent_api._calculate_perimeter_area_ha([{
         "geometry": cleaned,
         "properties": {"cod_imovel": "CAR-TEST"},
