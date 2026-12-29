@@ -809,3 +809,95 @@ def test_safe_area_recovery_diagnostic_reports_safe_transport_cause():
     assert diagnostic["transport_reason_type"] == "gaierror"
     assert diagnostic["transport_errno"] == -3
     assert "private DNS detail" not in str(diagnostic)
+
+
+def test_execute_search_batches_large_declared_app_code_sets(monkeypatch):
+    from contextlib import contextmanager
+
+    app_metadata = {
+        "dataset_id": "sp_campinas_app_app",
+        "file_name": "SP_Campinas_APP.gpkg",
+        "dataset_type": "gpkg",
+        "table_name": "car_sp_campinas_app_app",
+        "source_name": "Consulta Pública CAR",
+        "source_url": "https://consulta.car.gov.br/",
+        "source_license": "Pendente de confirmação",
+        "source_version": "dados-car-campinas-v1",
+        "row_count": 1001,
+        "geometry_column": "the_geom",
+        "geometry_type": "MULTIPOLYGON",
+        "srs_id": 4326,
+        "columns": [
+            {"name": "cod_imovel", "type": "VARCHAR"},
+            {"name": "municipio", "type": "VARCHAR"},
+            {"name": "nom_tema", "type": "VARCHAR"},
+            {"name": "the_geom", "type": "BLOB"},
+        ],
+    }
+
+    class FakeCursor:
+        def fetchall(self):
+            return [(app_metadata,)]
+
+    class FakeConnection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def execute(self, *args): return FakeCursor()
+
+    @contextmanager
+    def fake_connect():
+        yield FakeConnection()
+
+    codes = [f"CAR-APP-{index:04d}" for index in range(1001)]
+    calls = []
+
+    def fake_query_index(dataset_id, municipality, **kwargs):
+        return {
+            "total_rows": len(codes),
+            "distinct_codes": len(codes),
+            "complete": True,
+            "truncated": False,
+            "profiles": [{
+                "cod_imovel": code, "municipio": "Campinas",
+                "feature_count": 1, "themes": ["APP"],
+            } for code in codes],
+        }
+
+    def fake_perimeters(municipality, **kwargs):
+        batch_codes = kwargs.get("property_codes")
+        calls.append(batch_codes)
+        return {
+            "features": [{
+                "type": "Feature", "geometry": None,
+                "properties": {"cod_imovel": code, "municipio": "Campinas", "uf": "SP",
+                               "feature_kind": "property_perimeter", "source_file": "IBAMA CAR"},
+            } for code in batch_codes],
+            "number_matched": len(batch_codes),
+            "source": "IBAMA CAR",
+            "has_more": False,
+        }
+
+    monkeypatch.setattr(search_intent_api, "_catalog", lambda: {"available": True, "concepts": {}})
+    monkeypatch.setattr(search_intent_api, "connect", fake_connect)
+    monkeypatch.setattr(search_intent_api, "query_app_theme_index", fake_query_index)
+    monkeypatch.setattr(search_intent_api, "fetch_arcgis_property_perimeters", fake_perimeters)
+    monkeypatch.setattr(search_intent_api, "resolve_municipality_uf", lambda _name: "SP")
+    monkeypatch.setattr(
+        search_intent_api, "fetch_wfs_property_perimeters",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("WFS fallback should not run")),
+    )
+
+    result = search_intent_api.execute_search(
+        InterpretRequest(question="Encontre imóveis com APP declarada em Campinas")
+    )
+
+    assert result["execution_status"] == "completed_with_limits"
+    assert [len(batch) for batch in calls] == [500, 500, 1]
+    assert sum(len(batch) for batch in calls) == 1001
+    assert len({code for batch in calls for code in batch}) == 1001
+    assert result["results"]["property_perimeter_total_matched"] == 1001
+    assert result["results"]["property_perimeter_returned_count"] == 1001
+    assert result["results"]["property_perimeter_filtered_count"] == 1001
+    assert result["results"]["declared_app_filter"]["matched_car_codes_with_perimeter"] == 1001
+    assert result["results"]["bi"]["profiles_count"] == 1001
+    assert result["results"]["bi"]["complete"] is True

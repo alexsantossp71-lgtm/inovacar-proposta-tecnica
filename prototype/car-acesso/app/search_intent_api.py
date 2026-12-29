@@ -1437,31 +1437,73 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                     raise RuntimeError("Nenhuma fonte primária de perímetros compatível foi selecionada.")
                 source_selection["execution_started"] = True
                 attempted_sources.append("ibama_car_arcgis")
-            offset = 0
-            while offset < max_perimeters and not (app_filter_requested and not app_declared_codes):
-                perimeter_query = {
-                    "uf": municipality_uf, "status": status_code,
-                    "limit": page_size, "offset": offset, "timeout": 20,
-                    "return_geometry": area_criterion is not None,
-                }
-                if app_filter_requested:
-                    perimeter_query["property_codes"] = sorted(app_declared_codes)
-                page = fetch_arcgis_property_perimeters(municipality, **perimeter_query)
-                if "ibama_car_arcgis" not in executed_sources:
-                    executed_sources.append("ibama_car_arcgis")
-                if perimeter_source is None:
-                    perimeter_source = page.get("source")
-                    source_total = page.get("number_matched")
-                batch = page.get("features") or []
-                perimeter_features.extend(batch)
-                if not batch:
-                    break
-                offset += len(batch)
-                source_has_more = bool(page.get("has_more"))
-                if not source_has_more:
-                    break
-                if len(perimeter_features) >= max_perimeters:
-                    break
+            if app_filter_requested:
+                # ArcGIS/enterprise geodatabases may reject very large SQL IN
+                # clauses. Query APP-linked CAR identifiers in bounded batches
+                # and preserve the complete count across all batches.
+                app_codes = sorted(app_declared_codes)
+                app_source_total = 0
+                app_source_total_known = True
+                for code_start in range(0, len(app_codes), 500):
+                    code_batch = app_codes[code_start:code_start + 500]
+                    offset = 0
+                    chunk_total = None
+                    while offset < max_perimeters:
+                        perimeter_query = {
+                            "uf": municipality_uf, "status": status_code,
+                            "limit": page_size, "offset": offset, "timeout": 20,
+                            "return_geometry": area_criterion is not None,
+                            "property_codes": code_batch,
+                        }
+                        page = fetch_arcgis_property_perimeters(municipality, **perimeter_query)
+                        if "ibama_car_arcgis" not in executed_sources:
+                            executed_sources.append("ibama_car_arcgis")
+                        if perimeter_source is None:
+                            perimeter_source = page.get("source")
+                        if chunk_total is None:
+                            chunk_total = page.get("number_matched")
+                        batch = page.get("features") or []
+                        perimeter_features.extend(batch)
+                        offset += len(batch)
+                        if not page.get("has_more"):
+                            break
+                        if len(perimeter_features) >= max_perimeters:
+                            source_has_more = True
+                            break
+                        if not batch:
+                            source_has_more = True
+                            break
+                    if chunk_total is None:
+                        app_source_total_known = False
+                    else:
+                        app_source_total += int(chunk_total)
+                    if source_has_more:
+                        break
+                source_total = app_source_total if app_source_total_known else None
+            else:
+                offset = 0
+                while offset < max_perimeters:
+                    perimeter_query = {
+                        "uf": municipality_uf, "status": status_code,
+                        "limit": page_size, "offset": offset, "timeout": 20,
+                        "return_geometry": area_criterion is not None,
+                    }
+                    page = fetch_arcgis_property_perimeters(municipality, **perimeter_query)
+                    if "ibama_car_arcgis" not in executed_sources:
+                        executed_sources.append("ibama_car_arcgis")
+                    if perimeter_source is None:
+                        perimeter_source = page.get("source")
+                        source_total = page.get("number_matched")
+                    batch = page.get("features") or []
+                    perimeter_features.extend(batch)
+                    if not batch:
+                        break
+                    offset += len(batch)
+                    source_has_more = bool(page.get("has_more"))
+                    if not source_has_more:
+                        break
+                    if len(perimeter_features) >= max_perimeters:
+                        break
         except Exception as exc:
             perimeter_errors.append(type(exc).__name__)
             if attempted_sources and attempted_sources[-1] == "ibama_car_arcgis":
