@@ -749,6 +749,10 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
         # Aplicar a mesma normalização usada no cálculo primário e na recuperação.
         try:
             geometry = _normalize_polygon_coordinates_xy(geometry)
+            # A resposta exata pode repetir o anel aberto da fonte primária.
+            # Fechar o último segmento preserva todos os vértices e evita
+            # rejeitar a mesma geometria que o cálculo principal já normaliza.
+            geometry = _close_unclosed_polygon_rings(geometry)
             parsed = shape(geometry)
         except Exception as exc:
             error = ValueError("A geometria recuperada não pôde ser interpretada.")
