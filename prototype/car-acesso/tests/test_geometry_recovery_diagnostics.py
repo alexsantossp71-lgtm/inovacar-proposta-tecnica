@@ -421,3 +421,41 @@ def test_recovery_closes_open_exact_wfs_fallback_polygon_ring(monkeypatch):
     assert source == "sicar_wfs_sp"
     assert recovered["coordinates"][0][-1] == recovered["coordinates"][0][0]
     assert len(recovered["coordinates"][0]) == 4
+
+
+def test_degenerate_exterior_component_is_removed_only_when_valid_multipolygon_part_remains():
+    valid = _polygon()["coordinates"]
+    geometry = {
+        "type": "MultiPolygon",
+        "coordinates": [
+            [[[ -47.0, -22.0], [-47.0, -22.0]]],
+            valid,
+        ],
+    }
+    cleaned = search_intent_api._remove_degenerate_zero_area_rings(geometry)
+    assert cleaned["coordinates"] == [valid]
+    assert len(cleaned["coordinates"]) == 1
+
+
+def test_degenerate_polygon_exterior_fails_closed_when_it_is_the_only_part():
+    geometry = {
+        "type": "Polygon",
+        "coordinates": [[[ -47.0, -22.0], [-47.0, -22.0]]],
+    }
+    with pytest.raises(ValueError, match="Contorno externo sem área"):
+        search_intent_api._remove_degenerate_zero_area_rings(geometry)
+
+
+def test_degenerate_interior_ring_is_removed_without_changing_polygon_area():
+    geometry = _polygon()
+    geometry["coordinates"].append([[-47.05, -22.05], [-47.05, -22.05]])
+    cleaned = search_intent_api._remove_degenerate_zero_area_rings(geometry)
+    assert len(cleaned["coordinates"]) == 1
+    assert len(cleaned["coordinates"][0]) == len(_polygon()["coordinates"][0])
+    assert search_intent_api._calculate_perimeter_area_ha([{
+        "geometry": cleaned,
+        "properties": {"cod_imovel": "CAR-TEST"},
+    }]) == pytest.approx(search_intent_api._calculate_perimeter_area_ha([{
+        "geometry": _polygon(),
+        "properties": {"cod_imovel": "CAR-TEST"},
+    }]))

@@ -653,6 +653,66 @@ def _close_unclosed_polygon_rings(geometry: dict[str, Any]) -> dict[str, Any]:
     return {**geometry, "coordinates": closed[0] if geometry["type"] == "Polygon" else closed}
 
 
+def _remove_degenerate_zero_area_rings(geometry: dict[str, Any]) -> dict[str, Any]:
+    """Remove apenas anéis comprovadamente sem área, preservando partes válidas.
+
+    Um anel com menos de três posições XY distintas não delimita área. Em
+    MultiPolygon, sua componente externa pode ser removida somente quando
+    outras componentes válidas permanecem; em Polygon isolado, falha fechado.
+    Anéis internos degenerados também não subtraem área e podem ser omitidos.
+    Estruturas malformadas ou coordenadas não finitas não são descartadas.
+    """
+    if not isinstance(geometry, dict):
+        return geometry
+    kind = geometry.get("type")
+    if kind not in {"Polygon", "MultiPolygon"}:
+        return geometry
+
+    def degenerate_ring(ring: Any) -> bool:
+        if not isinstance(ring, (list, tuple)) or not ring:
+            return False
+        points = []
+        for position in ring:
+            if not isinstance(position, (list, tuple)) or len(position) < 2:
+                return False
+            xy = position[:2]
+            if any(
+                isinstance(value, bool) or not isinstance(value, (int, float))
+                or not __import__("math").isfinite(value)
+                for value in xy
+            ):
+                return False
+            points.append((float(xy[0]), float(xy[1])))
+        return len(set(points)) < 3
+
+    def clean_polygon(polygon: Any) -> Any:
+        if not isinstance(polygon, (list, tuple)) or not polygon:
+            return polygon
+        exterior = polygon[0]
+        if degenerate_ring(exterior):
+            return None
+        return [exterior, *[
+            ring for ring in polygon[1:] if not degenerate_ring(ring)
+        ]]
+
+    coordinates = geometry.get("coordinates")
+    if not isinstance(coordinates, (list, tuple)) or not coordinates:
+        return geometry
+    if kind == "Polygon":
+        cleaned = clean_polygon(coordinates)
+        if cleaned is None:
+            raise ValueError("Contorno externo sem área; geometria não pode ser medida.")
+        return {**geometry, "coordinates": cleaned}
+
+    cleaned_polygons = [
+        cleaned for polygon in coordinates
+        if (cleaned := clean_polygon(polygon)) is not None
+    ]
+    if not cleaned_polygons:
+        raise ValueError("MultiPolygon contém somente componentes externas sem área.")
+    return {**geometry, "coordinates": cleaned_polygons}
+
+
 def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, float]:
     """Calcula a área em hectares pela união dos perímetros declarados em CRS equivalente."""
     try:
@@ -672,6 +732,7 @@ def _calculate_perimeter_area_ha(features: list[dict[str, Any]]) -> dict[str, fl
             # coordenadas não finitas; falhar fechado nesses casos.
             geometry = _normalize_polygon_coordinates_xy(geometry)
             geometry = _close_unclosed_polygon_rings(geometry)
+            geometry = _remove_degenerate_zero_area_rings(geometry)
             parsed = shape(geometry)
         except Exception as exc:
             raise AreaCalculationError("geometry_parse_failed", feature_index) from exc
@@ -753,6 +814,7 @@ def _recover_malformed_perimeter_geometry(feature: dict[str, Any], municipality:
             # Fechar o último segmento preserva todos os vértices e evita
             # rejeitar a mesma geometria que o cálculo principal já normaliza.
             geometry = _close_unclosed_polygon_rings(geometry)
+            geometry = _remove_degenerate_zero_area_rings(geometry)
             parsed = shape(geometry)
         except Exception as exc:
             error = ValueError("A geometria recuperada não pôde ser interpretada.")
