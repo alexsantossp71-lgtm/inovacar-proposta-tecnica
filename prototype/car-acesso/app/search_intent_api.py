@@ -363,6 +363,9 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         item["concept"] in {"property_area", "declared_app_presence"}
         for item in criteria
     )
+    recognized_status_filter = any(
+        item["concept"] == "declared_status" for item in criteria
+    )
     vegetation_percentage_criterion = next(
         (
             item for item in unsupported
@@ -381,7 +384,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         if vegetation_percentage_criterion else "lt",
         "com limite",
     )
-    if (executable_filter_present or blocked_environmental_search) and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
+    if (executable_filter_present or recognized_status_filter or blocked_environmental_search) and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
         concept = concepts.get("municipality", {})
         criteria.append({
             "concept": "municipality",
@@ -411,7 +414,16 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria),
+        "executable": (
+            bool(criteria)
+            and not unsupported
+            and any(item["concept"] == "municipality" for item in criteria)
+            and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria)
+            and (
+                not any(item["concept"] == "declared_status" for item in criteria)
+                or next((item.get("status") == "candidate" for item in criteria if item["concept"] == "municipality"), False)
+            )
+        ),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
             (
@@ -1171,7 +1183,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 **plan,
                 "execution_status": "needs_clarification",
                 "results": None,
-                "message": "Informe pelo menos um município e um critério reconhecido para executar a pesquisa.",
+                "message": "Informe um critério reconhecido para executar a pesquisa. Sem localidade informada, o sistema usa Campinas/SP como escopo padrão quando aplicável.",
             }
 
         filters: dict[str, Any] = {}
