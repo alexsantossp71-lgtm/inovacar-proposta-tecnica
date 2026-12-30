@@ -360,8 +360,11 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     # reconhecidos sem localidade usam Campinas nesta versão do protótipo.
     # A inferência por cobertura validada acima tem precedência sobre o padrão.
     executable_filter_present = any(
-        item["concept"] in {"property_area", "declared_app_presence", "declared_status"}
+        item["concept"] in {"property_area", "declared_app_presence"}
         for item in criteria
+    )
+    recognized_status_filter = any(
+        item["concept"] == "declared_status" for item in criteria
     )
     vegetation_percentage_criterion = next(
         (
@@ -381,7 +384,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         if vegetation_percentage_criterion else "lt",
         "com limite",
     )
-    if (executable_filter_present or blocked_environmental_search) and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
+    if (executable_filter_present or recognized_status_filter or blocked_environmental_search) and not any(item["concept"] == "municipality" for item in criteria) and not neighborhood_match:
         concept = concepts.get("municipality", {})
         criteria.append({
             "concept": "municipality",
@@ -411,7 +414,16 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
         "criteria": criteria,
         "unsupported_criteria": unsupported,
         "needs_clarification": not criteria and not unsupported,
-        "executable": bool(criteria) and not unsupported and any(item["concept"] == "municipality" for item in criteria) and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria),
+        "executable": (
+            bool(criteria)
+            and not unsupported
+            and any(item["concept"] == "municipality" for item in criteria)
+            and all(item["concept"] in {"municipality", "declared_status", "property_area", "declared_app_presence"} for item in criteria)
+            and (
+                not any(item["concept"] == "declared_status" for item in criteria)
+                or next((item.get("status") == "candidate" for item in criteria if item["concept"] == "municipality"), False)
+            )
+        ),
         "execution_status": "plan_ready" if criteria and not unsupported else "not_implemented",
         "message": (
             (
