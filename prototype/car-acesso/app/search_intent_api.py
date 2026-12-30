@@ -360,7 +360,7 @@ def interpret_question(question: str, catalog: dict[str, Any]) -> dict[str, Any]
     # reconhecidos sem localidade usam Campinas nesta versão do protótipo.
     # A inferência por cobertura validada acima tem precedência sobre o padrão.
     executable_filter_present = any(
-        item["concept"] in {"property_area", "declared_app_presence"}
+        item["concept"] in {"property_area", "declared_app_presence", "declared_status"}
         for item in criteria
     )
     vegetation_percentage_criterion = next(
@@ -1171,7 +1171,7 @@ def execute_search(request: InterpretRequest) -> dict[str, Any]:
                 **plan,
                 "execution_status": "needs_clarification",
                 "results": None,
-                "message": "Informe pelo menos um município e um critério reconhecido para executar a pesquisa.",
+                "message": "Informe um critério reconhecido para executar a pesquisa. Sem localidade informada, o sistema usa Campinas/SP como escopo padrão quando aplicável.",
             }
 
         filters: dict[str, Any] = {}
