@@ -452,7 +452,8 @@ def test_declared_status_without_location_uses_campinas_default():
         municipality = next(item for item in result["criteria"] if item["concept"] == "municipality")
         assert municipality["value"] == "Campinas"
         assert municipality["status"] == "default"
-        assert result["executable"] is True
+        # O escopo é aplicado, mas o filtro de situação ainda não tem executor.
+        assert result["executable"] is False
 
 
 def test_generic_question_does_not_silently_apply_default_without_coverage():
