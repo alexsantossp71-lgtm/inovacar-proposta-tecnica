@@ -442,3 +442,21 @@ def test_native_vegetation_percentage_is_blocked_with_explanation_and_default_sc
     assert "não foi executada" in result["message"]
     assert "perímetro CAR" in result["message"]
     assert "Nenhuma contagem" in result["message"]
+
+
+def test_declared_status_without_location_uses_campinas_default():
+    from app.search_intent_api import interpret_question
+    catalog = {"available": True, "concepts": {"municipality": {"available": True, "sources": []}, "declared_status": {"available": True, "sources": []}}}
+    for status in ("ativos", "pendentes", "suspensos", "cancelados"):
+        result = interpret_question(f"Quantos imóveis {status} existem?", catalog)
+        municipality = next(item for item in result["criteria"] if item["concept"] == "municipality")
+        assert municipality["value"] == "Campinas"
+        assert municipality["status"] == "default"
+        assert result["executable"] is True
+
+
+def test_generic_question_does_not_silently_apply_default_without_coverage():
+    from app.search_intent_api import interpret_question
+    result = interpret_question("Quais imóveis existem?", {"available": True, "concepts": {"municipality": {"available": True, "sources": []}}})
+    assert not any(item["concept"] == "municipality" for item in result["criteria"])
+    assert result["executable"] is False
